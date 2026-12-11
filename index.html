@@ -99,16 +99,36 @@
         font-size: 18px;
         font-weight: 700;
         color: var(--ink);
-        padding: 8px 4px;
+        padding: 6px 4px 7px;
         border-left: 1.5px solid var(--line);
         background: #fffdf6;
         line-height: 1.35;
         overflow-wrap: anywhere;
         word-break: break-word;
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
+        gap: 1px;
       }
+      .ah-title {
+        display: block;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      /* 連携／未連携などの状態は、各エリアのタイトル欄の中に小さく出す */
+      .ah-status {
+        display: block;
+        max-width: 100%;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--sub);
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .ah-status.error { color: #c21818; }
       .tb-row {
         display: flex;
         flex-wrap: wrap;
@@ -148,12 +168,6 @@
         background: transparent;
         font-size: 18px;
         font-weight: 700;
-      }
-      .tb-note {
-        font-size: 15px;
-        color: var(--sub);
-        font-weight: 600;
-        line-height: 1.5;
       }
       .tb-spacer { flex: 1 1 auto; }
 
@@ -537,7 +551,6 @@
       }
 
       /* ---------- スプレッドシート連携 ---------- */
-      #syncStatus { font-size: 16px; font-weight: 700; color: var(--sub); }
       .steps { margin: 0 0 18px; padding-left: 24px; font-size: 16px; font-weight: 400; line-height: 1.6; }
       .steps li { margin-bottom: 8px; }
       .gas-code {
@@ -656,18 +669,14 @@
         <span class="tb-spacer"></span>
         <button type="button" class="tb-btn" id="btnSettings">連携設定</button>
       </div>
-      <div class="tb-row">
-        <span class="tb-note">連携したエリアの予定は、そのエリアのスプレッドシートに自動で保存されます。</span>
-        <span id="syncStatus" role="status">スプレッドシート：未連携</span>
-      </div>
     </div>
-    <div id="areaHeader" aria-hidden="true">
+    <div id="areaHeader">
       <div class="ah-date"></div>
       <div class="ah-areas" id="ahAreas">
-        <div class="ah-cell" data-area="A">A</div>
-        <div class="ah-cell" data-area="B">B</div>
-        <div class="ah-cell" data-area="C">C</div>
-        <div class="ah-cell" data-area="D">D</div>
+        <div class="ah-cell" data-area="A"><span class="ah-title">A</span><span class="ah-status" data-status-for="A" role="status">未連携</span></div>
+        <div class="ah-cell" data-area="B"><span class="ah-title">B</span><span class="ah-status" data-status-for="B" role="status">未連携</span></div>
+        <div class="ah-cell" data-area="C"><span class="ah-title">C</span><span class="ah-status" data-status-for="C" role="status">未連携</span></div>
+        <div class="ah-cell" data-area="D"><span class="ah-title">D</span><span class="ah-status" data-status-for="D" role="status">未連携</span></div>
       </div>
     </div>
     </div>
@@ -1905,10 +1914,13 @@ function jsonOut_(obj) {
         return t ? t : a;
       }
       // メイン画面側の表示をタイトルに差し替える（設定画面の中はA〜Dのまま）
+      // タイトル欄の中の連携状態（.ah-status）は消さないよう、
+      // タイトル部分（.ah-title）だけを差し替える
       function applyAreaTitles() {
         var cells = document.querySelectorAll(".ah-cell[data-area]");
         for (var i = 0; i < cells.length; i++) {
-          cells[i].textContent = areaTitle(cells[i].getAttribute("data-area"));
+          var titleEl = cells[i].querySelector(".ah-title");
+          if (titleEl) titleEl.textContent = areaTitle(cells[i].getAttribute("data-area"));
         }
         if (typeof areaPicker !== "undefined" && areaPicker) {
           if (typeof renderPickerSelection === "function") renderPickerSelection();
@@ -1922,17 +1934,17 @@ function jsonOut_(obj) {
         if (typeof renderSyncStatus === "function") renderSyncStatus();
       }
 
-      var syncStatusEl = document.getElementById("syncStatus");
       var areaStatus = { A: "未連携", B: "未連携", C: "未連携", D: "未連携" };
+      // 連携／未連携などの状態は、画面上部の一括表示ではなく、
+      // 各エリアのタイトル欄の中（.ah-status）に小さく表示する
       function renderSyncStatus() {
-        var parts = [];
-        var anyError = false;
         AREAS.forEach(function (a) {
-          parts.push(areaTitle(a) + "：" + areaStatus[a]);
-          if (areaStatus[a].indexOf("失敗") >= 0) anyError = true;
+          var el = document.querySelector('.ah-status[data-status-for="' + a + '"]');
+          if (!el) return;
+          el.textContent = areaStatus[a];
+          if (areaStatus[a].indexOf("失敗") >= 0) el.classList.add("error");
+          else el.classList.remove("error");
         });
-        syncStatusEl.textContent = "スプレッドシート " + parts.join("／");
-        syncStatusEl.style.color = anyError ? "#c21818" : "";
       }
       function setAreaStatus(area, msg) {
         areaStatus[area] = msg;
