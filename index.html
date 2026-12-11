@@ -1,0 +1,2170 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- 配色は常に固定（端末やMuseのダークモード設定に影響されない） -->
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet" />
+    <title>スケジュール管理 HTML版</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6efdd;          /* 淡いベージュ */
+        --bg-day: #fbf7ec;      /* 平日の日エリア */
+        --bg-pink: #fbe3e9;     /* 土日祝の淡いピンク */
+        --ink: #1b1b1b;         /* 本文（濃く、はっきり） */
+        --sub: #3d3d3d;         /* 補助文字も濃いめ */
+        --line: #a99c7d;        /* エリアの区切り線 */
+        --line-soft: #d8cdb2;
+        --blue: #0b5ed7;        /* 今日の丸 */
+        --red: #d92323;         /* 今日バッジ */
+        --accent: #0b5ed7;
+        --accent-ink: #ffffff;
+        --sat: #0b4fa8;
+        --sun: #c21818;
+        --toolbar-h: 108px;
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--bg); }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "BIZ UDPGothic", "BIZ UDPゴシック", "UD Shin Go", "UD新ゴ", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", "Meiryo UI", Meiryo, sans-serif;
+        font-size: 18px;
+        line-height: 1.55;
+        -webkit-text-size-adjust: 100%;
+      }
+      button, select, input { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+
+      /* ---------- ツールバー＋A〜D見出し（縦スクロールしても上に残る） ---------- */
+      #topbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background: var(--bg);
+      }
+      #toolbar {
+        padding: 10px 28px 8px;
+      }
+      .app-title-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .app-title {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        line-height: 1.25;
+      }
+      .app-title-icon {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        color: var(--accent);
+      }
+      #areaHeader {
+        display: flex;
+        align-items: stretch;
+        margin: 0 16px;
+        background: #fffdf6;
+        border-top: 2px solid var(--line);
+        border-bottom: 2px solid var(--line);
+        overflow: hidden;
+      }
+      .ah-date {
+        flex: 0 0 96px;
+        width: 96px;
+        background: #fffdf6;
+        position: relative;
+        z-index: 2;
+      }
+      .ah-areas {
+        flex: 1 1 auto;
+        display: flex;
+        min-width: 0;
+      }
+      .ah-cell {
+        flex: 1 1 0;
+        min-width: 0;
+        text-align: center;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--ink);
+        padding: 8px 4px;
+        border-left: 1.5px solid var(--line);
+        background: #fffdf6;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .tb-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .tb-row + .tb-row { margin-top: 8px; }
+      .tb-btn {
+        min-height: 48px;
+        padding: 10px 18px;
+        border: 2px solid var(--ink);
+        border-radius: 8px;
+        background: #fffdf6;
+        color: var(--ink);
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .tb-btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+      }
+      .tb-btn:active { transform: translateY(1px); }
+      /* 日付指定は1つの枠の中に収める（指定しただけで自動で移動する） */
+      .jump-group {
+        display: inline-flex;
+        align-items: stretch;
+        border: 2px solid var(--ink);
+        border-radius: 8px;
+        background: #fffdf6;
+        overflow: hidden;
+      }
+      .jump-group #jumpDate {
+        min-height: 46px;
+        padding: 8px 10px;
+        border: none;
+        background: transparent;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .tb-note {
+        font-size: 15px;
+        color: var(--sub);
+        font-weight: 600;
+        line-height: 1.5;
+      }
+      .tb-spacer { flex: 1 1 auto; }
+
+      /* ---------- スケジュール本体 ---------- */
+      /* 表示画面の左右と下には少し余白をあける（A〜D見出しも同じ
+         左右マージンにして、列の位置がずれないようにする） */
+      #board { margin: 0 16px 20px; padding-bottom: 140px; }
+      .day {
+        display: flex;
+        align-items: stretch;
+        border-bottom: 2px solid var(--line);
+        position: relative;
+      }
+      .datecell {
+        flex: 0 0 96px;
+        width: 96px;
+        padding: 12px 6px 12px 10px;
+        background: var(--bg-day);
+        position: sticky;
+        left: 0;
+        z-index: 5;
+        text-align: left;
+      }
+      .day.off .datecell, .day.off .slot-cell { background: var(--bg-pink); }
+      .day.off .event { background: var(--bg-pink); }
+      .d-month {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--sub);
+      }
+      .d-main {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 1px;
+      }
+      .dnum {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        font-size: 26px;
+        font-weight: 700;
+        border: 2.5px solid transparent;
+        border-radius: 50%;
+      }
+      .dnum.today { border-color: var(--blue); color: var(--blue); }
+      .dow { font-size: 17px; font-weight: 700; }
+      .dow.sat { color: var(--sat); }
+      .dow.sun, .dow.hol { color: var(--sun); }
+      .holiday-name {
+        display: block;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--sun);
+        margin-top: 3px;
+        line-height: 1.35;
+      }
+      .today-badge {
+        display: inline-block;
+        margin-top: 6px;
+        padding: 3px 11px;
+        background: var(--red);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        border-radius: 7px;
+        letter-spacing: 0.08em;
+      }
+      .areas {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 112px;
+      }
+      /* 1日分は「行（スロット行）」の集まりで組み、各行はA〜Dの4セルで
+         構成して行の高さを全エリアで共有する。点線でつながる予定は
+         同じ行に入るため、表示位置（高さ）がそろい、点線が斜めに
+         なったり交差したりしない */
+      .slot-row {
+        display: flex;
+        align-items: stretch;
+      }
+      .slot-row:last-child { flex: 1 1 auto; }
+      .slot-cell {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 0 12px;
+        background: var(--bg-day);
+        border-left: 1.5px solid var(--line);
+      }
+      .slot-row:first-child .slot-cell { padding-top: 10px; }
+      .slot-row:last-child .slot-cell { padding-bottom: 12px; }
+      .event {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        width: 100%;
+        text-align: left;
+        background: var(--bg-day);
+        border: none;
+        border-bottom: 1px solid var(--line-soft);
+        padding: 8px 2px;
+        min-height: 42px;
+        position: relative;
+        z-index: 2;
+      }
+      .slot-row:last-child .event { border-bottom: none; }
+      .event .time {
+        flex: 0 0 auto;
+        font-weight: 700;
+        font-size: 17px;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .event .title {
+        font-weight: 400;
+        font-size: 17px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+      /* 青い丸が付く予定は、丸と文字が重ならないよう左に余白をあける。
+         余白は通常の2px＋丸の半径7px＋半角スペース分（約9px）で、
+         JS側の DOT_SHIFT と合わせている */
+      .event.has-dot { padding-left: 18px; }
+      .event { cursor: pointer; }
+      .event:hover, .event:focus-visible { background: #efe6c8; outline: 2px solid var(--accent); outline-offset: -2px; }
+      .day.off .event:hover, .day.off .event:focus-visible { background: #f3cbd6; }
+      /* 読み込みに失敗したエリア：予定は出さず、このメッセージだけを出す */
+      .load-failed-msg {
+        padding: 8px 2px;
+        color: #b00020;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.5;
+      }
+      .slot-cell.load-failed-cell { background: #fdecec; }
+      .day.off .slot-cell.load-failed-cell { background: #fdecec; }
+      /* 保存成功メッセージ（トースト） */
+      #saveToast {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(92px + max(env(safe-area-inset-bottom, 0px), 0px));
+        z-index: 60;
+        max-width: min(92vw, 520px);
+        background: #14532d;
+        color: #fff;
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.5;
+        padding: 12px 18px;
+        border-radius: 10px;
+        box-shadow: 0 4px 16px rgba(0,0,0,.35);
+        text-align: center;
+      }
+      #saveToast.hidden { display: none; }
+
+      /* ---------- 同じ日時の予定をつなぐ点線 ---------- */
+      /* 点線は予定の文字列の最後から、次の予定の文字列の手前にある
+         青い丸までを結ぶ。文字の上には重ならないよう、線は予定ボタンの
+         上（z-index:3）に描き、丸印は文字列の先頭の手前にだけ付ける
+         （丸はSVG内に描く。丸と文字の間には半角スペース分の間隔があく） */
+      svg.link-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 3;
+        pointer-events: none;
+      }
+      svg.link-layer path {
+        fill: none;
+        stroke: var(--blue);
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-dasharray: 0.1 7;
+      }
+      svg.link-layer circle {
+        fill: var(--blue);
+      }
+
+      /* ---------- 右下の追加ボタン ---------- */
+      #fab {
+        position: fixed;
+        right: 20px;
+        bottom: calc(20px + max(env(safe-area-inset-bottom, 0px), 0px));
+        z-index: 40;
+        min-height: 60px;
+        padding: 16px 24px;
+        border: none;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 19px;
+        font-weight: 700;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      }
+
+      /* ---------- 追加・編集モーダル／連携設定モーダル ---------- */
+      #modal-backdrop, #settings-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(30, 25, 10, 0.55);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      #modal-backdrop.hidden, #settings-backdrop.hidden { display: none; }
+      #modal, #settings-modal {
+        background: #fffdf6;
+        color: var(--ink);
+        width: 100%;
+        max-width: 520px;
+        max-height: 92vh;
+        overflow-y: auto;
+        border-radius: 16px 16px 0 0;
+        padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+      }
+      @media (min-width: 640px) {
+        #modal-backdrop, #settings-backdrop { align-items: center; }
+        #modal, #settings-modal { border-radius: 16px; }
+      }
+      #modal h2, #settings-modal h2 { font-size: 22px; margin: 0 0 16px; }
+      .field { margin-bottom: 16px; }
+      .field label {
+        display: block;
+        font-weight: 700;
+        font-size: 16px;
+        margin-bottom: 7px;
+      }
+      .field input[type="date"], .field input[type="time"], .field input[type="text"], .field input[type="url"] {
+        width: 100%;
+        min-height: 52px;
+        padding: 10px 12px;
+        border: 2px solid var(--ink);
+        border-radius: 8px;
+        background: #fff;
+        font-size: 18px;
+      }
+      .area-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+      .area-picker button {
+        flex: 1 1 120px;
+        min-width: 0;
+        min-height: 52px;
+        padding: 8px 4px;
+        border: 2px solid var(--ink);
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 18px;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        background: #fff;
+        color: var(--ink);
+      }
+      .area-picker button.selected {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .area-picker button:disabled {
+        background: #e8e2d2;
+        border-color: #8a8371;
+        color: #6b6552;
+        cursor: not-allowed;
+        opacity: 0.75;
+      }
+      /* 連動中のエリア表示は「固定」：操作できないが、選ばれている
+         （連動している）ことが分かるよう選択色のままにする */
+      .area-picker button:disabled.selected {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        opacity: 1;
+      }
+      /* ---------- 開始時間の時間帯ピッカー ---------- */
+      .field .sub-label {
+        display: block;
+        font-weight: 700;
+        font-size: 16px;
+        margin: 14px 0 7px;
+      }
+      .period-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+      .period-picker button {
+        flex: 1 1 84px;
+        min-width: 0;
+        min-height: 52px;
+        padding: 8px 4px;
+        border: 2px solid var(--ink);
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 18px;
+        line-height: 1.35;
+        background: #fff;
+        color: var(--ink);
+      }
+      .period-picker button.selected {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .picker-hint {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--sub);
+        margin: 7px 0 0;
+        line-height: 1.5;
+      }
+      .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+      .modal-actions button {
+        flex: 1 1 auto;
+        min-height: 54px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        border: 2px solid var(--ink);
+        background: #fff;
+        font-weight: 700;
+        font-size: 18px;
+      }
+      .modal-actions .save { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .modal-actions .delete { background: #fff; border-color: var(--red); color: var(--red); }
+
+      /* ---------- 予定追加・変更モーダルだけ一回り小さく ---------- */
+      /* 文字もボタンも小さめにし、周りに余白をあけて画面の端から
+         はみ出さないようにする（連携設定モーダルは今まで通り） */
+      #modal-backdrop { padding: 10px; }
+      #modal {
+        width: 100%;
+        max-width: 460px;
+        max-height: calc(100dvh - 20px);
+        border-radius: 16px;
+        padding: 14px 14px calc(12px + max(env(safe-area-inset-bottom, 0px), 0px));
+        font-size: 15px;
+      }
+      #modal h2 { font-size: 19px; margin: 0 0 12px; }
+      #modal .field { margin-bottom: 12px; }
+      #modal .field label { font-size: 14px; margin-bottom: 5px; }
+      #modal .field .sub-label { font-size: 14px; margin: 10px 0 5px; }
+      #modal .field input[type="date"], #modal .field input[type="time"], #modal .field input[type="text"] {
+        min-height: 44px;
+        padding: 7px 10px;
+        font-size: 16px;
+      }
+      #modal .area-picker, #modal .period-picker { gap: 6px; }
+      #modal .area-picker button {
+        flex: 1 1 96px;
+        min-height: 42px;
+        padding: 6px 4px;
+        font-size: 15px;
+      }
+      #modal .period-picker button {
+        flex: 1 1 72px;
+        min-height: 42px;
+        padding: 6px 4px;
+        font-size: 15px;
+      }
+      #modal .picker-hint { font-size: 13px; margin-top: 5px; line-height: 1.45; }
+      #modal .modal-actions { gap: 6px; margin-top: 12px; }
+      #modal .modal-actions button {
+        min-height: 44px;
+        padding: 8px 12px;
+        font-size: 15px;
+      }
+
+      /* ---------- スプレッドシート連携 ---------- */
+      #syncStatus { font-size: 16px; font-weight: 700; color: var(--sub); }
+      .steps { margin: 0 0 18px; padding-left: 24px; font-size: 16px; font-weight: 400; line-height: 1.6; }
+      .steps li { margin-bottom: 8px; }
+      .gas-code {
+        width: 100%;
+        min-height: 190px;
+        padding: 10px;
+        border: 2px solid var(--ink);
+        border-radius: 8px;
+        background: #fff;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .settings-note { font-size: 15px; font-weight: 400; color: var(--sub); margin: 4px 0 0; line-height: 1.6; }
+      .approval-guide {
+        border: 2px solid #8a6d00;
+        background: #fff8d6;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin: 0 0 18px;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: 1.65;
+      }
+      .approval-guide strong { font-weight: 700; }
+      .approval-guide .ag-title { font-size: 17px; font-weight: 700; margin: 0 0 6px; }
+      .approval-guide ol { margin: 6px 0 8px; padding-left: 22px; }
+      .approval-guide ol li { margin-bottom: 4px; }
+      .approval-guide p { margin: 6px 0 0; }
+      .settings-warning {
+        border: 2px solid var(--red);
+        background: #fdecec;
+        color: #7a0c0c;
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin: 14px 0 0;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.6;
+      }
+      .settings-warning.hidden { display: none; }
+      .area-config {
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 12px 2px;
+        margin-bottom: 14px;
+      }
+      .area-config h3 { font-size: 18px; margin: 0 0 12px; }
+      .area-config .unlink-btn {
+        min-height: 44px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 2px solid var(--red);
+        background: #fff;
+        color: var(--red);
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+
+      /* ---------- 狭い画面：A〜Dをまとめて横スライド ---------- */
+      @media (max-width: 639px) {
+        /* 狭い画面では左右の余白を少し狭めにし、その分だけ
+           A〜Dの列幅（100vw基準の計算）から差し引く */
+        #toolbar { padding-left: 20px; padding-right: 20px; }
+        #areaHeader, #board { margin-left: 8px; margin-right: 8px; }
+        #board { margin-bottom: 14px; }
+        /* ボタン行は1行に収め、「連携設定」を右端に置く */
+        .tb-row-main { flex-wrap: nowrap; }
+        .tb-row-main .tb-btn { padding: 8px 10px; font-size: 17px; }
+        .tb-row-main .jump-group { flex: 1 1 auto; min-width: 0; }
+        .tb-row-main #jumpDate { flex: 1 1 auto; min-width: 0; padding: 6px 6px; font-size: 17px; }
+        #board { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        #boardInner { width: max-content; min-width: 100%; }
+        .day { width: max-content; min-width: 100%; }
+        .areas { flex: 0 0 auto; }
+        .slot-cell {
+          flex: 0 0 calc(100vw - 96px - 16px);
+          width: calc(100vw - 96px - 16px);
+        }
+        /* A〜D見出しも本体の横スライドに合わせて動く（日付の上は固定） */
+        .ah-areas {
+          flex: 0 0 auto;
+          width: calc(4 * (100vw - 96px - 16px));
+          will-change: transform;
+        }
+        .ah-cell {
+          flex: 0 0 calc(100vw - 96px - 16px);
+          width: calc(100vw - 96px - 16px);
+        }
+        :root { --toolbar-h: 160px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tb-btn:active { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="topbar">
+    <div id="toolbar">
+      <div class="app-title-row">
+        <svg class="app-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+          <path d="M3 10h18"></path>
+          <path d="M8 3v4"></path>
+          <path d="M16 3v4"></path>
+          <path d="M9 15l2 2 4-4"></path>
+        </svg>
+        <h1 class="app-title">スケジュール管理</h1>
+      </div>
+      <div class="tb-row tb-row-main">
+        <button type="button" class="tb-btn primary" id="btnToday">今日</button>
+        <span class="jump-group">
+          <input type="date" id="jumpDate" aria-label="移動したい日付" />
+        </span>
+        <span class="tb-spacer"></span>
+        <button type="button" class="tb-btn" id="btnSettings">連携設定</button>
+      </div>
+      <div class="tb-row">
+        <span class="tb-note">連携したエリアの予定は、そのエリアのスプレッドシートに自動で保存されます。</span>
+        <span id="syncStatus" role="status">スプレッドシート：未連携</span>
+      </div>
+    </div>
+    <div id="areaHeader" aria-hidden="true">
+      <div class="ah-date"></div>
+      <div class="ah-areas" id="ahAreas">
+        <div class="ah-cell" data-area="A">A</div>
+        <div class="ah-cell" data-area="B">B</div>
+        <div class="ah-cell" data-area="C">C</div>
+        <div class="ah-cell" data-area="D">D</div>
+      </div>
+    </div>
+    </div>
+
+    <main id="board">
+      <div id="boardInner">
+        <div id="days"></div>
+      </div>
+    </main>
+
+    <button type="button" id="fab">＋ 予定を追加</button>
+    <div id="saveToast" class="hidden" role="status" aria-live="polite"></div>
+
+    <div id="modal-backdrop" class="hidden">
+      <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <h2 id="modalTitle">予定を追加</h2>
+        <form id="eventForm">
+          <div class="field">
+            <label for="fDate">日付</label>
+            <input type="date" id="fDate" required />
+          </div>
+          <div class="field">
+            <label id="areaPickerLabel">追加先のエリア</label>
+            <div class="area-picker" id="areaPicker">
+              <button type="button" data-area="A" class="selected" aria-pressed="true">A</button>
+              <button type="button" data-area="B" aria-pressed="false">B</button>
+              <button type="button" data-area="C" aria-pressed="false">C</button>
+              <button type="button" data-area="D" aria-pressed="false">D</button>
+            </div>
+            <p class="picker-hint" id="areaPickerHint">複数選べます。選んだエリアすべてに、同じ予定が入ります。</p>
+          </div>
+          <div class="field">
+            <label for="fTime">開始時間</label>
+            <input type="time" id="fTime" />
+            <span class="sub-label" id="periodPickerLabel">時間帯</span>
+            <div class="period-picker" id="periodPicker">
+              <button type="button" data-period="" class="selected" aria-pressed="true">指定なし</button>
+              <button type="button" data-period="朝" aria-pressed="false">朝</button>
+              <button type="button" data-period="AM" aria-pressed="false">AM</button>
+              <button type="button" data-period="PM" aria-pressed="false">PM</button>
+              <button type="button" data-period="夕方" aria-pressed="false">夕方</button>
+              <button type="button" data-period="夜" aria-pressed="false">夜</button>
+            </div>
+            <p class="picker-hint">時刻が決まっていない時は、時刻を空欄にして時間帯だけでも指定できます。時刻と両方入れると「朝 9:00」のように表示されます。「朝」「AM」だけの予定は午前の先頭に、「PM」「夕方」「夜」だけの予定は午後の先頭に並び、時刻のある予定は12時より前なら午前の中で、12時以降なら午後の中で、時刻の早い順に並びます。</p>
+          </div>
+          <div class="field">
+            <label for="fTitle">予定の内容</label>
+            <input type="text" id="fTitle" placeholder="例：読み聞かせ" autocomplete="off" />
+          </div>
+          <div class="modal-actions">
+            <button type="button" id="btnDelete" class="delete" hidden>予定削除</button>
+            <button type="button" id="btnCancel">キャンセル</button>
+            <button type="submit" class="save" id="btnSaveEvent">保存</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="settings-backdrop" class="hidden">
+      <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <h2 id="settingsTitle">スプレッドシート連携設定</h2>
+        <ol class="steps">
+          <li>保存先のGoogleスプレッドシートを開き、URLの「/d/」と「/edit」の間にある文字列（スプレッドシートID）を控えます。</li>
+          <li>そのスプレッドシートで「拡張機能」→「Apps Script」を開き、最初から入っているコードを消して、下のコードを貼り付けて保存します。</li>
+          <li>「デプロイ」→「新しいデプロイ」で種類「ウェブアプリ」を選び、「アクセスできるユーザー」を「全員」にしてデプロイします。表示されたウェブアプリのURLをコピーします。<strong>URLは末尾が「/exec」になっているもの</strong>を使ってください（末尾が「/dev」のものは使いません）。</li>
+          <li>初めてデプロイする時は、下の「初回デプロイ時のGoogle承認画面について」を読んでから許可を進めてください。</li>
+          <li>A〜Dのエリアごとに、下の欄へそのエリア用のウェブアプリURLとスプレッドシートIDを入力して「設定を保存」を押してください。エリアごとに別のスプレッドシートを使えます（上のコードは各スプレッドシートのApps Scriptに同じものを貼ります）。<strong>IDの欄には、スプレッドシートのURL全体ではなく、スプレッドシートIDだけ</strong>を入力してください。各エリアの「表示タイトル」もここで指定できます。タイトルを入力すると、メイン画面ではA〜Dの代わりにそのタイトルだけが表示されます（この設定画面では、区別のためにエリアA〜Dの表示が残ります）。表示タイトルだけを変更したい場合は、URLとIDはそのままで構いません。</li>
+        </ol>
+        <div class="approval-guide">
+          <p class="ag-title">初回デプロイ時のGoogle承認画面について</p>
+          <p>Apps Scriptを初めてデプロイすると、Googleの承認画面で<strong>「このアプリはGoogleで確認されていません」</strong>と表示されることがあります。これは自分で作ったApps Scriptでは通常出る表示です。慌てず、次の順に進めてください。</p>
+          <ol>
+            <li>承認画面で<strong>「詳細」</strong>を開きます。</li>
+            <li>下の方に出る<strong>「安全ではないページへ移動」</strong>（プロジェクト名が表示されるリンク）を選びます。</li>
+            <li>権限の確認画面で内容を確認し、<strong>「許可」</strong>を押して進めます。許可が終わるとデプロイが完了し、ウェブアプリのURLが表示されます。</li>
+          </ol>
+          <p><strong>入力の注意：</strong>ウェブアプリURLは末尾が <strong>/exec</strong> のものを貼ってください。スプレッドシートIDの欄にはURL全体ではなく、<strong>IDだけ</strong>を入れてください。URLとIDの両方がそろっていないと連携できません。</p>
+          <p><strong>設定後の確認手順（おすすめ）：</strong>最初からA〜Dすべてを設定せず、<strong>まずエリアAだけ</strong>連携してください。そのあとテスト用の予定を1件だけ入れて、エリアAのスプレッドシートを開き、その予定が反映されているか確認してください。うまく反映されたのを確認してから、B〜Dも同じように進めると安全です。</p>
+        </div>
+        <div class="field">
+          <label for="gasCode">Apps Scriptに貼るコード</label>
+          <textarea id="gasCode" class="gas-code" readonly>function doGet(e) {
+  var ss = SpreadsheetApp.openById(e.parameter.spreadsheetId);
+  var sheet = getSheet_(ss, e.parameter.sheetName || "予定");
+  var values = sheet.getDataRange().getValues();
+  var events = [];
+  for (var i = 1; i &lt; values.length; i++) {
+    var r = values[i];
+    if (!r[0]) continue;
+    events.push({
+      id: String(r[0]),
+      date: fmtDate_(r[1]),
+      area: String(r[2]),
+      time: fmtTime_(r[3]),
+      title: String(r[4])
+    });
+  }
+  return jsonOut_({ ok: true, events: events });
+}
+
+function doPost(e) {
+  var body = JSON.parse(e.postData.contents);
+  var ss = SpreadsheetApp.openById(body.spreadsheetId);
+  var sheet = getSheet_(ss, body.sheetName || "予定");
+  var rows = [["id", "date", "area", "time", "title"]];
+  (body.events || []).forEach(function (ev) {
+    rows.push([String(ev.id), String(ev.date), String(ev.area), String(ev.time || ""), String(ev.title || "")]);
+  });
+  sheet.clearContents();
+  var range = sheet.getRange(1, 1, rows.length, 5);
+  range.setNumberFormat("@");
+  range.setValues(rows);
+  return jsonOut_({ ok: true, count: rows.length - 1 });
+}
+
+function getSheet_(ss, name) {
+  var s = ss.getSheetByName(name);
+  if (!s) s = ss.insertSheet(name);
+  return s;
+}
+
+function fmtDate_(v) {
+  if (Object.prototype.toString.call(v) === "[object Date]") {
+    return Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM-dd");
+  }
+  return String(v);
+}
+
+function fmtTime_(v) {
+  if (Object.prototype.toString.call(v) === "[object Date]") {
+    return Utilities.formatDate(v, Session.getScriptTimeZone(), "HH:mm");
+  }
+  return String(v);
+}
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+          <div class="modal-actions">
+            <button type="button" id="btnCopyCode">コードをコピー</button>
+          </div>
+        </div>
+        <div class="area-config" data-areacfg="A">
+          <h3>エリアAの保存先</h3>
+          <div class="field">
+            <label>表示タイトル（エリアA）</label>
+            <input type="text" class="cfg-area-title" placeholder="例：仕事（未入力なら「A」と表示）" autocomplete="off" />
+            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「A」ではなく、このタイトルだけが表示されます。</p>
+          </div>
+          <div class="field">
+            <label>ウェブアプリURL（GAS）</label>
+            <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>スプレッドシートID</label>
+            <input type="text" class="cfg-sheet-id" placeholder="スプレッドシートURLの /d/〜/ の部分" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>シート名（空欄なら「予定」）</label>
+            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
+          </div>
+          <button type="button" class="unlink-btn" data-unlink="A">エリアAの連携をやめる</button>
+        </div>
+        <div class="area-config" data-areacfg="B">
+          <h3>エリアBの保存先</h3>
+          <div class="field">
+            <label>表示タイトル（エリアB）</label>
+            <input type="text" class="cfg-area-title" placeholder="例：家族（未入力なら「B」と表示）" autocomplete="off" />
+            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「B」ではなく、このタイトルだけが表示されます。</p>
+          </div>
+          <div class="field">
+            <label>ウェブアプリURL（GAS）</label>
+            <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>スプレッドシートID</label>
+            <input type="text" class="cfg-sheet-id" placeholder="スプレッドシートURLの /d/〜/ の部分" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>シート名（空欄なら「予定」）</label>
+            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
+          </div>
+          <button type="button" class="unlink-btn" data-unlink="B">エリアBの連携をやめる</button>
+        </div>
+        <div class="area-config" data-areacfg="C">
+          <h3>エリアCの保存先</h3>
+          <div class="field">
+            <label>表示タイトル（エリアC）</label>
+            <input type="text" class="cfg-area-title" placeholder="例：お話宅配便（未入力なら「C」と表示）" autocomplete="off" />
+            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「C」ではなく、このタイトルだけが表示されます。</p>
+          </div>
+          <div class="field">
+            <label>ウェブアプリURL（GAS）</label>
+            <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>スプレッドシートID</label>
+            <input type="text" class="cfg-sheet-id" placeholder="スプレッドシートURLの /d/〜/ の部分" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>シート名（空欄なら「予定」）</label>
+            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
+          </div>
+          <button type="button" class="unlink-btn" data-unlink="C">エリアCの連携をやめる</button>
+        </div>
+        <div class="area-config" data-areacfg="D">
+          <h3>エリアDの保存先</h3>
+          <div class="field">
+            <label>表示タイトル（エリアD）</label>
+            <input type="text" class="cfg-area-title" placeholder="例：その他（未入力なら「D」と表示）" autocomplete="off" />
+            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「D」ではなく、このタイトルだけが表示されます。</p>
+          </div>
+          <div class="field">
+            <label>ウェブアプリURL（GAS）</label>
+            <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>スプレッドシートID</label>
+            <input type="text" class="cfg-sheet-id" placeholder="スプレッドシートURLの /d/〜/ の部分" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>シート名（空欄なら「予定」）</label>
+            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
+          </div>
+          <button type="button" class="unlink-btn" data-unlink="D">エリアDの連携をやめる</button>
+        </div>
+        <p class="settings-note">この設定（エリアごとの表示タイトル・URL・ID・シート名）はこのブラウザのlocalStorageに保存されます。表示タイトルを空欄にして保存すると、そのエリアはA〜Dの文字で表示されます。予定の追加・変更・削除は、その予定のエリアのスプレッドシートへ自動で保存されます。URLとIDの両方を空欄にして保存すると、そのエリアは未連携になります（表示タイトルはそのまま残ります）。Apps Scriptのコードを変更した時は、再デプロイするとURLが変わることがあるので、その場合は新しいURLで設定し直してください。</p>
+        <div id="settingsWarning" class="settings-warning hidden" role="alert"></div>
+        <div class="modal-actions">
+          <button type="button" id="btnSettingsCancel">キャンセル</button>
+          <button type="button" id="btnSettingsSave" class="save">設定を保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 以前に保存したHTMLに埋め込まれた予定の読み込み領域 -->
+    <script type="application/json" id="seed-data">[]</script>
+
+    <script>
+      "use strict";
+      /* ================= 日付ユーティリティ ================= */
+      function pad(n) { return (n < 10 ? "0" : "") + n; }
+      function toKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+      function parseKey(key) {
+        var p = key.split("-");
+        return new Date(+p[0], +p[1] - 1, +p[2]);
+      }
+      function addDays(d, n) {
+        var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        x.setDate(x.getDate() + n);
+        return x;
+      }
+      function todayDate() {
+        var n = new Date();
+        return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+      }
+      var DOW = ["日", "月", "火", "水", "木", "金", "土"];
+
+      /* ================= 日本の祝日 ================= */
+      function nthMonday(y, m, n) { // m: 0始まり
+        var first = new Date(y, m, 1);
+        var offset = (8 - first.getDay()) % 7; // 最初の月曜までの日数
+        return new Date(y, m, 1 + offset + (n - 1) * 7);
+      }
+      function springEquinox(y) {
+        var d = Math.floor(20.8431 + 0.242194 * (y - 1980)) - Math.floor((y - 1980) / 4);
+        return new Date(y, 2, d);
+      }
+      function autumnEquinox(y) {
+        var d = Math.floor(23.2488 + 0.242194 * (y - 1980)) - Math.floor((y - 1980) / 4);
+        return new Date(y, 8, d);
+      }
+      var holidayCache = {};
+      function holidaysOf(year) {
+        if (holidayCache[year]) return holidayCache[year];
+        var map = {};
+        function add(d, name) { map[toKey(d)] = name; }
+        add(new Date(year, 0, 1), "元日");
+        add(nthMonday(year, 0, 2), "成人の日");
+        add(new Date(year, 1, 11), "建国記念の日");
+        add(new Date(year, 1, 23), "天皇誕生日");
+        add(springEquinox(year), "春分の日");
+        add(new Date(year, 3, 29), "昭和の日");
+        add(new Date(year, 4, 3), "憲法記念日");
+        add(new Date(year, 4, 4), "みどりの日");
+        add(new Date(year, 4, 5), "こどもの日");
+        add(nthMonday(year, 6, 3), "海の日");
+        add(new Date(year, 7, 11), "山の日");
+        add(nthMonday(year, 8, 3), "敬老の日");
+        add(autumnEquinox(year), "秋分の日");
+        add(nthMonday(year, 9, 2), "スポーツの日");
+        add(new Date(year, 10, 3), "文化の日");
+        add(new Date(year, 10, 23), "勤労感謝の日");
+        // 振替休日（祝日が日曜のとき、翌日以降の平日を休みに）
+        var keys = Object.keys(map).sort();
+        for (var i = 0; i < keys.length; i++) {
+          var d = parseKey(keys[i]);
+          if (d.getDay() === 0) {
+            var sub = addDays(d, 1);
+            while (map[toKey(sub)]) sub = addDays(sub, 1);
+            map[toKey(sub)] = "振替休日";
+          }
+        }
+        // 国民の休日（祝日に挟まれた平日）
+        keys = Object.keys(map).sort();
+        for (var j = 0; j < keys.length - 1; j++) {
+          var a = parseKey(keys[j]), b = parseKey(keys[j + 1]);
+          if ((b - a) === 2 * 86400000) {
+            var mid = addDays(a, 1);
+            if (mid.getDay() !== 0) map[toKey(mid)] = "国民の休日";
+          }
+        }
+        holidayCache[year] = map;
+        return map;
+      }
+      function holidayName(key) {
+        var d = parseKey(key);
+        return holidaysOf(d.getFullYear())[key] || null;
+      }
+
+      /* ================= 予定データ ================= */
+      var events = {}; // id -> {id, date, area, time, title}
+      (function loadSeed() {
+        try {
+          var raw = document.getElementById("seed-data").textContent;
+          var arr = JSON.parse(raw || "[]");
+          if (Array.isArray(arr)) {
+            arr.forEach(function (e) {
+              if (e && e.id && e.date && e.area) events[e.id] = e;
+            });
+          }
+        } catch (err) { /* 壊れた保存領域は無視 */ }
+      })();
+      var idCounter = 0;
+      function newId() {
+        idCounter++;
+        return "e" + Date.now().toString(36) + "-" + idCounter;
+      }
+
+      /* ================= 開始時間（時刻＋時間帯） ================= */
+      // 開始時間は "09:30" のような時刻のほか、"朝" "AM" "PM" "夕方" "夜"
+      // という時間帯だけでも、"朝 09:00" "PM 2:30" のように時間帯と
+      // 時刻を組み合わせても指定できる。保存形式はこの文字列1本で、
+      // スプレッドシートの time 列にもそのまま入る（GAS側の変更は不要）。
+      var PERIODS = ["朝", "AM", "PM", "夕方", "夜"];
+      // 1日の予定は「午前」と「午後」の2つのまとまりに分けて並べる。
+      // 時間帯だけの予定は、その時間帯が属するまとまりの一番上に置く：
+      // 「朝」「AM」は午前の時間帯、「PM」「夕方」「夜」は午後の時間帯。
+      // まとまりの中での時間帯同士の順番は 朝→AM、PM→夕方→夜。
+      var PERIOD_HALF = { "朝": 0, "AM": 0, "PM": 1, "夕方": 1, "夜": 1 };
+      var PERIOD_ORDER = { "朝": 0, "AM": 1, "PM": 0, "夕方": 1, "夜": 2 };
+      function parseTimeValue(str) {
+        var result = { period: "", clock: "", minutes: null };
+        if (!str) return result;
+        var s = String(str).replace(/^\s+|\s+$/g, "");
+        for (var i = 0; i < PERIODS.length; i++) {
+          if (s.indexOf(PERIODS[i]) >= 0) { result.period = PERIODS[i]; break; }
+        }
+        var m = s.match(/(\d{1,2}):(\d{2})/);
+        if (m) {
+          var h = +m[1], mm = +m[2];
+          result.clock = pad(h) + ":" + pad(mm);
+          var total = h * 60 + mm;
+          // AM/PM付きの時刻は12時間表記として解釈する（PM 2:30 → 14:30）
+          if (result.period === "PM" && h < 12) total += 12 * 60;
+          else if (result.period === "AM" && h === 12) total -= 12 * 60;
+          result.minutes = total;
+        }
+        return result;
+      }
+      // 並び替え用の数値。小さいほど上に表示する。
+      // 午前（12時より前）と午後（12時以降）の2つのまとまりに分け、
+      // 時間帯だけの予定はそのまとまりの一番上に、時刻のある予定は
+      // そのまとまりの中で時刻の早い順に並べる。指定がない予定は最後。
+      //   午前の時間帯だけ（朝・AM）      : 0〜1
+      //   午前の時刻あり（0:00〜11:59）   : 100＋時刻（分）
+      //   午後の時間帯だけ（PM・夕方・夜）: 1000〜1002
+      //   午後の時刻あり（12:00〜23:59）  : 1100＋時刻（分）
+      //   開始時間の指定なし              : 99999
+      // 時刻と時間帯の両方がある予定（例：「朝 9:00」「PM 2:30」）は
+      // 「時刻のある予定」として扱い、時刻が12時より前か以降かで
+      // 午前・午後のまとまりを決める。
+      function timeSortKey(str) {
+        if (!str) return 99999;
+        var p = parseTimeValue(str);
+        if (p.minutes !== null) {
+          return p.minutes < 12 * 60
+            ? 100 + p.minutes
+            : 1100 + p.minutes;
+        }
+        if (p.period) {
+          return PERIOD_HALF[p.period] === 0
+            ? PERIOD_ORDER[p.period]
+            : 1000 + PERIOD_ORDER[p.period];
+        }
+        return 99999;
+      }
+      // 予定同士を「開始時間の早い順」に比べる比較関数
+      function compareByTime(a, b) {
+        var ka = timeSortKey(a.time), kb = timeSortKey(b.time);
+        if (ka !== kb) return ka - kb;
+        var sa = a.time || "", sb = b.time || "";
+        if (sa < sb) return -1;
+        if (sa > sb) return 1;
+        return 0;
+      }
+      // 時間帯と時刻（input[type=time] の24時間表記の値）から保存用文字列を作る
+      function buildTimeValue(period, clock24) {
+        if (!period) return clock24 || "";
+        if (!clock24) return period;
+        if (period === "AM" || period === "PM") {
+          var parts = clock24.split(":");
+          var h12 = (+parts[0]) % 12;
+          if (h12 === 0) h12 = 12;
+          return period + " " + h12 + ":" + parts[1];
+        }
+        return period + " " + clock24;
+      }
+      // 保存用文字列を、編集画面の入力（時間帯＋24時間表記の時刻）に戻す
+      function splitTimeValue(str) {
+        var p = parseTimeValue(str);
+        if (!p.period || !p.clock) return { period: p.period, clock: p.clock };
+        if (p.period === "AM" || p.period === "PM") {
+          var parts = p.clock.split(":");
+          var h = +parts[0];
+          if (p.period === "PM" && h < 12) h += 12;
+          else if (p.period === "AM" && h === 12) h = 0;
+          return { period: p.period, clock: pad(h) + ":" + parts[1] };
+        }
+        return { period: p.period, clock: p.clock };
+      }
+      function eventsFor(dateKey, area) {
+        var list = [];
+        for (var id in events) {
+          var e = events[id];
+          if (e.date === dateKey && e.area === area) list.push(e);
+        }
+        // その日の予定は午前・午後のまとまりごとに並べる
+        // （午前の時間帯だけ→午前の時刻の早い順→午後の時間帯だけ→
+        // 午後の時刻の早い順。指定なしは最後）
+        list.sort(compareByTime);
+        return list;
+      }
+
+      /* ================= 日リストの描画 ================= */
+      var daysEl = document.getElementById("days");
+      var AREAS = ["A", "B", "C", "D"];
+      // スプレッドシートからの読み込みに失敗したエリア。
+      // true のエリアは予定を表示せず「読み込みに失敗しました」だけを表示し、
+      // 追加・編集時のエリア選択でも選べないようにし、保存も行わない
+      // （不完全な手元データでシートを上書きして予定を消さないため）。
+      var loadFailed = { A: false, B: false, C: false, D: false };
+      function isLoadFailed(area) { return !!loadFailed[area]; }
+      var rangeStart = null, rangeEnd = null;
+      var todayKey = toKey(todayDate());
+
+      // 1日分の予定を、A〜Dで共有する「行」に割り当てて返す。
+      // 戻り値は行の配列で、各行は [Aの予定, Bの予定, Cの予定, Dの予定]
+      // （そのエリアに予定が無い行は null）。
+      // 点線でつながる予定（日時と内容が同じもの同士）は必ず同じ行に
+      // 入るので、表示位置（高さ）が
+      // そろい、点線はまっすぐ横に引けて交差しない。
+      // 行の割り当ては時間の早い順に進め、同じエリアの中では前に置いた
+      // 予定より下の行にしか置かないため、エリアごとの時間順も崩れない。
+      function dayRows(dateKey) {
+        var all = [];
+        AREAS.forEach(function (a) {
+          if (isLoadFailed(a)) return; // 失敗したエリアの予定は表示しない
+          eventsFor(dateKey, a).forEach(function (e) { all.push(e); });
+        });
+        // 点線のグループ分けと同じキー（日時と内容の両方が同じ）で
+        // 予定をまとめる
+        var byKey = {};
+        all.forEach(function (e) {
+          var k = e.time ? ("t:" + e.time + "\n" + (e.title || "")) : ("n:" + (e.title || ""));
+          if (!byKey[k]) byKey[k] = [];
+          byKey[k].push(e);
+        });
+        // 2つ以上のエリアにまたがるグループは1つのまとまり（ユニット）にし、
+        // それ以外は予定1件ごとのユニットにする。同じエリアに同じキーの
+        // 予定が複数ある場合は、最初の1件だけをグループに入れる。
+        var units = [];
+        var grouped = {};
+        for (var k in byKey) {
+          var byArea = {};
+          byKey[k].forEach(function (e) {
+            if (!byArea[e.area]) byArea[e.area] = e;
+          });
+          var areaNames = Object.keys(byArea);
+          if (areaNames.length >= 2) {
+            var g = {};
+            areaNames.forEach(function (a) {
+              g[a] = byArea[a];
+              grouped[byArea[a].id] = true;
+            });
+            units.push({ events: g });
+          }
+        }
+        all.forEach(function (e) {
+          if (grouped[e.id]) return;
+          var o = {};
+          o[e.area] = e;
+          units.push({ events: o });
+        });
+        function repEvent(u) {
+          var best = null;
+          AREAS.forEach(function (a) {
+            if (u.events[a] && !best) best = u.events[a];
+          });
+          return best;
+        }
+        // ユニットを時間の早い順（同点なら内容、エリア順）に並べる
+        units.sort(function (u1, u2) {
+          var e1 = repEvent(u1), e2 = repEvent(u2);
+          var c = compareByTime(e1, e2);
+          if (c) return c;
+          var t1 = e1.title || "", t2 = e2.title || "";
+          if (t1 < t2) return -1;
+          if (t1 > t2) return 1;
+          return AREAS.indexOf(e1.area) - AREAS.indexOf(e2.area);
+        });
+        // 早い順に、各エリアで「最後に使った行の次」以降の最初の行へ置く
+        var rows = [];
+        var lastRow = { A: -1, B: -1, C: -1, D: -1 };
+        units.forEach(function (u) {
+          var r = -1;
+          AREAS.forEach(function (a) {
+            if (u.events[a] && lastRow[a] > r) r = lastRow[a];
+          });
+          r += 1;
+          while (rows.length <= r) rows.push([null, null, null, null]);
+          AREAS.forEach(function (a) {
+            if (u.events[a]) {
+              rows[r][AREAS.indexOf(a)] = u.events[a];
+              lastRow[a] = r;
+            }
+          });
+        });
+        if (!rows.length) rows.push([null, null, null, null]);
+        return rows;
+      }
+      function buildDay(d) {
+        var key = toKey(d);
+        var hol = holidayName(key);
+        var dow = d.getDay();
+        var isOff = (dow === 0 || dow === 6 || !!hol);
+        var row = document.createElement("div");
+        row.className = "day" + (isOff ? " off" : "");
+        row.setAttribute("data-date", key);
+        row.id = "day-" + key;
+
+        var dc = document.createElement("div");
+        dc.className = "datecell";
+        var month = document.createElement("div");
+        month.className = "d-month";
+        month.textContent = (d.getMonth() + 1) + "月";
+        var main = document.createElement("div");
+        main.className = "d-main";
+        var num = document.createElement("span");
+        num.className = "dnum" + (key === todayKey ? " today" : "");
+        num.textContent = d.getDate();
+        var dw = document.createElement("span");
+        dw.className = "dow" + (dow === 6 ? " sat" : "") + ((dow === 0 || hol) ? " sun" : "");
+        dw.textContent = DOW[dow];
+        main.appendChild(num);
+        main.appendChild(dw);
+        dc.appendChild(month);
+        dc.appendChild(main);
+        if (hol) {
+          var hn = document.createElement("span");
+          hn.className = "holiday-name";
+          hn.textContent = hol;
+          dc.appendChild(hn);
+        }
+        if (key === todayKey) {
+          var badge = document.createElement("span");
+          badge.className = "today-badge";
+          badge.textContent = "今日";
+          dc.appendChild(badge);
+        }
+        row.appendChild(dc);
+
+        var areas = document.createElement("div");
+        areas.className = "areas";
+        // 行ごとにA〜Dのセルを並べる。同じ行のセルは高さを共有するので、
+        // 点線でつながる予定同士は必ず同じ高さに表示される。予定の無い
+        // セルは空のまま置き、他のエリアの予定の分だけ高さを確保する。
+        dayRows(key).forEach(function (rowEvents, rowIdx) {
+          var srow = document.createElement("div");
+          srow.className = "slot-row";
+          rowEvents.forEach(function (e, idx) {
+            var cell = document.createElement("div");
+            cell.className = "slot-cell";
+            cell.setAttribute("data-area", AREAS[idx]);
+            if (isLoadFailed(AREAS[idx])) {
+              cell.classList.add("load-failed-cell");
+              if (rowIdx === 0) {
+                var fm = document.createElement("div");
+                fm.className = "load-failed-msg";
+                fm.textContent = "読み込みに失敗しました";
+                cell.appendChild(fm);
+              }
+            } else if (e) {
+              cell.appendChild(buildEvent(e));
+            }
+            srow.appendChild(cell);
+          });
+          areas.appendChild(srow);
+        });
+        row.appendChild(areas);
+        return row;
+      }
+      function buildEvent(e) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "event";
+        btn.setAttribute("data-id", e.id);
+        btn.title = "タップすると再編集できます";
+        btn.setAttribute("aria-label", (e.time ? e.time + " " : "") + (e.title || "") + "（タップで再編集）");
+        if (e.time) {
+          var t = document.createElement("span");
+          t.className = "time";
+          t.textContent = e.time;
+          btn.appendChild(t);
+        }
+        var title = document.createElement("span");
+        title.className = "title";
+        title.textContent = e.title || "";
+        btn.appendChild(title);
+        btn.addEventListener("click", function () { openEdit(e.id); });
+        return btn;
+      }
+      function renderRange(start, end) {
+        rangeStart = start;
+        rangeEnd = end;
+        daysEl.innerHTML = "";
+        var frag = document.createDocumentFragment();
+        for (var d = new Date(start); d <= end; d = addDays(d, 1)) {
+          frag.appendChild(buildDay(d));
+        }
+        daysEl.appendChild(frag);
+        updateConnectors();
+      }
+      function prependDays(count) {
+        var oldHeight = document.documentElement.scrollHeight;
+        var oldY = window.scrollY;
+        var frag = document.createDocumentFragment();
+        var newStart = addDays(rangeStart, -count);
+        for (var d = new Date(newStart); d < rangeStart; d = addDays(d, 1)) {
+          frag.appendChild(buildDay(d));
+        }
+        daysEl.insertBefore(frag, daysEl.firstChild);
+        rangeStart = newStart;
+        var diff = document.documentElement.scrollHeight - oldHeight;
+        window.scrollTo(0, oldY + diff);
+        updateConnectors();
+      }
+      function appendDays(count) {
+        var frag = document.createDocumentFragment();
+        var newEnd = addDays(rangeEnd, count);
+        for (var d = addDays(rangeEnd, 1); d <= newEnd; d = addDays(d, 1)) {
+          frag.appendChild(buildDay(d));
+        }
+        daysEl.appendChild(frag);
+        rangeEnd = newEnd;
+        updateConnectors();
+      }
+      // 予定が変わった日だけ描き直す
+      function refreshDay(dateKey) {
+        var old = document.getElementById("day-" + dateKey);
+        if (!old) return;
+        var fresh = buildDay(parseKey(dateKey));
+        old.parentNode.replaceChild(fresh, old);
+        updateConnectors();
+      }
+
+      /* ================= 同じ日時・内容の予定を点線でつなぐ ================= */
+      // 同じ日付で、日時（開始時間）と内容の両方が同じ予定が複数の
+      // エリアにあるとき、それらが共通の予定だと分かるよう、エリアを
+      // またいで点線でつなぐ。開始時間が未設定の予定同士は、内容が
+      // 同じものだけをつなぐ（複数エリアへ同時に追加した予定用）。
+      // 表示側（dayRows）も同じキーで行をそろえるため、つながる予定は
+      // 必ず同じ行・同じ高さに並び、点線が交差しない。
+      // 戻り値：{ 日付キー: [ [エリア順に並べた予定, ...], ... ] }
+      function linkedGroupsByDate() {
+        var byDate = {};
+        for (var id in events) {
+          var e = events[id];
+          if (isLoadFailed(e.area)) continue;
+          var k = e.time ? ("t:" + e.time + "\n" + (e.title || "")) : ("n:" + (e.title || ""));
+          if (!byDate[e.date]) byDate[e.date] = {};
+          if (!byDate[e.date][k]) byDate[e.date][k] = [];
+          byDate[e.date][k].push(e);
+        }
+        var result = {};
+        for (var dk in byDate) {
+          var groups = [];
+          for (var k2 in byDate[dk]) {
+            var list = byDate[dk][k2];
+            var byArea = {};
+            list.forEach(function (e) { if (!byArea[e.area]) byArea[e.area] = e; });
+            var areas = Object.keys(byArea);
+            if (areas.length >= 2) {
+              areas.sort(function (x, y) { return AREAS.indexOf(x) - AREAS.indexOf(y); });
+              groups.push(areas.map(function (a) { return byArea[a]; }));
+            }
+          }
+          if (groups.length) result[dk] = groups;
+        }
+        return result;
+      }
+      var SVGNS = "http://www.w3.org/2000/svg";
+      // 予定ボタン内の文字列（時刻＋内容）の先頭と最後の位置を、
+      // 行要素を基準にした座標で返す。文字列が複数行に折り返す場合は
+      // 先頭は1行目の左端、最後は最終行の右端になる。
+      function textExtent(btn, rowRect) {
+        function round10(v) { return Math.round(v * 10) / 10; }
+        var spans = btn.querySelectorAll(".time, .title");
+        var firstNode = null, lastNode = null;
+        for (var i = 0; i < spans.length; i++) {
+          if (spans[i].textContent) {
+            if (!firstNode) firstNode = spans[i];
+            lastNode = spans[i];
+          }
+        }
+        if (firstNode) {
+          var rangeA = document.createRange();
+          rangeA.selectNodeContents(firstNode);
+          var rectsA = rangeA.getClientRects();
+          var rangeB = document.createRange();
+          rangeB.selectNodeContents(lastNode);
+          var rectsB = rangeB.getClientRects();
+          if (rectsA.length && rectsB.length) {
+            var a = rectsA[0];
+            var b = rectsB[rectsB.length - 1];
+            return {
+              start: { x: round10(a.left - rowRect.left), y: round10(a.top - rowRect.top + a.height / 2) },
+              end: { x: round10(b.right - rowRect.left), y: round10(b.top - rowRect.top + b.height / 2) }
+            };
+          }
+        }
+        // 文字列が取れない場合はボタン自体の左右端で代用する
+        var r = btn.getBoundingClientRect();
+        var cy = round10(r.top - rowRect.top + r.height / 2);
+        return {
+          start: { x: round10(r.left - rowRect.left), y: cy },
+          end: { x: round10(r.right - rowRect.left), y: cy }
+        };
+      }
+      // 青い丸は次の予定の文字列の先頭の手前に置く。丸と時間の文字が
+      // 重ならないよう、丸が付く予定にはCSSの .has-dot で左余白を付け、
+      // 丸の中心は文字列の先頭から「丸の半径＋半角スペース分」だけ左に置く
+      // （丸の右端と文字の間に半角スペース分の間隔があく）。
+      var DOT_R = 7;
+      var DOT_SHIFT = 16; // 丸の半径7px＋半角スペース分（約9px）。CSSの .has-dot の余白と合わせる
+      function updateConnectors() {
+        var groupsByDate = linkedGroupsByDate();
+        var rows = daysEl.querySelectorAll(".day");
+        for (var i = 0; i < rows.length; i++) {
+          var row = rows[i];
+          var oldSvg = row.querySelector("svg.link-layer");
+          if (oldSvg) oldSvg.parentNode.removeChild(oldSvg);
+          var marked = row.querySelectorAll(".event.linked, .event.has-dot");
+          for (var q = 0; q < marked.length; q++) {
+            marked[q].classList.remove("linked");
+            marked[q].classList.remove("has-dot");
+          }
+          var gs = groupsByDate[row.getAttribute("data-date")];
+          if (!gs) continue;
+          // 位置を測る前に、丸印の付く予定（グループの2件目以降）へ
+          // .has-dot を付けて文字の開始位置を確定させる
+          var rowGroups = [];
+          gs.forEach(function (g) {
+            var btns = [];
+            g.forEach(function (e, idx) {
+              var btn = row.querySelector('.event[data-id="' + e.id + '"]');
+              if (!btn) return;
+              btn.classList.add("linked");
+              if (idx > 0) btn.classList.add("has-dot");
+              btns.push(btn);
+            });
+            if (btns.length >= 2) rowGroups.push(btns);
+          });
+          if (!rowGroups.length) continue;
+          var rowRect = row.getBoundingClientRect();
+          if (!rowRect.width || !rowRect.height) continue;
+          var svg = document.createElementNS(SVGNS, "svg");
+          svg.setAttribute("class", "link-layer");
+          svg.setAttribute("viewBox", "0 0 " + rowRect.width + " " + rowRect.height);
+          svg.setAttribute("aria-hidden", "true");
+          var drew = false;
+          rowGroups.forEach(function (btns) {
+            // 各予定の文字列の先頭・最後の位置を求める
+            var exts = btns.map(function (btn) { return textExtent(btn, rowRect); });
+            // 前の予定の文字列の最後から、次の予定の文字列の手前にある
+            // 青い丸までを1区間ずつ結ぶ（文字列の上には線を引かない）
+            var d = "";
+            var j;
+            for (j = 0; j < exts.length - 1; j++) {
+              d += "M " + exts[j].end.x + " " + exts[j].end.y +
+                   " L " + (exts[j + 1].start.x - DOT_SHIFT) + " " + exts[j + 1].start.y + " ";
+            }
+            var path = document.createElementNS(SVGNS, "path");
+            path.setAttribute("d", d.trim());
+            svg.appendChild(path);
+            // 丸印は次の予定の文字列の先頭の手前にだけ付ける
+            // （文字列の後ろには付けない。丸と文字の間には
+            // 半角スペース分の間隔があく）
+            for (j = 0; j < exts.length - 1; j++) {
+              var c = document.createElementNS(SVGNS, "circle");
+              c.setAttribute("cx", exts[j + 1].start.x - DOT_SHIFT);
+              c.setAttribute("cy", exts[j + 1].start.y);
+              c.setAttribute("r", DOT_R);
+              svg.appendChild(c);
+            }
+            drew = true;
+          });
+          if (drew) row.appendChild(svg);
+        }
+      }
+      // 画面幅が変わったら（スマホの回転・PCの幅変更）点線の位置を計算し直す
+      var connectorResizeTimer = null;
+      window.addEventListener("resize", function () {
+        if (connectorResizeTimer) clearTimeout(connectorResizeTimer);
+        connectorResizeTimer = setTimeout(updateConnectors, 150);
+      });
+      // Webフォントの読み込み完了後にも位置を合わせ直す
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { updateConnectors(); });
+      }
+
+      /* ================= スクロールで前後を読み込む ================= */
+      var loading = false;
+      window.addEventListener("scroll", function () {
+        if (loading) return;
+        var doc = document.documentElement;
+        if (window.scrollY < 900) {
+          loading = true;
+          prependDays(45);
+          loading = false;
+        } else if (window.scrollY + window.innerHeight > doc.scrollHeight - 1200) {
+          loading = true;
+          appendDays(45);
+          loading = false;
+        }
+      }, { passive: true });
+
+      /* ================= A〜D見出しを本体の横スライドに連動（狭い画面） ================= */
+      var boardEl = document.getElementById("board");
+      var ahAreasEl = document.getElementById("ahAreas");
+      function syncAreaHeader() {
+        if (window.innerWidth < 640) {
+          ahAreasEl.style.transform = "translateX(" + (-boardEl.scrollLeft) + "px)";
+        } else {
+          ahAreasEl.style.transform = "";
+        }
+      }
+      boardEl.addEventListener("scroll", syncAreaHeader, { passive: true });
+      window.addEventListener("resize", syncAreaHeader);
+
+      /* ================= 指定日へ移動（前日が一番上、指定日が2日目） ================= */
+      var toolbar = document.getElementById("topbar");
+      function scrollToDate(target) {
+        var key = toKey(target);
+        if (target < addDays(rangeStart, 2) || target > addDays(rangeEnd, -2)) {
+          renderRange(addDays(target, -45), addDays(target, 105));
+        }
+        var prev = document.getElementById("day-" + toKey(addDays(target, -1)));
+        if (!prev) prev = document.getElementById("day-" + key);
+        if (!prev) return;
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var top = prev.getBoundingClientRect().top + window.scrollY - toolbar.offsetHeight;
+        window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+      }
+      document.getElementById("btnToday").addEventListener("click", function () {
+        todayKey = toKey(todayDate());
+        scrollToDate(todayDate());
+      });
+      var jumpInput = document.getElementById("jumpDate");
+      // 日付を指定しただけで自動的にその日へ移動する（「移動」ボタンなし）
+      jumpInput.addEventListener("change", function () {
+        if (!jumpInput.value) return;
+        scrollToDate(parseKey(jumpInput.value));
+      });
+
+      /* ================= 連動している予定（同じ日時・内容） ================= */
+      // 点線でつながる予定と同じ条件（同じ日付で、開始時間と内容の両方が
+      // 同じ）で、複数エリアにまたがる予定同士を「連動」とみなす。
+      // 開始時間が未設定の予定同士は、内容が同じものだけを連動とする。
+      // 連動している予定は、1つを変更すると他のエリアの分も一緒に変わり、
+      // 削除すると他のエリアの分も一緒に消える。
+      function linkKey(e) {
+        return e.time ? ("t:" + e.time + "\n" + (e.title || "")) : ("n:" + (e.title || ""));
+      }
+      // 予定eと連動している予定の一覧を、エリア順に返す（e自身を含む）。
+      // 連動していない（そのエリアにしかない）場合は [e] だけを返す。
+      // 読み込みに失敗したエリアの予定は対象にしない（表示・点線と同じ扱い）。
+      function linkedEventsOf(e) {
+        if (!e) return [];
+        var k = linkKey(e);
+        var byArea = {};
+        for (var id in events) {
+          var x = events[id];
+          if (x.date !== e.date || isLoadFailed(x.area)) continue;
+          if (linkKey(x) !== k) continue;
+          if (!byArea[x.area]) byArea[x.area] = x;
+        }
+        var areas = Object.keys(byArea);
+        if (areas.length < 2) return [e];
+        areas.sort(function (a, b) { return AREAS.indexOf(a) - AREAS.indexOf(b); });
+        return areas.map(function (a) { return byArea[a]; });
+      }
+
+      /* ================= 追加・編集モーダル ================= */
+      var backdrop = document.getElementById("modal-backdrop");
+      var form = document.getElementById("eventForm");
+      var fDate = document.getElementById("fDate");
+      var fTime = document.getElementById("fTime");
+      var fTitle = document.getElementById("fTitle");
+      var btnDelete = document.getElementById("btnDelete");
+      var modalTitle = document.getElementById("modalTitle");
+      var editingId = null;
+
+      // エリア選択：追加画面では複数選択でき、選んだエリアすべてに同じ予定が入る。
+      // 編集画面では、その予定が入っているエリア1つだけを選ぶ（変更すると移動）。
+      // ボタンの文字は、連携設定で付けた表示タイトル（未設定ならA〜D）。
+      var areaPicker = document.getElementById("areaPicker");
+      var areaPickerLabel = document.getElementById("areaPickerLabel");
+      var areaPickerHint = document.getElementById("areaPickerHint");
+      var selectedAreas = ["A"];
+      var multiSelect = true;
+      // 編集対象が複数エリアと連動している時は true。エリア表示を固定し、
+      // ボタンを押しても選択が変わらないようにする
+      var pickerLocked = false;
+      function renderPickerSelection() {
+        var btns = areaPicker.querySelectorAll("button[data-area]");
+        for (var i = 0; i < btns.length; i++) {
+          var a = btns[i].getAttribute("data-area");
+          var failed = isLoadFailed(a);
+          btns[i].disabled = failed || pickerLocked;
+          if (failed) {
+            btns[i].classList.remove("selected");
+            btns[i].setAttribute("aria-pressed", "false");
+            btns[i].textContent = areaTitle(a) + "（読み込み失敗）";
+          } else {
+            btns[i].textContent = areaTitle(a);
+          }
+          if (!failed) {
+            var on = selectedAreas.indexOf(a) >= 0;
+            if (on) btns[i].classList.add("selected");
+            else btns[i].classList.remove("selected");
+            btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+          }
+        }
+        var saveBtn = document.getElementById("btnSaveEvent");
+        if (saveBtn) {
+          var hasSelectable = AREAS.some(function (a) { return !isLoadFailed(a); });
+          var hasSelected = selectedAreas.some(function (a) { return !isLoadFailed(a); });
+          saveBtn.disabled = !hasSelectable || !hasSelected;
+        }
+      }
+      function availableAreas() {
+        return AREAS.filter(function (a) { return !isLoadFailed(a); });
+      }
+      function sanitizeSelectedAreas() {
+        selectedAreas = selectedAreas.filter(function (a) { return !isLoadFailed(a); });
+        if (!selectedAreas.length) {
+          var av = availableAreas();
+          if (av.length) selectedAreas = [av[0]];
+        }
+      }
+      function setAreas(list) {
+        selectedAreas = list.slice();
+        // 読み込み失敗のエリアは選択状態から外す（ただし編集中の予定の
+        // 元エリアが失敗しているケースは openEdit 側で弾いている）
+        if (!(editingId && events[editingId] && list.indexOf(events[editingId].area) >= 0 && isLoadFailed(events[editingId].area))) {
+          selectedAreas = selectedAreas.filter(function (a) { return !isLoadFailed(a); });
+        }
+        renderPickerSelection();
+      }
+      function getAreas() { return selectedAreas.slice(); }
+      areaPicker.addEventListener("click", function (ev) {
+        var btn = ev.target;
+        while (btn && btn !== areaPicker && !btn.getAttribute("data-area")) btn = btn.parentNode;
+        if (!btn || !btn.getAttribute("data-area")) return;
+        var a = btn.getAttribute("data-area");
+        if (pickerLocked) return; // 連動中のエリア表示は固定で、変更できない
+        if (isLoadFailed(a) || btn.disabled) return; // 読み込み失敗のエリアは選べない
+        if (!multiSelect) { setAreas([a]); return; }
+        var idx = selectedAreas.indexOf(a);
+        if (idx >= 0) {
+          // 最後の1つは外せない（必ず1つ以上選ばれている状態を保つ）
+          if (selectedAreas.length > 1) selectedAreas.splice(idx, 1);
+        } else {
+          selectedAreas.push(a);
+        }
+        renderPickerSelection();
+      });
+      // 時間帯ピッカー：1つだけ選べる（「指定なし」で時間帯なしに戻る）。
+      // 時刻と組み合わせることも、時間帯だけを指定することもできる。
+      var periodPicker = document.getElementById("periodPicker");
+      var selectedPeriod = "";
+      function renderPeriodSelection() {
+        var btns = periodPicker.querySelectorAll("button[data-period]");
+        for (var i = 0; i < btns.length; i++) {
+          var on = btns[i].getAttribute("data-period") === selectedPeriod;
+          if (on) btns[i].classList.add("selected");
+          else btns[i].classList.remove("selected");
+          btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+        }
+      }
+      function setPeriod(p) {
+        selectedPeriod = p || "";
+        renderPeriodSelection();
+      }
+      periodPicker.addEventListener("click", function (ev) {
+        var btn = ev.target;
+        while (btn && btn !== periodPicker && !btn.hasAttribute("data-period")) btn = btn.parentNode;
+        if (!btn || !btn.hasAttribute("data-period")) return;
+        setPeriod(btn.getAttribute("data-period"));
+      });
+
+      function openModal() { backdrop.classList.remove("hidden"); }
+      function closeModal() { backdrop.classList.add("hidden"); editingId = null; pickerLocked = false; }
+      function openAdd() {
+        editingId = null;
+        pickerLocked = false;
+        modalTitle.textContent = "予定を追加";
+        btnDelete.hidden = true;
+        fDate.value = toKey(todayDate());
+        multiSelect = true;
+        areaPickerLabel.textContent = "追加先のエリア";
+        var failedNames = AREAS.filter(isLoadFailed).map(areaTitle);
+        areaPickerHint.textContent = failedNames.length
+          ? "複数選べます。選んだエリアすべてに、同じ予定が入ります。読み込みに失敗したエリア（" + failedNames.join("、") + "）は選べません。"
+          : "複数選べます。選んだエリアすべてに、同じ予定が入ります。";
+        applyAreaTitles();
+        var av = availableAreas();
+        setAreas(av.length ? [av[0]] : []);
+        fTime.value = "";
+        setPeriod("");
+        fTitle.value = "";
+        openModal();
+        fTitle.focus();
+      }
+      function openEdit(id) {
+        var e = events[id];
+        if (!e) return;
+        if (isLoadFailed(e.area)) return; // 失敗したエリアの予定は表示されず、編集もしない
+        editingId = id;
+        modalTitle.textContent = "予定を再編集";
+        btnDelete.hidden = false;
+        fDate.value = e.date;
+        multiSelect = false;
+        // この予定が他のエリアと連動しているか（同じ日時・内容の予定が
+        // 複数エリアにあるか）を調べる。連動している場合はエリア表示を
+        // 固定し、変更・削除は連動先すべてに一緒に反映される
+        var linked = linkedEventsOf(e);
+        pickerLocked = linked.length >= 2;
+        if (pickerLocked) {
+          areaPickerLabel.textContent = "連動しているエリア";
+          var linkedNames = linked.map(function (g) { return areaTitle(g.area); });
+          areaPickerHint.textContent = "この予定は " + linkedNames.join("・") + " のエリアと連動しています。日付・時間・内容を変更すると、連動しているエリアの予定も一緒に変わります。エリアは変更できません。「予定削除」を押すと、連動しているエリアの予定も一緒に削除されます。";
+          applyAreaTitles();
+          setAreas(linked.map(function (g) { return g.area; }));
+        } else {
+          areaPickerLabel.textContent = "エリア";
+          var failedNamesE = AREAS.filter(isLoadFailed).map(areaTitle);
+          areaPickerHint.textContent = failedNamesE.length
+            ? "この予定が入っているエリアです。別のエリアを選ぶと、そのエリアへ移動します。読み込みに失敗したエリア（" + failedNamesE.join("、") + "）へは移動できません。"
+            : "この予定が入っているエリアです。別のエリアを選ぶと、そのエリアへ移動します。";
+          applyAreaTitles();
+          setAreas([e.area]);
+        }
+        var splitTime = splitTimeValue(e.time || "");
+        fTime.value = splitTime.clock;
+        setPeriod(splitTime.period);
+        fTitle.value = e.title || "";
+        openModal();
+        fTitle.focus();
+      }
+      document.getElementById("fab").addEventListener("click", openAdd);
+      document.getElementById("btnCancel").addEventListener("click", closeModal);
+      backdrop.addEventListener("click", function (ev) {
+        if (ev.target === backdrop) closeModal();
+      });
+      btnDelete.addEventListener("click", function () {
+        if (editingId && events[editingId]) {
+          // 「予定削除」：連動している予定は、他のエリアの分も一緒に削除し、
+          // 関係したエリアすべてをそれぞれのスプレッドシートへ保存する
+          var group = linkedEventsOf(events[editingId]);
+          var delDates = {};
+          group.forEach(function (g) {
+            delDates[g.date] = true;
+            delete events[g.id];
+          });
+          for (var dk in delDates) refreshDay(dk);
+          group.forEach(function (g) { queueSyncSave(g.area); });
+        }
+        closeModal();
+      });
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var date = fDate.value;
+        var title = fTitle.value.replace(/^\s+|\s+$/g, "");
+        if (!date || !title) { fTitle.focus(); return; }
+        var targets = getAreas().filter(function (a) { return !isLoadFailed(a); });
+        if (targets.length === 0) {
+          var av2 = availableAreas();
+          if (!av2.length) { return; }
+          targets = [av2[0]];
+        }
+        // 開始時間は、時刻と時間帯（朝・AM・PM・夕方・夜）を組み合わせて保存する
+        var time = buildTimeValue(selectedPeriod, fTime.value || "");
+        var touchedAreas = {};
+        var oldDate = null;
+        if (editingId && events[editingId]) {
+          var curEv = events[editingId];
+          var group = linkedEventsOf(curEv);
+          oldDate = curEv.date;
+          if (group.length >= 2) {
+            // 連動している予定：日付・時間・内容の変更を、連動先の
+            // 全エリアの予定へ一緒に反映する（エリアは変更できないので、
+            // 各予定は元のエリアのまま）。関係したエリアすべてを保存する
+            group.forEach(function (g) {
+              g.date = date;
+              g.time = time;
+              g.title = title;
+              touchedAreas[g.area] = true;
+            });
+          } else {
+            // 編集：その予定を、選ばれたエリア（1つ）で更新する
+            touchedAreas[curEv.area] = true;
+            curEv.date = date;
+            curEv.area = targets[0];
+            curEv.time = time;
+            curEv.title = title;
+            touchedAreas[targets[0]] = true;
+          }
+        } else {
+          // 追加：選ばれたエリアすべてに、同じ予定を1件ずつ追加する
+          targets.forEach(function (a) {
+            var id = newId();
+            events[id] = { id: id, date: date, area: a, time: time, title: title };
+            touchedAreas[a] = true;
+          });
+        }
+        if (oldDate && oldDate !== date) refreshDay(oldDate);
+        refreshDay(date);
+        // 関係したエリアは、それぞれのスプレッドシートへ保存する
+        for (var a in touchedAreas) queueSyncSave(a);
+        closeModal();
+      });
+
+      /* ================= 予定一覧（スプレッドシート保存で使用） ================= */
+      function eventsArray() {
+        var arr = [];
+        for (var id in events) arr.push(events[id]);
+        arr.sort(function (a, b) {
+          if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+          if (a.area !== b.area) return a.area < b.area ? -1 : 1;
+          return compareByTime(a, b);
+        });
+        return arr;
+      }
+
+      /* ================= スプレッドシート（GAS）連携 ================= */
+      // 連携設定はエリアA〜Dごとに持ち（GASのURL・スプレッドシートID・シート名）、
+      // ブラウザのlocalStorageに保存する。エリアごとに別のスプレッドシートへ保存される
+      var GAS_CONFIG_KEY = "scheduleGasConfig.v2";
+      var gasConfigs = { A: null, B: null, C: null, D: null };
+      (function loadGasConfigs() {
+        try {
+          var saved = JSON.parse(localStorage.getItem(GAS_CONFIG_KEY) || "null");
+          if (saved) {
+            AREAS.forEach(function (a) {
+              var c = saved[a];
+              if (c && c.gasUrl && c.spreadsheetId) gasConfigs[a] = c;
+            });
+            return;
+          }
+          // 以前の単一設定（v1）があれば、エリアAの設定として引き継ぐ
+          var old = JSON.parse(localStorage.getItem("scheduleGasConfig.v1") || "null");
+          if (old && old.gasUrl && old.spreadsheetId) {
+            gasConfigs.A = old;
+            localStorage.setItem(GAS_CONFIG_KEY, JSON.stringify(gasConfigs));
+            localStorage.removeItem("scheduleGasConfig.v1");
+          }
+        } catch (err) { /* 読めない環境では全エリア未連携として扱う */ }
+      })();
+      function persistGasConfigs() {
+        try { localStorage.setItem(GAS_CONFIG_KEY, JSON.stringify(gasConfigs)); } catch (err) { /* 保存できない環境では今回限り */ }
+      }
+
+      /* ================= エリアの表示タイトル ================= */
+      // 連携設定でエリアごとに指定する表示タイトル。GAS連携とは別にlocalStorageへ保存し、
+      // 未連携のエリアでもタイトルだけ設定できる。空欄のエリアはA〜Dの文字で表示する。
+      var AREA_TITLES_KEY = "scheduleAreaTitles.v1";
+      var areaTitles = { A: "", B: "", C: "", D: "" };
+      (function loadAreaTitles() {
+        try {
+          var savedTitles = JSON.parse(localStorage.getItem(AREA_TITLES_KEY) || "null");
+          if (savedTitles) {
+            AREAS.forEach(function (a) {
+              if (typeof savedTitles[a] === "string") areaTitles[a] = savedTitles[a];
+            });
+          }
+        } catch (err) { /* 読めない環境では全エリア未設定（A〜D表示）として扱う */ }
+      })();
+      function persistAreaTitles() {
+        try { localStorage.setItem(AREA_TITLES_KEY, JSON.stringify(areaTitles)); } catch (err) { /* 保存できない環境では今回限り */ }
+      }
+      function areaTitle(a) {
+        var t = (areaTitles[a] || "").replace(/^\s+|\s+$/g, "");
+        return t ? t : a;
+      }
+      // メイン画面側の表示をタイトルに差し替える（設定画面の中はA〜Dのまま）
+      function applyAreaTitles() {
+        var cells = document.querySelectorAll(".ah-cell[data-area]");
+        for (var i = 0; i < cells.length; i++) {
+          cells[i].textContent = areaTitle(cells[i].getAttribute("data-area"));
+        }
+        if (typeof areaPicker !== "undefined" && areaPicker) {
+          if (typeof renderPickerSelection === "function") renderPickerSelection();
+          else {
+            var pbtns = areaPicker.querySelectorAll("button[data-area]");
+            for (var j = 0; j < pbtns.length; j++) {
+              pbtns[j].textContent = areaTitle(pbtns[j].getAttribute("data-area"));
+            }
+          }
+        }
+        if (typeof renderSyncStatus === "function") renderSyncStatus();
+      }
+
+      var syncStatusEl = document.getElementById("syncStatus");
+      var areaStatus = { A: "未連携", B: "未連携", C: "未連携", D: "未連携" };
+      function renderSyncStatus() {
+        var parts = [];
+        var anyError = false;
+        AREAS.forEach(function (a) {
+          parts.push(areaTitle(a) + "：" + areaStatus[a]);
+          if (areaStatus[a].indexOf("失敗") >= 0) anyError = true;
+        });
+        syncStatusEl.textContent = "スプレッドシート " + parts.join("／");
+        syncStatusEl.style.color = anyError ? "#c21818" : "";
+      }
+      function setAreaStatus(area, msg) {
+        areaStatus[area] = msg;
+        renderSyncStatus();
+      }
+      function refreshIdleStatuses() {
+        AREAS.forEach(function (a) {
+          if (isLoadFailed(a)) { areaStatus[a] = "読み込み失敗"; return; }
+          // 保存済み・保存失敗などの直近表示は消さない
+          if (areaStatus[a] && (areaStatus[a].indexOf("保存") >= 0)) return;
+          areaStatus[a] = gasConfigs[a] ? "連携中" : "未連携";
+        });
+        renderSyncStatus();
+      }
+      function gasUrlWithParams(area) {
+        var cfg = gasConfigs[area];
+        var sep = cfg.gasUrl.indexOf("?") >= 0 ? "&" : "?";
+        return cfg.gasUrl + sep +
+          "spreadsheetId=" + encodeURIComponent(cfg.spreadsheetId) +
+          "&sheetName=" + encodeURIComponent(cfg.sheetName || "予定");
+      }
+      function areaEventsArray(area) {
+        return eventsArray().filter(function (e) { return e.area === area; });
+      }
+      // そのエリアのスプレッドシートから予定を読み込む。preserveLocalWhenEmpty=true のとき、
+      // シートが空なら今この画面にあるそのエリアの予定を消さずに残す（初回連携用）
+      var saveToastEl = document.getElementById("saveToast");
+      var saveToastTimer = null;
+      function showSaveToast(msg) {
+        if (!saveToastEl) return;
+        saveToastEl.textContent = msg;
+        saveToastEl.classList.remove("hidden");
+        if (saveToastTimer) clearTimeout(saveToastTimer);
+        saveToastTimer = setTimeout(function () { saveToastEl.classList.add("hidden"); }, 4500);
+      }
+      function loadFromGas(area, done, preserveLocalWhenEmpty) {
+        var cfg = gasConfigs[area];
+        if (!cfg) { loadFailed[area] = false; if (done) done(false, 0); return; }
+        setAreaStatus(area, "読み込み中…");
+        fetch(gasUrlWithParams(area))
+          .then(function (res) { return res.json(); })
+          .then(function (j) {
+            if (!j || !j.ok || !Array.isArray(j.events)) throw new Error("bad response");
+            loadFailed[area] = false;
+            var loaded = j.events.filter(function (e) {
+              return e && e.id && e.date && String(e.area) === area;
+            });
+            if (!(preserveLocalWhenEmpty && loaded.length === 0 && areaEventsArray(area).length > 0)) {
+              for (var id in events) {
+                if (events[id].area === area) delete events[id];
+              }
+              loaded.forEach(function (e) {
+                events[String(e.id)] = {
+                  id: String(e.id), date: String(e.date), area: area,
+                  time: e.time ? String(e.time) : "", title: e.title ? String(e.title) : ""
+                };
+              });
+              if (rangeStart && rangeEnd) renderRange(rangeStart, rangeEnd);
+            }
+            setAreaStatus(area, "連携中");
+            if (typeof renderPickerSelection === "function") renderPickerSelection();
+            if (done) done(true, loaded.length);
+          })
+          .catch(function () {
+            loadFailed[area] = true;
+            setAreaStatus(area, "読み込み失敗");
+            // 失敗したエリアは予定を出さず、失敗メッセージだけを表示する
+            if (rangeStart && rangeEnd) renderRange(rangeStart, rangeEnd);
+            if (typeof renderPickerSelection === "function") renderPickerSelection();
+            if (done) done(false, 0);
+          });
+      }
+      // エリアごとに、そのエリアの予定だけをそのエリアのスプレッドシートへ保存する
+      // （連続操作はエリアごとにまとめて送る）
+      var syncTimers = {}, syncSaving = {}, syncPending = {};
+      function queueSyncSave(area) {
+        if (!gasConfigs[area]) return; // 未連携エリアは保存先がない（追加は可能。後から連携するとシート側で上書きされる）
+        if (isLoadFailed(area)) return; // 読み込み失敗中はシートを上書きしない
+        if (syncTimers[area]) clearTimeout(syncTimers[area]);
+        syncTimers[area] = setTimeout(function () { saveToGas(area); }, 600);
+      }
+      function saveToGas(area) {
+        var cfg = gasConfigs[area];
+        if (!cfg) return;
+        if (isLoadFailed(area)) return;
+        if (syncSaving[area]) { syncPending[area] = true; return; }
+        syncSaving[area] = true;
+        setAreaStatus(area, "保存中…");
+        var payload = JSON.stringify({
+          spreadsheetId: cfg.spreadsheetId,
+          sheetName: cfg.sheetName || "予定",
+          events: areaEventsArray(area)
+        });
+        fetch(cfg.gasUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: payload
+        })
+          .then(function (res) { return res.text(); })
+          .then(function (txt) {
+            var ok = false;
+            try { ok = !!JSON.parse(txt).ok; } catch (err) { ok = false; }
+            if (ok) {
+              var n = new Date();
+              var msg = areaTitle(area) + "：保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes());
+              setAreaStatus(area, "保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()));
+              showSaveToast("保存しました（" + areaTitle(area) + " のスプレッドシートに保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()) + "）");
+            } else {
+              setAreaStatus(area, "保存失敗");
+            }
+          })
+          .catch(function () {
+            setAreaStatus(area, "保存失敗");
+          })
+          .then(function () {
+            syncSaving[area] = false;
+            if (syncPending[area]) { syncPending[area] = false; saveToGas(area); }
+          });
+      }
+
+      /* ---------- 連携設定モーダル ---------- */
+      var settingsBackdrop = document.getElementById("settings-backdrop");
+      var cfgBlocks = settingsBackdrop.querySelectorAll(".area-config");
+      function cfgField(block, cls) { return block.querySelector("." + cls); }
+      var settingsWarningEl = document.getElementById("settingsWarning");
+      function hideSettingsWarning() {
+        if (!settingsWarningEl) return;
+        settingsWarningEl.textContent = "";
+        settingsWarningEl.classList.add("hidden");
+      }
+      function showSettingsWarning(msg) {
+        if (!settingsWarningEl) return;
+        settingsWarningEl.textContent = msg;
+        settingsWarningEl.classList.remove("hidden");
+        settingsWarningEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+      function openSettings() {
+        hideSettingsWarning();
+        for (var i = 0; i < cfgBlocks.length; i++) {
+          var block = cfgBlocks[i];
+          var cfg = gasConfigs[block.getAttribute("data-areacfg")];
+          cfgField(block, "cfg-area-title").value = areaTitles[block.getAttribute("data-areacfg")] || "";
+          cfgField(block, "cfg-gas-url").value = cfg ? cfg.gasUrl : "";
+          cfgField(block, "cfg-sheet-id").value = cfg ? cfg.spreadsheetId : "";
+          cfgField(block, "cfg-sheet-name").value = cfg ? (cfg.sheetName || "") : "";
+        }
+        settingsBackdrop.classList.remove("hidden");
+      }
+      function closeSettings() { settingsBackdrop.classList.add("hidden"); }
+      document.getElementById("btnSettings").addEventListener("click", openSettings);
+      // 入力を直し始めたら警告は一旦消す（保存時に再チェックする）
+      settingsBackdrop.addEventListener("input", function (ev) {
+        if (ev.target && (ev.target.classList.contains("cfg-gas-url") || ev.target.classList.contains("cfg-sheet-id"))) {
+          hideSettingsWarning();
+        }
+      });
+      document.getElementById("btnSettingsCancel").addEventListener("click", closeSettings);
+      settingsBackdrop.addEventListener("click", function (ev) {
+        if (ev.target === settingsBackdrop) closeSettings();
+      });
+      document.getElementById("btnSettingsSave").addEventListener("click", function () {
+        // 片方だけ入力されているエリアがないか、先にすべてチェックする。
+        // ある場合は警告を出して保存を止め、入力内容は消さずに画面に残す。
+        var incomplete = [];
+        var parsed = [];
+        for (var i = 0; i < cfgBlocks.length; i++) {
+          var block = cfgBlocks[i];
+          var area = block.getAttribute("data-areacfg");
+          var titleVal = cfgField(block, "cfg-area-title").value.replace(/^\s+|\s+$/g, "");
+          var url = cfgField(block, "cfg-gas-url").value.replace(/^\s+|\s+$/g, "");
+          var sheetId = cfgField(block, "cfg-sheet-id").value.replace(/^\s+|\s+$/g, "");
+          var sheetName = cfgField(block, "cfg-sheet-name").value.replace(/^\s+|\s+$/g, "");
+          parsed.push({ area: area, title: titleVal, url: url, sheetId: sheetId, sheetName: sheetName });
+          if ((url && !sheetId) || (!url && sheetId)) incomplete.push(area);
+        }
+        if (incomplete.length > 0) {
+          showSettingsWarning("エリア" + incomplete.join("・") + "：ウェブアプリURLとスプレッドシートIDの両方が必要です。片方だけでは連携できません。入力内容はそのまま残していますので、もう片方も入力してから「設定を保存」を押してください。");
+          return;
+        }
+        hideSettingsWarning();
+        var changed = [];
+        for (var j = 0; j < parsed.length; j++) {
+          var p = parsed[j];
+          areaTitles[p.area] = p.title;
+          var before = gasConfigs[p.area];
+          if (p.url && p.sheetId) {
+            gasConfigs[p.area] = { gasUrl: p.url, spreadsheetId: p.sheetId, sheetName: p.sheetName };
+            if (!before || before.gasUrl !== p.url || before.spreadsheetId !== p.sheetId || (before.sheetName || "") !== p.sheetName) {
+              changed.push(p.area);
+            }
+          } else {
+            gasConfigs[p.area] = null;
+            loadFailed[p.area] = false; // 未連携に戻したら予定を再び表示する
+          }
+        }
+        persistGasConfigs();
+        persistAreaTitles();
+        closeSettings();
+        applyAreaTitles();
+        refreshIdleStatuses();
+        if (rangeStart && rangeEnd) renderRange(rangeStart, rangeEnd);
+        // 新しく設定した（または変えた）エリアは、まずシート側を読み込み、
+        // シートが空なら今のそのエリアの予定をそのままシートへ書き込む
+        changed.forEach(function (area) {
+          loadFromGas(area, function (ok, count) {
+            if (ok && count === 0) saveToGas(area);
+          }, true);
+        });
+      });
+      // エリアごとの「連携をやめる」
+      settingsBackdrop.addEventListener("click", function (ev) {
+        var btn = ev.target;
+        while (btn && btn !== settingsBackdrop && !btn.getAttribute("data-unlink")) btn = btn.parentNode;
+        if (!btn || !btn.getAttribute("data-unlink")) return;
+        var area = btn.getAttribute("data-unlink");
+        gasConfigs[area] = null;
+        loadFailed[area] = false;
+        persistGasConfigs();
+        if (rangeStart && rangeEnd) renderRange(rangeStart, rangeEnd);
+        if (typeof renderPickerSelection === "function") renderPickerSelection();
+        for (var i = 0; i < cfgBlocks.length; i++) {
+          if (cfgBlocks[i].getAttribute("data-areacfg") === area) {
+            cfgField(cfgBlocks[i], "cfg-gas-url").value = "";
+            cfgField(cfgBlocks[i], "cfg-sheet-id").value = "";
+            cfgField(cfgBlocks[i], "cfg-sheet-name").value = "";
+          }
+        }
+        setAreaStatus(area, "未連携");
+      });
+      document.getElementById("btnCopyCode").addEventListener("click", function () {
+        var ta = document.getElementById("gasCode");
+        var btn = document.getElementById("btnCopyCode");
+        function done() {
+          btn.textContent = "コピーしました";
+          setTimeout(function () { btn.textContent = "コードをコピー"; }, 2000);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(ta.value).then(done, function () {
+            ta.select();
+            document.execCommand("copy");
+            done();
+          });
+        } else {
+          ta.select();
+          document.execCommand("copy");
+          done();
+        }
+      });
+
+      /* ================= 初期表示 ================= */
+      var t0 = todayDate();
+      renderRange(addDays(t0, -45), addDays(t0, 105));
+      jumpInput.value = toKey(t0);
+      // 保存済みの表示タイトルを、見出し・エリア選択・連携状態の表示へ反映する
+      applyAreaTitles();
+      // 連携設定があるエリアは、起動時にそのエリアのスプレッドシートから予定を読み込む
+      refreshIdleStatuses();
+      AREAS.forEach(function (a) { if (gasConfigs[a]) loadFromGas(a); });
+      // 起動時は「前日が一番上、今日が2日目」になる位置へ
+      requestAnimationFrame(function () {
+        var prev = document.getElementById("day-" + toKey(addDays(t0, -1)));
+        if (prev) {
+          var top = prev.getBoundingClientRect().top + window.scrollY - toolbar.offsetHeight;
+          window.scrollTo(0, Math.max(0, top));
+        }
+      });
+    </script>
+  </body>
+</html>
