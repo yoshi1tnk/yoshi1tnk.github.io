@@ -515,6 +515,20 @@
         font-size: 15px;
       }
       #modal .picker-hint { font-size: 13px; margin-top: 5px; line-height: 1.45; }
+      /* 読み込み失敗中のエリアがある時の警告（変更画面）。
+         警告を出すだけで、変更・削除はそのまま続行できる */
+      #modal .modal-warning {
+        border: 2px solid var(--red);
+        background: #fdecec;
+        color: #7a0c0c;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin: 0 0 12px;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.55;
+      }
+      #modal .modal-warning.hidden { display: none; }
       #modal .modal-actions { gap: 6px; margin-top: 12px; }
       #modal .modal-actions button {
         min-height: 44px;
@@ -670,6 +684,7 @@
     <div id="modal-backdrop" class="hidden">
       <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <h2 id="modalTitle">予定を追加</h2>
+        <div id="editWarning" class="modal-warning hidden" role="alert"></div>
         <form id="eventForm">
           <div class="field">
             <label for="fDate">日付</label>
@@ -1575,7 +1590,24 @@ function jsonOut_(obj) {
       var fTitle = document.getElementById("fTitle");
       var btnDelete = document.getElementById("btnDelete");
       var modalTitle = document.getElementById("modalTitle");
+      var editWarningEl = document.getElementById("editWarning");
       var editingId = null;
+      // 読み込みに失敗しているエリアがある間は、変更画面に警告を出す。
+      // 警告は出すが、変更・削除は止めずにそのまま続行できる。
+      // 失敗中のエリアの予定は連動対象に含まれないため、そのエリアにも
+      // 同じ予定が入っている場合は変更・削除が届かず、読み込みが直った
+      // 時に古い予定が残る（戻る）ことがある。その旨を伝える。
+      function updateEditWarning() {
+        if (!editWarningEl) return;
+        var failedNames = AREAS.filter(isLoadFailed).map(areaTitle);
+        if (editingId && failedNames.length) {
+          editWarningEl.textContent = "注意：「" + failedNames.join("」「") + "」は読み込みに失敗しています。この予定がそのエリアにも入っている場合、ここでの変更・削除はそのエリアには届きません。読み込みが直った時に、古い予定が残ったり戻ったりすることがあります。それでも、変更・削除はこのまま続けられます。";
+          editWarningEl.classList.remove("hidden");
+        } else {
+          editWarningEl.textContent = "";
+          editWarningEl.classList.add("hidden");
+        }
+      }
 
       // エリア選択：追加画面では複数選択でき、選んだエリアすべてに同じ予定が入る。
       // 編集画面では、その予定が入っているエリア1つだけを選ぶ（変更すると移動）。
@@ -1696,6 +1728,7 @@ function jsonOut_(obj) {
         fTime.value = "";
         setPeriod("");
         fTitle.value = "";
+        updateEditWarning();
         openModal();
         fTitle.focus();
       }
@@ -1732,6 +1765,7 @@ function jsonOut_(obj) {
         fTime.value = splitTime.clock;
         setPeriod(splitTime.period);
         fTitle.value = e.title || "";
+        updateEditWarning();
         openModal();
         fTitle.focus();
       }
