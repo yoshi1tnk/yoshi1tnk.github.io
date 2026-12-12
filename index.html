@@ -71,6 +71,23 @@
         height: 34px;
         color: var(--accent);
       }
+      .file-created {
+        margin-left: auto;
+        flex: 0 0 auto;
+        align-self: flex-start;
+        padding-top: 4px;
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 1.4;
+        color: var(--sub);
+        white-space: nowrap;
+        text-align: right;
+      }
+      @media (max-width: 480px) {
+        .file-created { font-size: 11px; padding-top: 3px; }
+        .app-title { font-size: 22px; }
+        .app-title-icon { width: 28px; height: 28px; }
+      }
       #areaHeader {
         display: flex;
         align-items: stretch;
@@ -306,6 +323,14 @@
         font-weight: 700;
         line-height: 1.5;
       }
+      /* 失敗の分類（短い理由）を失敗メッセージの下に小さく出す。
+         詳しい理由は連携設定画面の各エリア欄と、失敗時のトーストで見せる */
+      .load-failed-why {
+        display: block;
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.5;
+      }
       .slot-cell.load-failed-cell { background: #fdecec; }
       .day.off .slot-cell.load-failed-cell { background: #fdecec; }
       /* 保存成功メッセージ（トースト） */
@@ -327,6 +352,8 @@
         text-align: center;
       }
       #saveToast.hidden { display: none; }
+      /* 失敗理由を知らせるトーストは赤背景にする */
+      #saveToast.error { background: #8f1010; }
 
       /* ---------- 同じ日時の予定をつなぐ点線 ---------- */
       /* 点線は予定の文字列の最後から、次の予定の文字列の手前にある
@@ -590,8 +617,19 @@
         font-size: 16px;
         font-weight: 700;
         line-height: 1.6;
+        white-space: pre-line;
       }
       .settings-warning.hidden { display: none; }
+      /* 連携設定の各エリア欄に出す、そのエリアの現在の状態と直近の失敗理由 */
+      .cfg-area-status {
+        font-size: 14px;
+        font-weight: 400;
+        color: var(--sub);
+        line-height: 1.6;
+        margin: 0 0 10px;
+      }
+      .cfg-area-status.error { color: #b00020; font-weight: 700; }
+      .cfg-area-status.hidden { display: none; }
       .area-config {
         border: 2px solid var(--line);
         border-radius: 10px;
@@ -660,6 +698,7 @@
           <path d="M9 15l2 2 4-4"></path>
         </svg>
         <h1 class="app-title">スケジュール管理</h1>
+        <span class="file-created" id="fileCreated">作成日時: 2026/12/12 14:27</span>
       </div>
       <div class="tb-row tb-row-main">
         <button type="button" class="tb-btn primary" id="btnToday">今日</button>
@@ -839,6 +878,7 @@ function jsonOut_(obj) {
             <label>シート名（空欄なら「予定」）</label>
             <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
           </div>
+          <p class="cfg-area-status hidden"></p>
           <button type="button" class="unlink-btn" data-unlink="A">エリアAの連携をやめる</button>
         </div>
         <div class="area-config" data-areacfg="B">
@@ -860,6 +900,7 @@ function jsonOut_(obj) {
             <label>シート名（空欄なら「予定」）</label>
             <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
           </div>
+          <p class="cfg-area-status hidden"></p>
           <button type="button" class="unlink-btn" data-unlink="B">エリアBの連携をやめる</button>
         </div>
         <div class="area-config" data-areacfg="C">
@@ -881,6 +922,7 @@ function jsonOut_(obj) {
             <label>シート名（空欄なら「予定」）</label>
             <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
           </div>
+          <p class="cfg-area-status hidden"></p>
           <button type="button" class="unlink-btn" data-unlink="C">エリアCの連携をやめる</button>
         </div>
         <div class="area-config" data-areacfg="D">
@@ -902,6 +944,7 @@ function jsonOut_(obj) {
             <label>シート名（空欄なら「予定」）</label>
             <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
           </div>
+          <p class="cfg-area-status hidden"></p>
           <button type="button" class="unlink-btn" data-unlink="D">エリアDの連携をやめる</button>
         </div>
         <p class="settings-note">この設定（エリアごとの表示タイトル・URL・ID・シート名）はこのブラウザのlocalStorageに保存されます。表示タイトルを空欄にして保存すると、そのエリアはA〜Dの文字で表示されます。予定の追加・変更・削除は、その予定のエリアのスプレッドシートへ自動で保存されます。URLとIDの両方を空欄にして保存すると、そのエリアは未連携になります（表示タイトルはそのまま残ります）。Apps Scriptのコードを変更した時は、再デプロイするとURLが変わることがあるので、その場合は新しいURLで設定し直してください。</p>
@@ -918,6 +961,16 @@ function jsonOut_(obj) {
 
     <script>
       "use strict";
+      /* ================= ファイル作成日時の表示（右上） ================= */
+      (function showFileCreated() {
+        var el = document.getElementById("fileCreated");
+        if (!el) return;
+        var d = document.lastModified ? new Date(document.lastModified) : null;
+        if (d && !isNaN(d.getTime())) {
+          function p2(n) { return (n < 10 ? "0" : "") + n; }
+          el.textContent = "作成日時: " + d.getFullYear() + "/" + p2(d.getMonth() + 1) + "/" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+        }
+      })();
       /* ================= 日付ユーティリティ ================= */
       function pad(n) { return (n < 10 ? "0" : "") + n; }
       function toKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -1131,6 +1184,11 @@ function jsonOut_(obj) {
       // （不完全な手元データでシートを上書きして予定を消さないため）。
       var loadFailed = { A: false, B: false, C: false, D: false };
       function isLoadFailed(area) { return !!loadFailed[area]; }
+      // 直近の読み込み／保存の失敗理由（エリアごと）。
+      // { short: 短い分類, detail: 具体的な理由と確認ポイント } を持ち、
+      // 失敗したエリアのセル・失敗時のトースト・連携設定画面に表示して、
+      // 「なぜ失敗したか」が画面で切り分けられるようにする。成功したら消す。
+      var failReason = { A: null, B: null, C: null, D: null };
       var rangeStart = null, rangeEnd = null;
       var todayKey = toKey(todayDate());
 
@@ -1278,6 +1336,13 @@ function jsonOut_(obj) {
                 var fm = document.createElement("div");
                 fm.className = "load-failed-msg";
                 fm.textContent = "読み込みに失敗しました";
+                var rsn = failReason[AREAS[idx]];
+                if (rsn) {
+                  var why = document.createElement("span");
+                  why.className = "load-failed-why";
+                  why.textContent = "理由：" + rsn.short + "（詳しくは連携設定で確認できます）";
+                  fm.appendChild(why);
+                }
                 cell.appendChild(fm);
               }
             } else if (e) {
@@ -1976,19 +2041,74 @@ function jsonOut_(obj) {
       function showSaveToast(msg) {
         if (!saveToastEl) return;
         saveToastEl.textContent = msg;
+        saveToastEl.classList.remove("error");
         saveToastEl.classList.remove("hidden");
         if (saveToastTimer) clearTimeout(saveToastTimer);
         saveToastTimer = setTimeout(function () { saveToastEl.classList.add("hidden"); }, 4500);
       }
+      // 失敗理由を知らせるトースト（赤背景）。理由文が長いので長めに表示する
+      function showErrorToast(msg) {
+        if (!saveToastEl) return;
+        saveToastEl.textContent = msg;
+        saveToastEl.classList.add("error");
+        saveToastEl.classList.remove("hidden");
+        if (saveToastTimer) clearTimeout(saveToastTimer);
+        saveToastTimer = setTimeout(function () { saveToastEl.classList.add("hidden"); }, 10000);
+      }
+      // GAS通信の失敗を、原因を切り分けられる文言に振り分ける。
+      // 以前はどの失敗も一律「読み込みに失敗しました」になり、原因が分からなかった。
+      function gasFailReason(type, extra) {
+        if (type === "network") {
+          return { short: "通信エラー", detail: "サーバーに接続できませんでした。ネット接続と、ウェブアプリURLが正しいか確認してください。" };
+        }
+        if (type === "http") {
+          return { short: "サーバーエラー（HTTP " + extra + "）", detail: "サーバーからエラー（HTTP " + extra + "）が返りました。ウェブアプリURLが古い（再デプロイ前のもの）か、スプレッドシートIDが間違っている可能性があります。Apps Scriptの最新のデプロイURLと、スプレッドシートIDを確認してください。" };
+        }
+        if (type === "html") {
+          return { short: "Googleのページが返ってきた", detail: "予定データではなく、Googleのページ（ログイン画面など）が返ってきました。デプロイの「アクセスできるユーザー」が「全員」になっていない、初回の承認が済んでいない、またはURLの末尾が「/dev」になっている可能性があります。連携設定の手順を確認してください。" };
+        }
+        if (type === "gas") {
+          return { short: "Apps Script側のエラー", detail: "Apps Script側でエラーが発生しました" + (extra ? "：" + extra : "") + "。スプレッドシートIDが正しいか、貼ったコードが最新か確認してください。" };
+        }
+        if (type === "shape") {
+          return { short: "応答の形式が想定と違う", detail: "返ってきたデータの形式が想定と違いました。Apps Scriptに貼ったコードが、このページの最新版コードか確認してください。" };
+        }
+        return { short: "不明なエラー", detail: extra ? String(extra) : "原因不明のエラーが発生しました。" };
+      }
+      // fetchの応答テキストから、成功か・どの種類の失敗かを判定する。
+      // 成功なら予定データ（読み込み時）や ok フラグを返し、失敗なら
+      // { reason } を throw して呼び出し側の catch で理由を表示する。
+      function parseGasResponse(status, ok, txt) {
+        var j = null;
+        try { j = JSON.parse(txt); } catch (err) { j = null; }
+        if (!ok) throw { reason: gasFailReason("http", status) };
+        if (!j) {
+          if (/^\s*(<!doctype|<html)/i.test(txt || "")) throw { reason: gasFailReason("html") };
+          throw { reason: gasFailReason("shape") };
+        }
+        if (j.ok === false) throw { reason: gasFailReason("gas", j.error ? String(j.error) : "") };
+        if (!j.ok) throw { reason: gasFailReason("shape") };
+        return j;
+      }
+      function reasonFromCatch(err) {
+        if (err && err.reason) return err.reason;
+        // fetch自体の失敗（接続できない・URLが不正など）は TypeError になる
+        if (err && (err.name === "TypeError" || err instanceof TypeError)) return gasFailReason("network");
+        return gasFailReason("unknown", err && err.message ? err.message : "");
+      }
       function loadFromGas(area, done, preserveLocalWhenEmpty) {
         var cfg = gasConfigs[area];
-        if (!cfg) { loadFailed[area] = false; if (done) done(false, 0); return; }
+        if (!cfg) { loadFailed[area] = false; failReason[area] = null; if (done) done(false, 0); return; }
         setAreaStatus(area, "読み込み中…");
         fetch(gasUrlWithParams(area))
-          .then(function (res) { return res.json(); })
-          .then(function (j) {
-            if (!j || !j.ok || !Array.isArray(j.events)) throw new Error("bad response");
+          .then(function (res) {
+            return res.text().then(function (txt) { return { status: res.status, ok: res.ok, txt: txt }; });
+          })
+          .then(function (r) {
+            var j = parseGasResponse(r.status, r.ok, r.txt);
+            if (!Array.isArray(j.events)) throw { reason: gasFailReason("shape") };
             loadFailed[area] = false;
+            failReason[area] = null;
             var loaded = j.events.filter(function (e) {
               return e && e.id && e.date && String(e.area) === area;
             });
@@ -2008,10 +2128,12 @@ function jsonOut_(obj) {
             if (typeof renderPickerSelection === "function") renderPickerSelection();
             if (done) done(true, loaded.length);
           })
-          .catch(function () {
+          .catch(function (err) {
             loadFailed[area] = true;
+            failReason[area] = reasonFromCatch(err);
             setAreaStatus(area, "読み込み失敗");
-            // 失敗したエリアは予定を出さず、失敗メッセージだけを表示する
+            showErrorToast(areaTitle(area) + "の読み込みに失敗しました：" + failReason[area].detail);
+            // 失敗したエリアは予定を出さず、失敗メッセージと理由だけを表示する
             if (rangeStart && rangeEnd) renderRange(rangeStart, rangeEnd);
             if (typeof renderPickerSelection === "function") renderPickerSelection();
             if (done) done(false, 0);
@@ -2043,21 +2165,22 @@ function jsonOut_(obj) {
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: payload
         })
-          .then(function (res) { return res.text(); })
-          .then(function (txt) {
-            var ok = false;
-            try { ok = !!JSON.parse(txt).ok; } catch (err) { ok = false; }
-            if (ok) {
-              var n = new Date();
-              var msg = areaTitle(area) + "：保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes());
-              setAreaStatus(area, "保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()));
-              showSaveToast("保存しました（" + areaTitle(area) + " のスプレッドシートに保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()) + "）");
-            } else {
-              setAreaStatus(area, "保存失敗");
-            }
+          .then(function (res) {
+            return res.text().then(function (txt) { return { status: res.status, ok: res.ok, txt: txt }; });
           })
-          .catch(function () {
+          .then(function (r) {
+            // 成功応答（ok:true）でなければ、理由つきで失敗として扱う。
+            // 以前は認証画面などが返っても「保存済み」と出ることがあった
+            parseGasResponse(r.status, r.ok, r.txt);
+            if (!isLoadFailed(area)) failReason[area] = null;
+            var n = new Date();
+            setAreaStatus(area, "保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()));
+            showSaveToast("保存しました（" + areaTitle(area) + " のスプレッドシートに保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()) + "）");
+          })
+          .catch(function (err) {
+            failReason[area] = reasonFromCatch(err);
             setAreaStatus(area, "保存失敗");
+            showErrorToast(areaTitle(area) + "の保存に失敗しました：" + failReason[area].detail);
           })
           .then(function () {
             syncSaving[area] = false;
@@ -2090,6 +2213,23 @@ function jsonOut_(obj) {
           cfgField(block, "cfg-gas-url").value = cfg ? cfg.gasUrl : "";
           cfgField(block, "cfg-sheet-id").value = cfg ? cfg.spreadsheetId : "";
           cfgField(block, "cfg-sheet-name").value = cfg ? (cfg.sheetName || "") : "";
+          // そのエリアの現在の状態と、直近の失敗理由（あれば）を欄内に出す
+          var stEl = cfgField(block, "cfg-area-status");
+          var stArea = block.getAttribute("data-areacfg");
+          if (stEl) {
+            if (failReason[stArea]) {
+              stEl.textContent = "直近の失敗（" + failReason[stArea].short + "）：" + failReason[stArea].detail;
+              stEl.classList.add("error");
+              stEl.classList.remove("hidden");
+            } else if (cfg) {
+              stEl.textContent = "現在の状態：" + areaStatus[stArea];
+              stEl.classList.remove("error");
+              stEl.classList.remove("hidden");
+            } else {
+              stEl.textContent = "";
+              stEl.classList.add("hidden");
+            }
+          }
         }
         settingsBackdrop.classList.remove("hidden");
       }
@@ -2124,6 +2264,32 @@ function jsonOut_(obj) {
           showSettingsWarning("エリア" + incomplete.join("・") + "：ウェブアプリURLとスプレッドシートIDの両方が必要です。片方だけでは連携できません。入力内容はそのまま残していますので、もう片方も入力してから「設定を保存」を押してください。");
           return;
         }
+        // URLとIDの形式もチェックする。よくある入力ミス（末尾が /dev のURL、
+        // ID欄へのURL全体の貼り付けなど）は、連携してから失敗する前に
+        // ここで理由を示して保存を止める（入力内容はそのまま残す）。
+        var formatProblems = [];
+        parsed.forEach(function (p) {
+          if (p.url) {
+            if (/\/dev\/?$/.test(p.url)) {
+              formatProblems.push("エリア" + p.area + "：ウェブアプリURLの末尾が「/dev」になっています。「/dev」のURLでは連携できません。デプロイ時に表示される、末尾が「/exec」のURLを貼ってください。");
+            } else if (!/\/exec\/?$/.test(p.url)) {
+              formatProblems.push("エリア" + p.area + "：ウェブアプリURLの末尾が「/exec」になっていません。デプロイ時に表示されるウェブアプリURLを、そのまま貼ってください。");
+            } else if (p.url.indexOf("https://script.google.com/") !== 0) {
+              formatProblems.push("エリア" + p.area + "：ウェブアプリURLがGoogle Apps Scriptのものではないようです（https://script.google.com/ で始まるURLを貼ってください）。");
+            }
+          }
+          if (p.sheetId) {
+            if (/https?:\/\//.test(p.sheetId) || p.sheetId.indexOf("/") >= 0) {
+              formatProblems.push("エリア" + p.area + "：スプレッドシートIDの欄にURL全体が入っているようです。IDだけ（スプレッドシートURLの「/d/」と「/edit」の間にある文字列）を入力してください。");
+            } else if (/\s/.test(p.sheetId)) {
+              formatProblems.push("エリア" + p.area + "：スプレッドシートIDに空白が含まれています。IDだけを入力してください。");
+            }
+          }
+        });
+        if (formatProblems.length > 0) {
+          showSettingsWarning(formatProblems.join("\n"));
+          return;
+        }
         hideSettingsWarning();
         var changed = [];
         for (var j = 0; j < parsed.length; j++) {
@@ -2138,6 +2304,7 @@ function jsonOut_(obj) {
           } else {
             gasConfigs[p.area] = null;
             loadFailed[p.area] = false; // 未連携に戻したら予定を再び表示する
+            failReason[p.area] = null;
           }
         }
         persistGasConfigs();
@@ -2162,6 +2329,7 @@ function jsonOut_(obj) {
         var area = btn.getAttribute("data-unlink");
         gasConfigs[area] = null;
         loadFailed[area] = false;
+        failReason[area] = null;
         persistGasConfigs();
         if (rangeStart && rangeEnd) renderRange(rangeStart, rangeEnd);
         if (typeof renderPickerSelection === "function") renderPickerSelection();
