@@ -698,7 +698,7 @@
           <path d="M9 15l2 2 4-4"></path>
         </svg>
         <h1 class="app-title">スケジュール管理</h1>
-        <span class="file-created" id="fileCreated">作成日時: 2026/12/12 14:27</span>
+        <span class="file-created" id="fileCreated">作成日時: 2026/12/12 14:34</span>
       </div>
       <div class="tb-row tb-row-main">
         <button type="button" class="tb-btn primary" id="btnToday">今日</button>
@@ -779,11 +779,10 @@
       <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
         <h2 id="settingsTitle">スプレッドシート連携設定</h2>
         <ol class="steps">
-          <li>保存先のGoogleスプレッドシートを開き、URLの「/d/」と「/edit」の間にある文字列（スプレッドシートID）を控えます。</li>
-          <li>そのスプレッドシートで「拡張機能」→「Apps Script」を開き、最初から入っているコードを消して、下のコードを貼り付けて保存します。</li>
+          <li>保存先のGoogleスプレッドシートで「拡張機能」→「Apps Script」を開き、最初から入っているコードを消して、下のコードを貼り付けて保存します。<strong>スプレッドシートIDは不要です。</strong>スクリプトが紐づいているスプレッドシート自体が保存先になります。</li>
           <li>「デプロイ」→「新しいデプロイ」で種類「ウェブアプリ」を選び、「アクセスできるユーザー」を「全員」にしてデプロイします。表示されたウェブアプリのURLをコピーします。<strong>URLは末尾が「/exec」になっているもの</strong>を使ってください（末尾が「/dev」のものは使いません）。</li>
           <li>初めてデプロイする時は、下の「初回デプロイ時のGoogle承認画面について」を読んでから許可を進めてください。</li>
-          <li>A〜Dのエリアごとに、下の欄へそのエリア用のウェブアプリURLとスプレッドシートIDを入力して「設定を保存」を押してください。エリアごとに別のスプレッドシートを使えます（上のコードは各スプレッドシートのApps Scriptに同じものを貼ります）。<strong>IDの欄には、スプレッドシートのURL全体ではなく、スプレッドシートIDだけ</strong>を入力してください。各エリアの「表示タイトル」もここで指定できます。タイトルを入力すると、メイン画面ではA〜Dの代わりにそのタイトルだけが表示されます（この設定画面では、区別のためにエリアA〜Dの表示が残ります）。表示タイトルだけを変更したい場合は、URLとIDはそのままで構いません。</li>
+          <li>A〜Dのエリアごとに、下の欄へそのエリア用のウェブアプリURLだけを入力して「設定を保存」を押してください。エリアごとに別のスプレッドシートを使えます（上のコードは各スプレッドシートのApps Scriptに同じものを貼ります）。各エリアの「表示タイトル」もここで指定できます。タイトルを入力すると、メイン画面ではA〜Dの代わりにそのタイトルだけが表示されます（この設定画面では、区別のためにエリアA〜Dの表示が残ります）。表示タイトルだけを変更したい場合は、URLはそのままで構いません。</li>
         </ol>
         <div class="approval-guide">
           <p class="ag-title">初回デプロイ時のGoogle承認画面について</p>
@@ -793,13 +792,14 @@
             <li>下の方に出る<strong>「安全ではないページへ移動」</strong>（プロジェクト名が表示されるリンク）を選びます。</li>
             <li>権限の確認画面で内容を確認し、<strong>「許可」</strong>を押して進めます。許可が終わるとデプロイが完了し、ウェブアプリのURLが表示されます。</li>
           </ol>
-          <p><strong>入力の注意：</strong>ウェブアプリURLは末尾が <strong>/exec</strong> のものを貼ってください。スプレッドシートIDの欄にはURL全体ではなく、<strong>IDだけ</strong>を入れてください。URLとIDの両方がそろっていないと連携できません。</p>
+          <p><strong>入力の注意：</strong>ウェブアプリURLは末尾が <strong>/exec</strong> のものを貼ってください。スプレッドシートIDは不要で、URLだけで連携できます。ただし、コードは必ず保存先のスプレッドシートから開いたApps Scriptに貼ってください（別のスプレッドシートや単独のスクリプトに貼ると、そのスプレッドシートには保存されません）。</p>
           <p><strong>設定後の確認手順（おすすめ）：</strong>最初からA〜Dすべてを設定せず、<strong>まずエリアAだけ</strong>連携してください。そのあとテスト用の予定を1件だけ入れて、エリアAのスプレッドシートを開き、その予定が反映されているか確認してください。うまく反映されたのを確認してから、B〜Dも同じように進めると安全です。</p>
         </div>
         <div class="field">
           <label for="gasCode">Apps Scriptに貼るコード</label>
           <textarea id="gasCode" class="gas-code" readonly>function doGet(e) {
-  var ss = SpreadsheetApp.openById(e.parameter.spreadsheetId);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) return jsonOut_({ ok: false, error: "スクリプトがスプレッドシートに紐づいていません。保存先のスプレッドシートから「拡張機能」→「Apps Script」を開いて貼り直してください。" });
   var sheet = getSheet_(ss, e.parameter.sheetName || "予定");
   var values = sheet.getDataRange().getValues();
   var events = [];
@@ -819,7 +819,8 @@
 
 function doPost(e) {
   var body = JSON.parse(e.postData.contents);
-  var ss = SpreadsheetApp.openById(body.spreadsheetId);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) return jsonOut_({ ok: false, error: "スクリプトがスプレッドシートに紐づいていません。保存先のスプレッドシートから「拡張機能」→「Apps Script」を開いて貼り直してください。" });
   var sheet = getSheet_(ss, body.sheetName || "予定");
   var rows = [["id", "date", "area", "time", "title"]];
   (body.events || []).forEach(function (ev) {
@@ -871,10 +872,6 @@ function jsonOut_(obj) {
             <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
           </div>
           <div class="field">
-            <label>スプレッドシートID</label>
-            <input type="text" class="cfg-sheet-id" placeholder="スプレッドシートURLの /d/〜/ の部分" autocomplete="off" />
-          </div>
-          <div class="field">
             <label>シート名（空欄なら「予定」）</label>
             <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
           </div>
@@ -891,10 +888,6 @@ function jsonOut_(obj) {
           <div class="field">
             <label>ウェブアプリURL（GAS）</label>
             <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label>スプレッドシートID</label>
-            <input type="text" class="cfg-sheet-id" placeholder="スプレッドシートURLの /d/〜/ の部分" autocomplete="off" />
           </div>
           <div class="field">
             <label>シート名（空欄なら「予定」）</label>
@@ -915,10 +908,6 @@ function jsonOut_(obj) {
             <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
           </div>
           <div class="field">
-            <label>スプレッドシートID</label>
-            <input type="text" class="cfg-sheet-id" placeholder="スプレッドシートURLの /d/〜/ の部分" autocomplete="off" />
-          </div>
-          <div class="field">
             <label>シート名（空欄なら「予定」）</label>
             <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
           </div>
@@ -937,17 +926,13 @@ function jsonOut_(obj) {
             <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
           </div>
           <div class="field">
-            <label>スプレッドシートID</label>
-            <input type="text" class="cfg-sheet-id" placeholder="スプレッドシートURLの /d/〜/ の部分" autocomplete="off" />
-          </div>
-          <div class="field">
             <label>シート名（空欄なら「予定」）</label>
             <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
           </div>
           <p class="cfg-area-status hidden"></p>
           <button type="button" class="unlink-btn" data-unlink="D">エリアDの連携をやめる</button>
         </div>
-        <p class="settings-note">この設定（エリアごとの表示タイトル・URL・ID・シート名）はこのブラウザのlocalStorageに保存されます。表示タイトルを空欄にして保存すると、そのエリアはA〜Dの文字で表示されます。予定の追加・変更・削除は、その予定のエリアのスプレッドシートへ自動で保存されます。URLとIDの両方を空欄にして保存すると、そのエリアは未連携になります（表示タイトルはそのまま残ります）。Apps Scriptのコードを変更した時は、再デプロイするとURLが変わることがあるので、その場合は新しいURLで設定し直してください。</p>
+        <p class="settings-note">この設定（エリアごとの表示タイトル・URL・シート名）はこのブラウザのlocalStorageに保存されます。表示タイトルを空欄にして保存すると、そのエリアはA〜Dの文字で表示されます。予定の追加・変更・削除は、その予定のエリアのスプレッドシートへ自動で保存されます。URLを空欄にして保存すると、そのエリアは未連携になります（表示タイトルはそのまま残ります）。Apps Scriptのコードを変更した時は、新しいバージョンで再デプロイしてください（URLは変わりません）。以前の設定でスプレッドシートIDを入力していた場合も、そのままURLだけで連携が続行されます。</p>
         <div id="settingsWarning" class="settings-warning hidden" role="alert"></div>
         <div class="modal-actions">
           <button type="button" id="btnSettingsCancel">キャンセル</button>
@@ -1929,7 +1914,7 @@ function jsonOut_(obj) {
       }
 
       /* ================= スプレッドシート（GAS）連携 ================= */
-      // 連携設定はエリアA〜Dごとに持ち（GASのURL・スプレッドシートID・シート名）、
+      // 連携設定はエリアA〜Dごとに持ち（GASのURL・シート名）、
       // ブラウザのlocalStorageに保存する。エリアごとに別のスプレッドシートへ保存される
       var GAS_CONFIG_KEY = "scheduleGasConfig.v2";
       var gasConfigs = { A: null, B: null, C: null, D: null };
@@ -1939,14 +1924,14 @@ function jsonOut_(obj) {
           if (saved) {
             AREAS.forEach(function (a) {
               var c = saved[a];
-              if (c && c.gasUrl && c.spreadsheetId) gasConfigs[a] = c;
+              if (c && c.gasUrl) gasConfigs[a] = { gasUrl: c.gasUrl, sheetName: c.sheetName || "" };
             });
             return;
           }
           // 以前の単一設定（v1）があれば、エリアAの設定として引き継ぐ
           var old = JSON.parse(localStorage.getItem("scheduleGasConfig.v1") || "null");
-          if (old && old.gasUrl && old.spreadsheetId) {
-            gasConfigs.A = old;
+          if (old && old.gasUrl) {
+            gasConfigs.A = { gasUrl: old.gasUrl, sheetName: old.sheetName || "" };
             localStorage.setItem(GAS_CONFIG_KEY, JSON.stringify(gasConfigs));
             localStorage.removeItem("scheduleGasConfig.v1");
           }
@@ -2028,8 +2013,7 @@ function jsonOut_(obj) {
         var cfg = gasConfigs[area];
         var sep = cfg.gasUrl.indexOf("?") >= 0 ? "&" : "?";
         return cfg.gasUrl + sep +
-          "spreadsheetId=" + encodeURIComponent(cfg.spreadsheetId) +
-          "&sheetName=" + encodeURIComponent(cfg.sheetName || "予定");
+          "sheetName=" + encodeURIComponent(cfg.sheetName || "予定");
       }
       function areaEventsArray(area) {
         return eventsArray().filter(function (e) { return e.area === area; });
@@ -2062,13 +2046,13 @@ function jsonOut_(obj) {
           return { short: "通信エラー", detail: "サーバーに接続できませんでした。ネット接続と、ウェブアプリURLが正しいか確認してください。" };
         }
         if (type === "http") {
-          return { short: "サーバーエラー（HTTP " + extra + "）", detail: "サーバーからエラー（HTTP " + extra + "）が返りました。ウェブアプリURLが古い（再デプロイ前のもの）か、スプレッドシートIDが間違っている可能性があります。Apps Scriptの最新のデプロイURLと、スプレッドシートIDを確認してください。" };
+          return { short: "サーバーエラー（HTTP " + extra + "）", detail: "サーバーからエラー（HTTP " + extra + "）が返りました。ウェブアプリURLが古い（再デプロイ前のもの）可能性があります。Apps Scriptで最新のコードを新しいバージョンとして再デプロイし、表示されたURLを確認してください。" };
         }
         if (type === "html") {
           return { short: "Googleのページが返ってきた", detail: "予定データではなく、Googleのページ（ログイン画面など）が返ってきました。デプロイの「アクセスできるユーザー」が「全員」になっていない、初回の承認が済んでいない、またはURLの末尾が「/dev」になっている可能性があります。連携設定の手順を確認してください。" };
         }
         if (type === "gas") {
-          return { short: "Apps Script側のエラー", detail: "Apps Script側でエラーが発生しました" + (extra ? "：" + extra : "") + "。スプレッドシートIDが正しいか、貼ったコードが最新か確認してください。" };
+          return { short: "Apps Script側のエラー", detail: "Apps Script側でエラーが発生しました" + (extra ? "：" + extra : "") + "。貼ったコードが最新か、コードを保存先のスプレッドシートから開いたApps Scriptに貼っているか確認してください。" };
         }
         if (type === "shape") {
           return { short: "応答の形式が想定と違う", detail: "返ってきたデータの形式が想定と違いました。Apps Scriptに貼ったコードが、このページの最新版コードか確認してください。" };
@@ -2156,7 +2140,6 @@ function jsonOut_(obj) {
         syncSaving[area] = true;
         setAreaStatus(area, "保存中…");
         var payload = JSON.stringify({
-          spreadsheetId: cfg.spreadsheetId,
           sheetName: cfg.sheetName || "予定",
           events: areaEventsArray(area)
         });
@@ -2211,7 +2194,6 @@ function jsonOut_(obj) {
           var cfg = gasConfigs[block.getAttribute("data-areacfg")];
           cfgField(block, "cfg-area-title").value = areaTitles[block.getAttribute("data-areacfg")] || "";
           cfgField(block, "cfg-gas-url").value = cfg ? cfg.gasUrl : "";
-          cfgField(block, "cfg-sheet-id").value = cfg ? cfg.spreadsheetId : "";
           cfgField(block, "cfg-sheet-name").value = cfg ? (cfg.sheetName || "") : "";
           // そのエリアの現在の状態と、直近の失敗理由（あれば）を欄内に出す
           var stEl = cfgField(block, "cfg-area-status");
@@ -2237,7 +2219,7 @@ function jsonOut_(obj) {
       document.getElementById("btnSettings").addEventListener("click", openSettings);
       // 入力を直し始めたら警告は一旦消す（保存時に再チェックする）
       settingsBackdrop.addEventListener("input", function (ev) {
-        if (ev.target && (ev.target.classList.contains("cfg-gas-url") || ev.target.classList.contains("cfg-sheet-id"))) {
+        if (ev.target && ev.target.classList.contains("cfg-gas-url")) {
           hideSettingsWarning();
         }
       });
@@ -2246,27 +2228,21 @@ function jsonOut_(obj) {
         if (ev.target === settingsBackdrop) closeSettings();
       });
       document.getElementById("btnSettingsSave").addEventListener("click", function () {
-        // 片方だけ入力されているエリアがないか、先にすべてチェックする。
-        // ある場合は警告を出して保存を止め、入力内容は消さずに画面に残す。
-        var incomplete = [];
+        // 必要なのはウェブアプリURLだけ（スプレッドシートIDは不要）。
+        // 保存先のスプレッドシートは、Apps Scriptが紐づいている
+        // スプレッドシート自体が使われる。
         var parsed = [];
         for (var i = 0; i < cfgBlocks.length; i++) {
           var block = cfgBlocks[i];
           var area = block.getAttribute("data-areacfg");
           var titleVal = cfgField(block, "cfg-area-title").value.replace(/^\s+|\s+$/g, "");
           var url = cfgField(block, "cfg-gas-url").value.replace(/^\s+|\s+$/g, "");
-          var sheetId = cfgField(block, "cfg-sheet-id").value.replace(/^\s+|\s+$/g, "");
           var sheetName = cfgField(block, "cfg-sheet-name").value.replace(/^\s+|\s+$/g, "");
-          parsed.push({ area: area, title: titleVal, url: url, sheetId: sheetId, sheetName: sheetName });
-          if ((url && !sheetId) || (!url && sheetId)) incomplete.push(area);
+          parsed.push({ area: area, title: titleVal, url: url, sheetName: sheetName });
         }
-        if (incomplete.length > 0) {
-          showSettingsWarning("エリア" + incomplete.join("・") + "：ウェブアプリURLとスプレッドシートIDの両方が必要です。片方だけでは連携できません。入力内容はそのまま残していますので、もう片方も入力してから「設定を保存」を押してください。");
-          return;
-        }
-        // URLとIDの形式もチェックする。よくある入力ミス（末尾が /dev のURL、
-        // ID欄へのURL全体の貼り付けなど）は、連携してから失敗する前に
-        // ここで理由を示して保存を止める（入力内容はそのまま残す）。
+        // URLの形式をチェックする。よくある入力ミス（末尾が /dev のURLなど）は、
+        // 連携してから失敗する前にここで理由を示して保存を止める
+        // （入力内容はそのまま残す）。
         var formatProblems = [];
         parsed.forEach(function (p) {
           if (p.url) {
@@ -2276,13 +2252,6 @@ function jsonOut_(obj) {
               formatProblems.push("エリア" + p.area + "：ウェブアプリURLの末尾が「/exec」になっていません。デプロイ時に表示されるウェブアプリURLを、そのまま貼ってください。");
             } else if (p.url.indexOf("https://script.google.com/") !== 0) {
               formatProblems.push("エリア" + p.area + "：ウェブアプリURLがGoogle Apps Scriptのものではないようです（https://script.google.com/ で始まるURLを貼ってください）。");
-            }
-          }
-          if (p.sheetId) {
-            if (/https?:\/\//.test(p.sheetId) || p.sheetId.indexOf("/") >= 0) {
-              formatProblems.push("エリア" + p.area + "：スプレッドシートIDの欄にURL全体が入っているようです。IDだけ（スプレッドシートURLの「/d/」と「/edit」の間にある文字列）を入力してください。");
-            } else if (/\s/.test(p.sheetId)) {
-              formatProblems.push("エリア" + p.area + "：スプレッドシートIDに空白が含まれています。IDだけを入力してください。");
             }
           }
         });
@@ -2296,9 +2265,9 @@ function jsonOut_(obj) {
           var p = parsed[j];
           areaTitles[p.area] = p.title;
           var before = gasConfigs[p.area];
-          if (p.url && p.sheetId) {
-            gasConfigs[p.area] = { gasUrl: p.url, spreadsheetId: p.sheetId, sheetName: p.sheetName };
-            if (!before || before.gasUrl !== p.url || before.spreadsheetId !== p.sheetId || (before.sheetName || "") !== p.sheetName) {
+          if (p.url) {
+            gasConfigs[p.area] = { gasUrl: p.url, sheetName: p.sheetName };
+            if (!before || before.gasUrl !== p.url || (before.sheetName || "") !== p.sheetName) {
               changed.push(p.area);
             }
           } else {
@@ -2336,7 +2305,6 @@ function jsonOut_(obj) {
         for (var i = 0; i < cfgBlocks.length; i++) {
           if (cfgBlocks[i].getAttribute("data-areacfg") === area) {
             cfgField(cfgBlocks[i], "cfg-gas-url").value = "";
-            cfgField(cfgBlocks[i], "cfg-sheet-id").value = "";
             cfgField(cfgBlocks[i], "cfg-sheet-name").value = "";
           }
         }
