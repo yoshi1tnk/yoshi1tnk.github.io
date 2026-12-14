@@ -677,7 +677,20 @@
         font-size: 13px;
         line-height: 1.55;
       }
-      .settings-note { font-size: 15px; font-weight: 400; color: var(--sub); margin: 4px 0 0; line-height: 1.6; }
+      /* エリア設定枠の間に置く、小さな入れ替えボタン */
+      .swap-row { display: flex; justify-content: center; margin: -6px 0 8px; }
+      .swap-btn {
+        min-height: 40px;
+        padding: 6px 16px;
+        border: 2px solid var(--accent);
+        border-radius: 999px;
+        background: #fff;
+        color: var(--accent);
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .swap-btn:hover, .swap-btn:focus-visible { background: #eaf1fd; }
       .approval-guide {
         border: 2px solid #8a6d00;
         background: #fff8d6;
@@ -870,7 +883,6 @@
           <div class="field">
             <label>表示タイトル（エリアA）</label>
             <input type="text" class="cfg-area-title" placeholder="例：仕事（未入力なら「A」と表示）" autocomplete="off" />
-            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「A」ではなく、このタイトルだけが表示されます。</p>
           </div>
           <div class="field">
             <label>ウェブアプリURL（GAS）</label>
@@ -883,12 +895,12 @@
           <p class="cfg-area-status hidden"></p>
           <button type="button" class="unlink-btn" data-unlink="A">エリアAの連携をやめる</button>
         </div>
+        <div class="swap-row"><button type="button" class="swap-btn" data-swap="A-B" aria-label="エリアAとエリアBの設定を入れ替え">⇅ 入れ替え</button></div>
         <div class="area-config" data-areacfg="B">
           <h3>エリアBの保存先</h3>
           <div class="field">
             <label>表示タイトル（エリアB）</label>
             <input type="text" class="cfg-area-title" placeholder="例：家族（未入力なら「B」と表示）" autocomplete="off" />
-            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「B」ではなく、このタイトルだけが表示されます。</p>
           </div>
           <div class="field">
             <label>ウェブアプリURL（GAS）</label>
@@ -901,12 +913,12 @@
           <p class="cfg-area-status hidden"></p>
           <button type="button" class="unlink-btn" data-unlink="B">エリアBの連携をやめる</button>
         </div>
+        <div class="swap-row"><button type="button" class="swap-btn" data-swap="B-C" aria-label="エリアBとエリアCの設定を入れ替え">⇅ 入れ替え</button></div>
         <div class="area-config" data-areacfg="C">
           <h3>エリアCの保存先</h3>
           <div class="field">
             <label>表示タイトル（エリアC）</label>
             <input type="text" class="cfg-area-title" placeholder="例：お話宅配便（未入力なら「C」と表示）" autocomplete="off" />
-            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「C」ではなく、このタイトルだけが表示されます。</p>
           </div>
           <div class="field">
             <label>ウェブアプリURL（GAS）</label>
@@ -919,12 +931,12 @@
           <p class="cfg-area-status hidden"></p>
           <button type="button" class="unlink-btn" data-unlink="C">エリアCの連携をやめる</button>
         </div>
+        <div class="swap-row"><button type="button" class="swap-btn" data-swap="C-D" aria-label="エリアCとエリアDの設定を入れ替え">⇅ 入れ替え</button></div>
         <div class="area-config" data-areacfg="D">
           <h3>エリアDの保存先</h3>
           <div class="field">
             <label>表示タイトル（エリアD）</label>
             <input type="text" class="cfg-area-title" placeholder="例：その他（未入力なら「D」と表示）" autocomplete="off" />
-            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「D」ではなく、このタイトルだけが表示されます。</p>
           </div>
           <div class="field">
             <label>ウェブアプリURL（GAS）</label>
@@ -2210,8 +2222,12 @@ function jsonOut_(obj) {
             if (!Array.isArray(j.events)) throw { reason: gasFailReason("shape") };
             loadFailed[area] = false;
             failReason[area] = null;
+            // シートはエリアごとに専用なので、シート内の行はすべて
+            // そのエリアの予定として読み込む（設定を入れ替えた直後や
+            // シートをコピーした直後は area 列が前のエリアのままの
+            // ことがあるため、area 列では絞り込まない）
             var loaded = j.events.filter(function (e) {
-              return e && e.id && e.date && String(e.area) === area;
+              return e && e.id && e.date;
             });
             if (!(preserveLocalWhenEmpty && loaded.length === 0 && areaEventsArray(area).length > 0)) {
               for (var id in events) {
@@ -2292,6 +2308,11 @@ function jsonOut_(obj) {
       var settingsBackdrop = document.getElementById("settings-backdrop");
       var cfgBlocks = settingsBackdrop.querySelectorAll(".area-config");
       function cfgField(block, cls) { return block.querySelector("." + cls); }
+      // 入れ替えボタンで枠の中身を動かした時、どの枠にどのエリアの
+      // 中身が入っているかを覚えておく（保存時に予定や連携状態も
+      // 設定内容と一緒に移動させるため）。開くたびに初期状態に戻す
+      var pendingAreaSource = { A: "A", B: "B", C: "C", D: "D" };
+      function resetPendingSwap() { pendingAreaSource = { A: "A", B: "B", C: "C", D: "D" }; }
       var settingsWarningEl = document.getElementById("settingsWarning");
       function hideSettingsWarning() {
         if (!settingsWarningEl) return;
@@ -2306,6 +2327,7 @@ function jsonOut_(obj) {
       }
       function openSettings() {
         hideSettingsWarning();
+        resetPendingSwap();
         for (var i = 0; i < cfgBlocks.length; i++) {
           var block = cfgBlocks[i];
           var cfg = gasConfigs[block.getAttribute("data-areacfg")];
@@ -2377,14 +2399,41 @@ function jsonOut_(obj) {
           return;
         }
         hideSettingsWarning();
+        // 入れ替えボタンで枠の中身を動かしていた場合は、予定や連携状態も
+        // 設定内容と一緒に移動させる（タイトル・保存先だけ入れ替わって
+        // 予定が元の列に残ったり、相手のシートを上書きしたりしないように）
+        var oldConfigs = { A: gasConfigs.A, B: gasConfigs.B, C: gasConfigs.C, D: gasConfigs.D };
+        var hasSwap = AREAS.some(function (a) { return pendingAreaSource[a] !== a; });
+        if (hasSwap) {
+          var destOf = {};
+          AREAS.forEach(function (a) { destOf[pendingAreaSource[a]] = a; });
+          Object.keys(events).forEach(function (id) {
+            var dest = destOf[events[id].area];
+            if (dest) events[id].area = dest;
+          });
+          var oldLoadFailed = { A: loadFailed.A, B: loadFailed.B, C: loadFailed.C, D: loadFailed.D };
+          var oldFailReason = { A: failReason.A, B: failReason.B, C: failReason.C, D: failReason.D };
+          var oldAreaStatus = { A: areaStatus.A, B: areaStatus.B, C: areaStatus.C, D: areaStatus.D };
+          AREAS.forEach(function (a) {
+            var src = pendingAreaSource[a];
+            loadFailed[a] = oldLoadFailed[src];
+            failReason[a] = oldFailReason[src];
+            areaStatus[a] = oldAreaStatus[src];
+          });
+        }
         var changed = [];
+        var swappedLinked = [];
         for (var j = 0; j < parsed.length; j++) {
           var p = parsed[j];
           areaTitles[p.area] = p.title;
-          var before = gasConfigs[p.area];
+          var sourceOld = oldConfigs[pendingAreaSource[p.area]];
           if (p.url) {
             gasConfigs[p.area] = { gasUrl: p.url, sheetName: p.sheetName };
-            if (!before || before.gasUrl !== p.url || (before.sheetName || "") !== p.sheetName) {
+            if (sourceOld && sourceOld.gasUrl === p.url && (sourceOld.sheetName || "") === p.sheetName) {
+              // 入れ替えで移動してきただけの設定はシートを読み直さず、
+              // シート側の area 列だけ新しいエリアに合わせて書き直す
+              if (pendingAreaSource[p.area] !== p.area) swappedLinked.push(p.area);
+            } else {
               changed.push(p.area);
             }
           } else {
@@ -2393,6 +2442,7 @@ function jsonOut_(obj) {
             failReason[p.area] = null;
           }
         }
+        resetPendingSwap();
         persistGasConfigs();
         persistAreaTitles();
         closeSettings();
@@ -2406,6 +2456,41 @@ function jsonOut_(obj) {
             if (ok && count === 0) saveToGas(area);
           }, true);
         });
+        // 入れ替えで移動した連携エリアは、シート側の area 列を
+        // 新しいエリアに合わせて書き直す（読み込み失敗中は上書きしない）
+        swappedLinked.forEach(function (area) { queueSyncSave(area); });
+      });
+      // エリア設定の入れ替え（各設定枠の間のボタン）。押すと上下の枠の
+      // 入力内容（表示タイトル・URL・シート名と状態表示）が入れ替わる。
+      // 実際に反映されるのは「設定を保存」を押した時で、キャンセルすれば
+      // 入れ替えも取り消される
+      function cfgBlockOf(area) {
+        for (var i = 0; i < cfgBlocks.length; i++) {
+          if (cfgBlocks[i].getAttribute("data-areacfg") === area) return cfgBlocks[i];
+        }
+        return null;
+      }
+      settingsBackdrop.addEventListener("click", function (ev) {
+        var btn = ev.target;
+        while (btn && btn !== settingsBackdrop && !btn.getAttribute("data-swap")) btn = btn.parentNode;
+        if (!btn || !btn.getAttribute("data-swap")) return;
+        var pair = btn.getAttribute("data-swap").split("-");
+        var upper = cfgBlockOf(pair[0]), lower = cfgBlockOf(pair[1]);
+        if (!upper || !lower) return;
+        ["cfg-area-title", "cfg-gas-url", "cfg-sheet-name"].forEach(function (cls) {
+          var a = cfgField(upper, cls), b = cfgField(lower, cls);
+          var tmp = a.value; a.value = b.value; b.value = tmp;
+        });
+        var stA = cfgField(upper, "cfg-area-status"), stB = cfgField(lower, "cfg-area-status");
+        if (stA && stB) {
+          var tmpText = stA.textContent, tmpClass = stA.className;
+          stA.textContent = stB.textContent; stA.className = stB.className;
+          stB.textContent = tmpText; stB.className = tmpClass;
+        }
+        var tmpSrc = pendingAreaSource[pair[0]];
+        pendingAreaSource[pair[0]] = pendingAreaSource[pair[1]];
+        pendingAreaSource[pair[1]] = tmpSrc;
+        hideSettingsWarning();
       });
       // エリアごとの「連携をやめる」
       settingsBackdrop.addEventListener("click", function (ev) {
