@@ -889,8 +889,8 @@
             <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
           </div>
           <div class="field">
-            <label>シート名（空欄なら「予定」）</label>
-            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
+            <label>シート名（空欄なら「schedule」）</label>
+            <input type="text" class="cfg-sheet-name" placeholder="schedule" autocomplete="off" />
           </div>
           <p class="cfg-area-status hidden"></p>
           <button type="button" class="unlink-btn" data-unlink="A">エリアAの連携をやめる</button>
@@ -907,8 +907,8 @@
             <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
           </div>
           <div class="field">
-            <label>シート名（空欄なら「予定」）</label>
-            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
+            <label>シート名（空欄なら「schedule」）</label>
+            <input type="text" class="cfg-sheet-name" placeholder="schedule" autocomplete="off" />
           </div>
           <p class="cfg-area-status hidden"></p>
           <button type="button" class="unlink-btn" data-unlink="B">エリアBの連携をやめる</button>
@@ -925,8 +925,8 @@
             <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
           </div>
           <div class="field">
-            <label>シート名（空欄なら「予定」）</label>
-            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
+            <label>シート名（空欄なら「schedule」）</label>
+            <input type="text" class="cfg-sheet-name" placeholder="schedule" autocomplete="off" />
           </div>
           <p class="cfg-area-status hidden"></p>
           <button type="button" class="unlink-btn" data-unlink="C">エリアCの連携をやめる</button>
@@ -943,8 +943,8 @@
             <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
           </div>
           <div class="field">
-            <label>シート名（空欄なら「予定」）</label>
-            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
+            <label>シート名（空欄なら「schedule」）</label>
+            <input type="text" class="cfg-sheet-name" placeholder="schedule" autocomplete="off" />
           </div>
           <p class="cfg-area-status hidden"></p>
           <button type="button" class="unlink-btn" data-unlink="D">エリアDの連携をやめる</button>
@@ -982,7 +982,7 @@
           <textarea id="gasCode" class="gas-code" readonly>function doGet(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) return jsonOut_({ ok: false, error: "スクリプトがスプレッドシートに紐づいていません。保存先のスプレッドシートから「拡張機能」→「Apps Script」を開いて貼り直してください。" });
-  var sheet = getSheet_(ss, e.parameter.sheetName || "予定");
+  var sheet = getSheet_(ss, e.parameter.sheetName || "schedule");
   var values = sheet.getDataRange().getValues();
   var events = [];
   for (var i = 1; i &lt; values.length; i++) {
@@ -1003,7 +1003,7 @@ function doPost(e) {
   var body = JSON.parse(e.postData.contents);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) return jsonOut_({ ok: false, error: "スクリプトがスプレッドシートに紐づいていません。保存先のスプレッドシートから「拡張機能」→「Apps Script」を開いて貼り直してください。" });
-  var sheet = getSheet_(ss, body.sheetName || "予定");
+  var sheet = getSheet_(ss, body.sheetName || "schedule");
   var rows = [["id", "date", "area", "time", "title"]];
   (body.events || []).forEach(function (ev) {
     rows.push([String(ev.id), String(ev.date), String(ev.area), String(ev.time || ""), String(ev.title || "")]);
@@ -1276,6 +1276,12 @@ function jsonOut_(obj) {
       // （不完全な手元データでシートを上書きして予定を消さないため）。
       var loadFailed = { A: false, B: false, C: false, D: false };
       function isLoadFailed(area) { return !!loadFailed[area]; }
+      // 内容が「休み」の予定（赤文字表示）。複数のエリアにあっても
+      // 連動しない：点線で結ばず、行もそろえず、変更・削除も
+      // そのエリアの分だけに反映する。
+      function isRestEvent(e) {
+        return !!e && (e.title || "").replace(/^\s+|\s+$/g, "") === "休み";
+      }
       // 直近の読み込み／保存の失敗理由（エリアごと）。
       // { short: 短い分類, detail: 具体的な理由と確認ポイント } を持ち、
       // 失敗したエリアのセル・失敗時のトースト・連携設定画面に表示して、
@@ -1299,9 +1305,11 @@ function jsonOut_(obj) {
           eventsFor(dateKey, a).forEach(function (e) { all.push(e); });
         });
         // 点線のグループ分けと同じキー（日時と内容の両方が同じ）で
-        // 予定をまとめる
+        // 予定をまとめる。「休み」は連動しないのでまとめない
+        // （1件ごとのユニットとして置く）。
         var byKey = {};
         all.forEach(function (e) {
+          if (isRestEvent(e)) return;
           var k = e.time ? ("t:" + e.time + "\n" + (e.title || "")) : ("n:" + (e.title || ""));
           if (!byKey[k]) byKey[k] = [];
           byKey[k].push(e);
@@ -1451,7 +1459,7 @@ function jsonOut_(obj) {
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "event";
-        if ((e.title || "").replace(/^\s+|\s+$/g, "") === "休み") btn.classList.add("is-rest");
+        if (isRestEvent(e)) btn.classList.add("is-rest");
         btn.setAttribute("data-id", e.id);
         btn.title = "タップすると再編集できます";
         btn.setAttribute("aria-label", (e.time ? e.time + " " : "") + (e.title || "") + "（タップで再編集）");
@@ -1517,6 +1525,7 @@ function jsonOut_(obj) {
       // エリアにあるとき、それらが共通の予定だと分かるよう、エリアを
       // またいで点線でつなぐ。開始時間が未設定の予定同士は、内容が
       // 同じものだけをつなぐ（複数エリアへ同時に追加した予定用）。
+      // ただし内容が「休み」の予定は、複数エリアにあってもつながない。
       // 表示側（dayRows）も同じキーで行をそろえるため、つながる予定は
       // 必ず同じ行・同じ高さに並び、点線が交差しない。
       // 戻り値：{ 日付キー: [ [エリア順に並べた予定, ...], ... ] }
@@ -1524,7 +1533,7 @@ function jsonOut_(obj) {
         var byDate = {};
         for (var id in events) {
           var e = events[id];
-          if (isLoadFailed(e.area)) continue;
+          if (isLoadFailed(e.area) || isRestEvent(e)) continue;
           var k = e.time ? ("t:" + e.time + "\n" + (e.title || "")) : ("n:" + (e.title || ""));
           if (!byDate[e.date]) byDate[e.date] = {};
           if (!byDate[e.date][k]) byDate[e.date][k] = [];
@@ -1727,6 +1736,8 @@ function jsonOut_(obj) {
       // 開始時間が未設定の予定同士は、内容が同じものだけを連動とする。
       // 連動している予定は、1つを変更すると他のエリアの分も一緒に変わり、
       // 削除すると他のエリアの分も一緒に消える。
+      // ただし内容が「休み」の予定は、複数エリアにあっても連動しない
+      // （変更・削除はそのエリアの分だけに反映される）。
       function linkKey(e) {
         return e.time ? ("t:" + e.time + "\n" + (e.title || "")) : ("n:" + (e.title || ""));
       }
@@ -1735,6 +1746,7 @@ function jsonOut_(obj) {
       // 読み込みに失敗したエリアの予定は対象にしない（表示・点線と同じ扱い）。
       function linkedEventsOf(e) {
         if (!e) return [];
+        if (isRestEvent(e)) return [e];
         var k = linkKey(e);
         var byArea = {};
         for (var id in events) {
@@ -2142,7 +2154,7 @@ function jsonOut_(obj) {
         var cfg = gasConfigs[area];
         var sep = cfg.gasUrl.indexOf("?") >= 0 ? "&" : "?";
         return cfg.gasUrl + sep +
-          "sheetName=" + encodeURIComponent(cfg.sheetName || "予定");
+          "sheetName=" + encodeURIComponent(cfg.sheetName || "schedule");
       }
       function areaEventsArray(area) {
         return eventsArray().filter(function (e) { return e.area === area; });
@@ -2273,7 +2285,7 @@ function jsonOut_(obj) {
         syncSaving[area] = true;
         setAreaStatus(area, "保存中…");
         var payload = JSON.stringify({
-          sheetName: cfg.sheetName || "予定",
+          sheetName: cfg.sheetName || "schedule",
           events: areaEventsArray(area)
         });
         fetch(cfg.gasUrl, {
