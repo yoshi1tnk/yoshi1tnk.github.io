@@ -1145,13 +1145,20 @@ function jsonOut_(obj) {
 
       /* ================= 予定データ ================= */
       var events = {}; // id -> {id, date, area, time, title}
+      // 現在の並び順（シートの行順・登録順）を覚えておくための番号。
+      // 保存時に並び順を見直すのは操作した日だけで、操作していない日は
+      // この番号の順（＝今の相対順序）のまま保存するために使う。
+      var eventOrder = {}; // id -> 順序番号（小さいほど前）
+      var eventOrderCounter = 0;
+      function setEventOrder(id) { eventOrder[id] = ++eventOrderCounter; }
+      function orderOf(e) { return eventOrder[e.id] || 0; }
       (function loadSeed() {
         try {
           var raw = document.getElementById("seed-data").textContent;
           var arr = JSON.parse(raw || "[]");
           if (Array.isArray(arr)) {
             arr.forEach(function (e) {
-              if (e && e.id && e.date && e.area) events[e.id] = e;
+              if (e && e.id && e.date && e.area) { events[e.id] = e; setEventOrder(e.id); }
             });
           }
         } catch (err) { /* 壊れた保存領域は無視 */ }
@@ -1168,12 +1175,12 @@ function jsonOut_(obj) {
       // 時刻を組み合わせても指定できる。保存形式はこの文字列1本で、
       // スプレッドシートの time 列にもそのまま入る（GAS側の変更は不要）。
       var PERIODS = ["朝", "AM", "PM", "夕方", "夜"];
-      // 1日の予定は「午前」と「午後」の2つのまとまりに分けて並べる。
-      // 時間帯だけの予定は、その時間帯が属するまとまりの一番上に置く：
-      // 「朝」「AM」は午前の時間帯、「PM」「夕方」「夜」は午後の時間帯。
-      // まとまりの中での時間帯同士の順番は 朝→AM、PM→夕方→夜。
-      var PERIOD_HALF = { "朝": 0, "AM": 0, "PM": 1, "夕方": 1, "夜": 1 };
-      var PERIOD_ORDER = { "朝": 0, "AM": 1, "PM": 0, "夕方": 1, "夜": 2 };
+      // 1日の予定の並び順は次のとおり（上から）：
+      //   (1)「指定なし」(2)「朝」(3)「AM」(4)午前の開始時間
+      //   (5)「PM」(6)午後の開始時間 (7)「夕方」(8)「夜」
+      // 時間帯だけの予定（時刻なし）が置かれる位置は下の表のとおり。
+      // 時刻のある予定は (4) か (6) に入り、時刻の早い順に並ぶ。
+      var PERIOD_ONLY_KEY = { "朝": 1000, "AM": 2000, "PM": 4000, "夕方": 7000, "夜": 8000 };
       function parseTimeValue(str) {
         var result = { period: "", clock: "", minutes: null };
         if (!str) return result;
@@ -1193,37 +1200,42 @@ function jsonOut_(obj) {
         }
         return result;
       }
-      // 並び替え用の数値。小さいほど上に表示する。
-      // 午前（12時より前）と午後（12時以降）の2つのまとまりに分け、
-      // 時間帯だけの予定はそのまとまりの一番上に、時刻のある予定は
-      // そのまとまりの中で時刻の早い順に並べる。指定がない予定は最後。
-      //   午前の時間帯だけ（朝・AM）      : 0〜1
-      //   午前の時刻あり（0:00〜11:59）   : 100＋時刻（分）
-      //   午後の時間帯だけ（PM・夕方・夜）: 1000〜1002
-      //   午後の時刻あり（12:00〜23:59）  : 1100＋時刻（分）
-      //   開始時間の指定なし              : 99999
-      // 時刻と時間帯の両方がある予定（例：「朝 9:00」「PM 2:30」）は
-      // 「時刻のある予定」として扱い、時刻が12時より前か以降かで
-      // 午前・午後のまとまりを決める。
+      // 並び替え用の数値。小さいほど上に表示する。1日の予定は
+      // 次の順番に並べる：
+      //   (1)「指定なし」（開始時間の指定がない予定）: 0
+      //      ※「指定なし」の中では赤文字の「休み」が一番上（compareByTime）
+      //   (2)「朝」だけ                              : 1000
+      //   (3)「AM」だけ                              : 2000
+      //   (4) 午前の開始時間（0:00〜11:59）          : 3000＋時刻（分）
+      //   (5)「PM」だけ                              : 4000
+      //   (6) 午後の開始時間（12:00〜23:59）         : 5000＋時刻（分）
+      //   (7)「夕方」だけ                            : 7000
+      //   (8)「夜」だけ                              : 8000
+      // 時刻と時間帯の両方がある予定（例：「朝 9:00」「PM 2:30」
+      // 「夕方 18:00」）は「開始時間のある予定」として扱い、時刻が
+      // 12時より前なら (4)、12時以降なら (6) に入れて、時刻の早い順に
+      // 並べる（時間帯の文字では並び位置を決めない）。
       function timeSortKey(str) {
-        if (!str) return 99999;
+        if (!str) return 0;
         var p = parseTimeValue(str);
         if (p.minutes !== null) {
           return p.minutes < 12 * 60
-            ? 100 + p.minutes
-            : 1100 + p.minutes;
+            ? 3000 + p.minutes
+            : 5000 + p.minutes;
         }
-        if (p.period) {
-          return PERIOD_HALF[p.period] === 0
-            ? PERIOD_ORDER[p.period]
-            : 1000 + PERIOD_ORDER[p.period];
-        }
-        return 99999;
+        if (p.period) return PERIOD_ONLY_KEY[p.period];
+        return 0;
       }
-      // 予定同士を「開始時間の早い順」に比べる比較関数
+      // 予定同士を「開始時間の早い順」に比べる比較関数。
+      // ただし「指定なし」の予定同士では、赤文字の「休み」を一番上に置く
+      // （開始時間や時間帯のある「休み」は、その時間の位置のまま）。
       function compareByTime(a, b) {
         var ka = timeSortKey(a.time), kb = timeSortKey(b.time);
         if (ka !== kb) return ka - kb;
+        if (ka === 0) {
+          var ra = isRestEvent(a), rb = isRestEvent(b);
+          if (ra !== rb) return ra ? -1 : 1;
+        }
         var sa = a.time || "", sb = b.time || "";
         if (sa < sb) return -1;
         if (sa > sb) return 1;
@@ -1260,9 +1272,8 @@ function jsonOut_(obj) {
           var e = events[id];
           if (e.date === dateKey && e.area === area) list.push(e);
         }
-        // その日の予定は午前・午後のまとまりごとに並べる
-        // （午前の時間帯だけ→午前の時刻の早い順→午後の時間帯だけ→
-        // 午後の時刻の早い順。指定なしは最後）
+        // その日の予定は「指定なし」→「朝」→「AM」→午前の開始時間の
+        // 早い順→「PM」→午後の開始時間の早い順→「夕方」→「夜」の順に並べる
         list.sort(compareByTime);
         return list;
       }
@@ -1980,12 +1991,15 @@ function jsonOut_(obj) {
           // 関係したエリアすべてをそれぞれのスプレッドシートへ保存する
           var group = linkedEventsOf(events[editingId]);
           var delDates = {};
+          var delTargets = group.map(function (g) { return { area: g.area, date: g.date }; });
           group.forEach(function (g) {
             delDates[g.date] = true;
             delete events[g.id];
+            delete eventOrder[g.id];
           });
           for (var dk in delDates) refreshDay(dk);
-          group.forEach(function (g) { queueSyncSave(g.area); });
+          // 削除した日だけ、保存時に並び順を見直す
+          delTargets.forEach(function (t) { queueSyncSave(t.area, [t.date]); });
         }
         closeModal();
       });
@@ -2002,7 +2016,13 @@ function jsonOut_(obj) {
         }
         // 開始時間は、時刻と時間帯（朝・AM・PM・夕方・夜）を組み合わせて保存する
         var time = buildTimeValue(selectedPeriod, fTime.value || "");
-        var touchedAreas = {};
+        // 操作したエリアと日付の組み合わせ。保存時に並び順を見直すのは
+        // この日だけで、それ以外の日は今の相対順序のまま保存する
+        var touchedAreas = {}; // area -> { date: true }
+        function touch(area, touchedDate) {
+          if (!touchedAreas[area]) touchedAreas[area] = {};
+          touchedAreas[area][touchedDate] = true;
+        }
         var oldDate = null;
         if (editingId && events[editingId]) {
           var curEv = events[editingId];
@@ -2013,43 +2033,61 @@ function jsonOut_(obj) {
             // 全エリアの予定へ一緒に反映する（エリアは変更できないので、
             // 各予定は元のエリアのまま）。関係したエリアすべてを保存する
             group.forEach(function (g) {
+              touch(g.area, oldDate);
+              touch(g.area, date);
               g.date = date;
               g.time = time;
               g.title = title;
-              touchedAreas[g.area] = true;
             });
           } else {
-            // 編集：その予定を、選ばれたエリア（1つ）で更新する
-            touchedAreas[curEv.area] = true;
+            // 編集：その予定を、選ばれたエリア（1つ）で更新する。
+            // 移動元の日と移動先の日が、並び順を見直す対象になる
+            touch(curEv.area, oldDate);
+            touch(targets[0], date);
             curEv.date = date;
             curEv.area = targets[0];
             curEv.time = time;
             curEv.title = title;
-            touchedAreas[targets[0]] = true;
           }
         } else {
           // 追加：選ばれたエリアすべてに、同じ予定を1件ずつ追加する
           targets.forEach(function (a) {
             var id = newId();
             events[id] = { id: id, date: date, area: a, time: time, title: title };
-            touchedAreas[a] = true;
+            setEventOrder(id);
+            touch(a, date);
           });
         }
         if (oldDate && oldDate !== date) refreshDay(oldDate);
         refreshDay(date);
         // 関係したエリアは、それぞれのスプレッドシートへ保存する
-        for (var a in touchedAreas) queueSyncSave(a);
+        for (var a in touchedAreas) queueSyncSave(a, Object.keys(touchedAreas[a]));
         closeModal();
       });
 
       /* ================= 予定一覧（スプレッドシート保存で使用） ================= */
-      function eventsArray() {
+      // 保存用の一覧を作る。並びは日付の早い順で、同じ日の中では
+      // 「操作した日」だけ並び順を見直し、「指定なし」→「朝」→「AM」→
+      // 午前の開始時間の早い順→「PM」→午後の開始時間の早い順→
+      // 「夕方」→「夜」の順（compareByTime）にする。操作していない日は
+      // 今の相対順序（eventOrder＝シートの行順・登録順）のままにする。
+      // resortDatesByArea は { エリア: { 日付: true } } で、並び順を
+      // 見直す日を指定する（省略時はどの日も見直さない）。
+      function eventsArray(resortDatesByArea) {
         var arr = [];
         for (var id in events) arr.push(events[id]);
         arr.sort(function (a, b) {
           if (a.date !== b.date) return a.date < b.date ? -1 : 1;
           if (a.area !== b.area) return a.area < b.area ? -1 : 1;
-          return compareByTime(a, b);
+          var resort = resortDatesByArea && resortDatesByArea[a.area] && resortDatesByArea[a.area][a.date];
+          if (resort) {
+            var c = compareByTime(a, b);
+            if (c) return c;
+          }
+          var oa = orderOf(a), ob = orderOf(b);
+          if (oa !== ob) return oa - ob;
+          if (a.id !== b.id) return a.id < b.id ? -1 : 1;
+          return 0;
         });
         return arr;
       }
@@ -2156,8 +2194,12 @@ function jsonOut_(obj) {
         return cfg.gasUrl + sep +
           "sheetName=" + encodeURIComponent(cfg.sheetName || "schedule");
       }
-      function areaEventsArray(area) {
-        return eventsArray().filter(function (e) { return e.area === area; });
+      // そのエリアの保存用一覧。resortDates（{ 日付: true }）に含まれる
+      // 日だけ並び順を見直し、それ以外の日は今の相対順序のままにする
+      function areaEventsArray(area, resortDates) {
+        var byArea = {};
+        byArea[area] = resortDates || {};
+        return eventsArray(byArea).filter(function (e) { return e.area === area; });
       }
       // そのエリアのスプレッドシートから予定を読み込む。preserveLocalWhenEmpty=true のとき、
       // シートが空なら今この画面にあるそのエリアの予定を消さずに残す（初回連携用）
@@ -2243,13 +2285,16 @@ function jsonOut_(obj) {
             });
             if (!(preserveLocalWhenEmpty && loaded.length === 0 && areaEventsArray(area).length > 0)) {
               for (var id in events) {
-                if (events[id].area === area) delete events[id];
+                if (events[id].area === area) { delete events[id]; delete eventOrder[id]; }
               }
+              // シートの行順を、そのまま現在の並び順として覚える
+              // （操作していない日の相対順序を保存時に保つため）
               loaded.forEach(function (e) {
                 events[String(e.id)] = {
                   id: String(e.id), date: String(e.date), area: area,
                   time: e.time ? String(e.time) : "", title: e.title ? String(e.title) : ""
                 };
+                setEventOrder(String(e.id));
               });
               if (rangeStart && rangeEnd) renderRange(rangeStart, rangeEnd);
             }
@@ -2271,7 +2316,16 @@ function jsonOut_(obj) {
       // エリアごとに、そのエリアの予定だけをそのエリアのスプレッドシートへ保存する
       // （連続操作はエリアごとにまとめて送る）
       var syncTimers = {}, syncSaving = {}, syncPending = {};
-      function queueSyncSave(area) {
+      // 並び順の見直しがまだ保存できていない「操作した日」（エリアごと）。
+      // 値は回数で、保存が成功した分だけ減らす（保存に失敗したり、
+      // 保存中に同じ日をもう一度操作したりしても、見直しが漏れないように）。
+      var pendingResortDates = { A: {}, B: {}, C: {}, D: {} };
+      function queueSyncSave(area, operatedDates) {
+        // 操作した日は、未連携・読み込み失敗中で今すぐ保存できなくても
+        // 覚えておき、次に保存できる時にその日だけ並び順を見直す
+        (operatedDates || []).forEach(function (d) {
+          pendingResortDates[area][d] = (pendingResortDates[area][d] || 0) + 1;
+        });
         if (!gasConfigs[area]) return; // 未連携エリアは保存先がない（追加は可能。後から連携するとシート側で上書きされる）
         if (isLoadFailed(area)) return; // 読み込み失敗中はシートを上書きしない
         if (syncTimers[area]) clearTimeout(syncTimers[area]);
@@ -2284,9 +2338,24 @@ function jsonOut_(obj) {
         if (syncSaving[area]) { syncPending[area] = true; return; }
         syncSaving[area] = true;
         setAreaStatus(area, "保存中…");
+        // 保存を行うたびに、送信直前に順番の見直しをしてから保存する。
+        // 見直すのは予定を操作した日だけで、その日は「指定なし」→「朝」→
+        // 「AM」→午前の開始時間→「PM」→午後の開始時間→「夕方」→「夜」の
+        // 順に並べ替える。操作していない日は今の相対順序のまま保存する。
+        var resortSnapshot = {};
+        for (var rd in pendingResortDates[area]) resortSnapshot[rd] = pendingResortDates[area][rd];
+        var sortedEvents = areaEventsArray(area, resortSnapshot);
+        // 並べ替えた結果を現在の並び順として覚え直す（次回の保存で、
+        // 今回見直した日が「操作していない日」になっても、保存した
+        // 順序のまま保たれるように。順序番号の集合自体は変えない）
+        var seqs = sortedEvents.map(function (e) {
+          if (!eventOrder[e.id]) setEventOrder(e.id);
+          return eventOrder[e.id];
+        }).sort(function (x, y) { return x - y; });
+        sortedEvents.forEach(function (e, i) { eventOrder[e.id] = seqs[i]; });
         var payload = JSON.stringify({
           sheetName: cfg.sheetName || "schedule",
-          events: areaEventsArray(area)
+          events: sortedEvents
         });
         fetch(cfg.gasUrl, {
           method: "POST",
@@ -2300,6 +2369,13 @@ function jsonOut_(obj) {
             // 成功応答（ok:true）でなければ、理由つきで失敗として扱う。
             // 以前は認証画面などが返っても「保存済み」と出ることがあった
             parseGasResponse(r.status, r.ok, r.txt);
+            // 保存できたので、今回見直した日の分だけ「見直し待ち」を消す
+            // （保存中に新しく操作した日は残り、次の保存で見直される。
+            // 保存に失敗した場合はここを通らず、次回の保存に持ち越される）
+            for (var rd2 in resortSnapshot) {
+              pendingResortDates[area][rd2] = (pendingResortDates[area][rd2] || 0) - resortSnapshot[rd2];
+              if (pendingResortDates[area][rd2] <= 0) delete pendingResortDates[area][rd2];
+            }
             if (!isLoadFailed(area)) failReason[area] = null;
             var n = new Date();
             setAreaStatus(area, "保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()));
@@ -2469,7 +2545,8 @@ function jsonOut_(obj) {
           }, true);
         });
         // 入れ替えで移動した連携エリアは、シート側の area 列を
-        // 新しいエリアに合わせて書き直す（読み込み失敗中は上書きしない）
+        // 新しいエリアに合わせて書き直す（読み込み失敗中は上書きしない）。
+        // 予定そのものは操作していないので、並び順は見直さず今のまま保存する
         swappedLinked.forEach(function (area) { queueSyncSave(area); });
       });
       // エリア設定の入れ替え（各設定枠の間のボタン）。押すと上下の枠の
