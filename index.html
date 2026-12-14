@@ -455,9 +455,11 @@
         background: #fff;
         font-size: 18px;
       }
-      .area-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+      /* エリア選択はスマホの縦画面でも横に4つ1列で並べる。
+         タイトルが枠からはみ出す時は、枠に収まる先頭の数文字だけを表示する */
+      .area-picker { display: flex; gap: 8px; flex-wrap: nowrap; }
       .area-picker button {
-        flex: 1 1 120px;
+        flex: 1 1 0;
         min-width: 0;
         min-height: 52px;
         padding: 8px 4px;
@@ -466,10 +468,24 @@
         font-weight: 700;
         font-size: 18px;
         line-height: 1.35;
-        overflow-wrap: anywhere;
-        word-break: break-word;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: clip;
+        /* 中央揃えのまま切り取るとタイトルの真ん中が残ってしまうため、
+           内側のラベルで「収まる時は中央、はみ出す時は先頭の数文字」を出す */
+        display: flex;
+        align-items: center;
+        justify-content: center;
         background: #fff;
         color: var(--ink);
+      }
+      .area-picker .picker-label {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: clip;
+        text-align: left;
       }
       .area-picker button.selected {
         background: var(--accent);
@@ -492,26 +508,27 @@
         opacity: 1;
       }
       /* ---------- 開始時間の時間帯ピッカー ---------- */
-      .field .sub-label {
-        display: block;
-        font-weight: 700;
-        font-size: 16px;
-        margin: 14px 0 7px;
-      }
-      .period-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+      /* 「時間帯」の見出しは出さず、開始時間の枠のすぐ下に
+         6種類のボタンを横1列に並べる。「指定なし」だけ文字数が多いので
+         少し広くして、スマホの縦画面でも文字が収まるようにする */
+      .period-picker { display: flex; gap: 8px; flex-wrap: nowrap; margin-top: 6px; }
       .period-picker button {
-        flex: 1 1 84px;
+        flex: 1 1 0;
         min-width: 0;
         min-height: 52px;
-        padding: 8px 4px;
+        padding: 8px 2px;
         border: 2px solid var(--ink);
         border-radius: 8px;
         font-weight: 700;
         font-size: 18px;
         line-height: 1.35;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: clip;
         background: #fff;
         color: var(--ink);
       }
+      .period-picker button[data-period=""] { flex-grow: 1.6; }
       .period-picker button.selected {
         background: var(--accent);
         border-color: var(--accent);
@@ -553,7 +570,6 @@
       #modal h2 { font-size: 19px; margin: 0 0 12px; }
       #modal .field { margin-bottom: 12px; }
       #modal .field label { font-size: 14px; margin-bottom: 5px; }
-      #modal .field .sub-label { font-size: 14px; margin: 10px 0 5px; }
       /* 日付・時刻の入力欄は、スマホのブラウザ（特にiOS Safari）では
          既定の見た目のままでは固有の最小幅が効いて width:100% でも
          枠が画面外へはみ出すことがある。既定の見た目を外して幅の
@@ -583,19 +599,21 @@
       #modal .field input[type="time"]::-webkit-datetime-edit {
         padding: 0;
       }
-      #modal .area-picker, #modal .period-picker { gap: 6px; }
+      #modal .area-picker { gap: 6px; }
+      #modal .period-picker { gap: 4px; }
       #modal .area-picker button {
-        flex: 1 1 96px;
+        flex: 1 1 0;
         min-height: 42px;
         padding: 6px 4px;
         font-size: 15px;
       }
       #modal .period-picker button {
-        flex: 1 1 72px;
+        flex: 1 1 0;
         min-height: 42px;
-        padding: 6px 4px;
-        font-size: 15px;
+        padding: 6px 2px;
+        font-size: 14px;
       }
+      #modal .period-picker button[data-period=""] { flex-grow: 1.6; }
       #modal .picker-hint { font-size: 13px; margin-top: 5px; line-height: 1.45; }
       #modal .picker-hint.hidden { display: none; }
       /* 読み込み失敗中のエリアがある時の警告（変更画面）。
@@ -783,18 +801,17 @@
           <div class="field">
             <label id="areaPickerLabel">追加先のエリア</label>
             <div class="area-picker" id="areaPicker">
-              <button type="button" data-area="A" class="selected" aria-pressed="true">A</button>
-              <button type="button" data-area="B" aria-pressed="false">B</button>
-              <button type="button" data-area="C" aria-pressed="false">C</button>
-              <button type="button" data-area="D" aria-pressed="false">D</button>
+              <button type="button" data-area="A" class="selected" aria-pressed="true"><span class="picker-label">A</span></button>
+              <button type="button" data-area="B" aria-pressed="false"><span class="picker-label">B</span></button>
+              <button type="button" data-area="C" aria-pressed="false"><span class="picker-label">C</span></button>
+              <button type="button" data-area="D" aria-pressed="false"><span class="picker-label">D</span></button>
             </div>
             <p class="picker-hint hidden" id="areaPickerHint"></p>
           </div>
           <div class="field">
             <label for="fTime">開始時間</label>
             <input type="time" id="fTime" />
-            <span class="sub-label" id="periodPickerLabel">時間帯</span>
-            <div class="period-picker" id="periodPicker">
+            <div class="period-picker" id="periodPicker" role="group" aria-label="時間帯">
               <button type="button" data-period="" class="selected" aria-pressed="true">指定なし</button>
               <button type="button" data-period="朝" aria-pressed="false">朝</button>
               <button type="button" data-period="AM" aria-pressed="false">AM</button>
@@ -1726,19 +1743,34 @@ function jsonOut_(obj) {
       // 編集対象が複数エリアと連動している時は true。エリア表示を固定し、
       // ボタンを押しても選択が変わらないようにする
       var pickerLocked = false;
+      // エリアボタンの文字は内側のラベルに入れる（長いタイトルが
+      // はみ出す時に、先頭の数文字だけが見えるようにするため）
+      function setPickerButtonLabel(btn, text) {
+        var label = btn.querySelector(".picker-label");
+        if (!label) {
+          label = document.createElement("span");
+          label.className = "picker-label";
+          btn.textContent = "";
+          btn.appendChild(label);
+        }
+        label.textContent = text;
+      }
       function renderPickerSelection() {
         var btns = areaPicker.querySelectorAll("button[data-area]");
         for (var i = 0; i < btns.length; i++) {
           var a = btns[i].getAttribute("data-area");
           var failed = isLoadFailed(a);
           btns[i].disabled = failed || pickerLocked;
+          var labelText = failed ? areaTitle(a) + "（読み込み失敗）" : areaTitle(a);
           if (failed) {
             btns[i].classList.remove("selected");
             btns[i].setAttribute("aria-pressed", "false");
-            btns[i].textContent = areaTitle(a) + "（読み込み失敗）";
-          } else {
-            btns[i].textContent = areaTitle(a);
           }
+          setPickerButtonLabel(btns[i], labelText);
+          // ボタンは1列に並ぶため長いタイトルは先頭の数文字だけが見える。
+          // 全文は title と aria-label に残して確認できるようにする
+          btns[i].title = labelText;
+          btns[i].setAttribute("aria-label", labelText);
           if (!failed) {
             var on = selectedAreas.indexOf(a) >= 0;
             if (on) btns[i].classList.add("selected");
@@ -2024,7 +2056,7 @@ function jsonOut_(obj) {
           else {
             var pbtns = areaPicker.querySelectorAll("button[data-area]");
             for (var j = 0; j < pbtns.length; j++) {
-              pbtns[j].textContent = areaTitle(pbtns[j].getAttribute("data-area"));
+              setPickerButtonLabel(pbtns[j], areaTitle(pbtns[j].getAttribute("data-area")));
             }
           }
         }
