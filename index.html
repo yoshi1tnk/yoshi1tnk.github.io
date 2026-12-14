@@ -88,6 +88,23 @@
         .app-title { font-size: 22px; }
         .app-title-icon { width: 28px; height: 28px; }
       }
+      /* スマホの縦画面ではタイトル「スケジュール管理」の文字は出さず、
+         先頭のアイコンだけを残す（見出し自体は読み上げ用に残す） */
+      @media (max-width: 639px) and (orientation: portrait) {
+        .app-title {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          margin: -1px;
+          padding: 0;
+          overflow: hidden;
+          clip: rect(0 0 0 0);
+          clip-path: inset(50%);
+          white-space: nowrap;
+          border: 0;
+        }
+        .app-title-row { margin-bottom: 6px; }
+      }
       #areaHeader {
         display: flex;
         align-items: stretch;
