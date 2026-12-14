@@ -325,6 +325,9 @@
         line-height: 1.5;
         overflow-wrap: anywhere;
       }
+      /* 予定の内容が「休み」のものは赤文字で表示する */
+      .event.is-rest .time,
+      .event.is-rest .title { color: #c21818; }
       /* 青い丸が付く予定は、丸と文字が重ならないよう左に余白をあける。
          余白は通常の2px＋丸の半径7px＋半角スペース分（約9px）で、
          JS側の DOT_SHIFT と合わせている */
@@ -1402,6 +1405,7 @@ function jsonOut_(obj) {
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "event";
+        if ((e.title || "").replace(/^\s+|\s+$/g, "") === "休み") btn.classList.add("is-rest");
         btn.setAttribute("data-id", e.id);
         btn.title = "タップすると再編集できます";
         btn.setAttribute("aria-label", (e.time ? e.time + " " : "") + (e.title || "") + "（タップで再編集）");
