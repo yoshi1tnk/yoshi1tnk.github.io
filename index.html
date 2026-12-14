@@ -417,7 +417,7 @@
       }
 
       /* ---------- 追加・編集モーダル／連携設定モーダル ---------- */
-      #modal-backdrop, #settings-backdrop {
+      #modal-backdrop, #settings-backdrop, #deploy-backdrop {
         position: fixed;
         inset: 0;
         z-index: 50;
@@ -426,8 +426,10 @@
         align-items: flex-end;
         justify-content: center;
       }
-      #modal-backdrop.hidden, #settings-backdrop.hidden { display: none; }
-      #modal, #settings-modal {
+      #modal-backdrop.hidden, #settings-backdrop.hidden, #deploy-backdrop.hidden { display: none; }
+      /* デプロイ手順は連携設定の上に重なる別枠で表示する */
+      #deploy-backdrop { z-index: 70; }
+      #modal, #settings-modal, #deploy-modal {
         background: #fffdf6;
         color: var(--ink);
         width: 100%;
@@ -438,10 +440,31 @@
         padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
       }
       @media (min-width: 640px) {
-        #modal-backdrop, #settings-backdrop { align-items: center; }
-        #modal, #settings-modal { border-radius: 16px; }
+        #modal-backdrop, #settings-backdrop, #deploy-backdrop { align-items: center; }
+        #modal, #settings-modal, #deploy-modal { border-radius: 16px; }
       }
-      #modal h2, #settings-modal h2 { font-size: 22px; margin: 0 0 16px; }
+      #modal h2, #settings-modal h2, #deploy-modal h2 { font-size: 22px; margin: 0 0 16px; }
+      /* 連携設定の一番上：見出しと同じ行に「デプロイ手順」ボタンを置く */
+      .settings-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+      #settings-modal .settings-head h2 { margin: 0; padding-top: 8px; }
+      #btnDeployGuide {
+        flex: 0 0 auto;
+        min-height: 48px;
+        padding: 10px 18px;
+        border: 2px solid var(--accent);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--accent);
+        font-size: 17px;
+        font-weight: 700;
+      }
       .field { margin-bottom: 16px; }
       .field label {
         display: block;
@@ -838,12 +861,98 @@
 
     <div id="settings-backdrop" class="hidden">
       <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-        <h2 id="settingsTitle">スプレッドシート連携設定</h2>
+        <div class="settings-head">
+          <h2 id="settingsTitle">スプレッドシート連携設定</h2>
+          <button type="button" id="btnDeployGuide" aria-haspopup="dialog">デプロイ手順</button>
+        </div>
+        <div class="area-config" data-areacfg="A">
+          <h3>エリアAの保存先</h3>
+          <div class="field">
+            <label>表示タイトル（エリアA）</label>
+            <input type="text" class="cfg-area-title" placeholder="例：仕事（未入力なら「A」と表示）" autocomplete="off" />
+            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「A」ではなく、このタイトルだけが表示されます。</p>
+          </div>
+          <div class="field">
+            <label>ウェブアプリURL（GAS）</label>
+            <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>シート名（空欄なら「予定」）</label>
+            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
+          </div>
+          <p class="cfg-area-status hidden"></p>
+          <button type="button" class="unlink-btn" data-unlink="A">エリアAの連携をやめる</button>
+        </div>
+        <div class="area-config" data-areacfg="B">
+          <h3>エリアBの保存先</h3>
+          <div class="field">
+            <label>表示タイトル（エリアB）</label>
+            <input type="text" class="cfg-area-title" placeholder="例：家族（未入力なら「B」と表示）" autocomplete="off" />
+            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「B」ではなく、このタイトルだけが表示されます。</p>
+          </div>
+          <div class="field">
+            <label>ウェブアプリURL（GAS）</label>
+            <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>シート名（空欄なら「予定」）</label>
+            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
+          </div>
+          <p class="cfg-area-status hidden"></p>
+          <button type="button" class="unlink-btn" data-unlink="B">エリアBの連携をやめる</button>
+        </div>
+        <div class="area-config" data-areacfg="C">
+          <h3>エリアCの保存先</h3>
+          <div class="field">
+            <label>表示タイトル（エリアC）</label>
+            <input type="text" class="cfg-area-title" placeholder="例：お話宅配便（未入力なら「C」と表示）" autocomplete="off" />
+            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「C」ではなく、このタイトルだけが表示されます。</p>
+          </div>
+          <div class="field">
+            <label>ウェブアプリURL（GAS）</label>
+            <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>シート名（空欄なら「予定」）</label>
+            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
+          </div>
+          <p class="cfg-area-status hidden"></p>
+          <button type="button" class="unlink-btn" data-unlink="C">エリアCの連携をやめる</button>
+        </div>
+        <div class="area-config" data-areacfg="D">
+          <h3>エリアDの保存先</h3>
+          <div class="field">
+            <label>表示タイトル（エリアD）</label>
+            <input type="text" class="cfg-area-title" placeholder="例：その他（未入力なら「D」と表示）" autocomplete="off" />
+            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「D」ではなく、このタイトルだけが表示されます。</p>
+          </div>
+          <div class="field">
+            <label>ウェブアプリURL（GAS）</label>
+            <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>シート名（空欄なら「予定」）</label>
+            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
+          </div>
+          <p class="cfg-area-status hidden"></p>
+          <button type="button" class="unlink-btn" data-unlink="D">エリアDの連携をやめる</button>
+        </div>
+        <div id="settingsWarning" class="settings-warning hidden" role="alert"></div>
+        <div class="modal-actions">
+          <button type="button" id="btnSettingsCancel">キャンセル</button>
+          <button type="button" id="btnSettingsSave" class="save">設定を保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="deploy-backdrop" class="hidden">
+      <div id="deploy-modal" role="dialog" aria-modal="true" aria-labelledby="deployTitle">
+        <h2 id="deployTitle">デプロイ手順</h2>
         <ol class="steps">
           <li>保存先のGoogleスプレッドシートで「拡張機能」→「Apps Script」を開き、最初から入っているコードを消して、下のコードを貼り付けて保存します。<strong>スプレッドシートIDは不要です。</strong>スクリプトが紐づいているスプレッドシート自体が保存先になります。</li>
           <li>「デプロイ」→「新しいデプロイ」で種類「ウェブアプリ」を選び、「アクセスできるユーザー」を「全員」にしてデプロイします。表示されたウェブアプリのURLをコピーします。<strong>URLは末尾が「/exec」になっているもの</strong>を使ってください（末尾が「/dev」のものは使いません）。</li>
           <li>初めてデプロイする時は、下の「初回デプロイ時のGoogle承認画面について」を読んでから許可を進めてください。</li>
-          <li>A〜Dのエリアごとに、下の欄へそのエリア用のウェブアプリURLだけを入力して「設定を保存」を押してください。エリアごとに別のスプレッドシートを使えます（上のコードは各スプレッドシートのApps Scriptに同じものを貼ります）。各エリアの「表示タイトル」もここで指定できます。タイトルを入力すると、メイン画面ではA〜Dの代わりにそのタイトルだけが表示されます（この設定画面では、区別のためにエリアA〜Dの表示が残ります）。表示タイトルだけを変更したい場合は、URLはそのままで構いません。</li>
+          <li>この「デプロイ手順」を閉じて連携設定画面に戻り、A〜Dのエリアごとに各エリアの欄へそのエリア用のウェブアプリURLだけを入力して「設定を保存」を押してください。エリアごとに別のスプレッドシートを使えます（下のコードは各スプレッドシートのApps Scriptに同じものを貼ります）。各エリアの「表示タイトル」も連携設定画面で指定できます。タイトルを入力すると、メイン画面ではA〜Dの代わりにそのタイトルだけが表示されます（連携設定画面では、区別のためにエリアA〜Dの表示が残ります）。表示タイトルだけを変更したい場合は、URLはそのままで構いません。</li>
         </ol>
         <div class="approval-guide">
           <p class="ag-title">初回デプロイ時のGoogle承認画面について</p>
@@ -921,83 +1030,8 @@ function jsonOut_(obj) {
             <button type="button" id="btnCopyCode">コードをコピー</button>
           </div>
         </div>
-        <div class="area-config" data-areacfg="A">
-          <h3>エリアAの保存先</h3>
-          <div class="field">
-            <label>表示タイトル（エリアA）</label>
-            <input type="text" class="cfg-area-title" placeholder="例：仕事（未入力なら「A」と表示）" autocomplete="off" />
-            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「A」ではなく、このタイトルだけが表示されます。</p>
-          </div>
-          <div class="field">
-            <label>ウェブアプリURL（GAS）</label>
-            <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label>シート名（空欄なら「予定」）</label>
-            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
-          </div>
-          <p class="cfg-area-status hidden"></p>
-          <button type="button" class="unlink-btn" data-unlink="A">エリアAの連携をやめる</button>
-        </div>
-        <div class="area-config" data-areacfg="B">
-          <h3>エリアBの保存先</h3>
-          <div class="field">
-            <label>表示タイトル（エリアB）</label>
-            <input type="text" class="cfg-area-title" placeholder="例：家族（未入力なら「B」と表示）" autocomplete="off" />
-            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「B」ではなく、このタイトルだけが表示されます。</p>
-          </div>
-          <div class="field">
-            <label>ウェブアプリURL（GAS）</label>
-            <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label>シート名（空欄なら「予定」）</label>
-            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
-          </div>
-          <p class="cfg-area-status hidden"></p>
-          <button type="button" class="unlink-btn" data-unlink="B">エリアBの連携をやめる</button>
-        </div>
-        <div class="area-config" data-areacfg="C">
-          <h3>エリアCの保存先</h3>
-          <div class="field">
-            <label>表示タイトル（エリアC）</label>
-            <input type="text" class="cfg-area-title" placeholder="例：お話宅配便（未入力なら「C」と表示）" autocomplete="off" />
-            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「C」ではなく、このタイトルだけが表示されます。</p>
-          </div>
-          <div class="field">
-            <label>ウェブアプリURL（GAS）</label>
-            <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label>シート名（空欄なら「予定」）</label>
-            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
-          </div>
-          <p class="cfg-area-status hidden"></p>
-          <button type="button" class="unlink-btn" data-unlink="C">エリアCの連携をやめる</button>
-        </div>
-        <div class="area-config" data-areacfg="D">
-          <h3>エリアDの保存先</h3>
-          <div class="field">
-            <label>表示タイトル（エリアD）</label>
-            <input type="text" class="cfg-area-title" placeholder="例：その他（未入力なら「D」と表示）" autocomplete="off" />
-            <p class="settings-note">入力すると、画面の見出しや予定追加のエリア選択には「D」ではなく、このタイトルだけが表示されます。</p>
-          </div>
-          <div class="field">
-            <label>ウェブアプリURL（GAS）</label>
-            <input type="url" class="cfg-gas-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label>シート名（空欄なら「予定」）</label>
-            <input type="text" class="cfg-sheet-name" placeholder="予定" autocomplete="off" />
-          </div>
-          <p class="cfg-area-status hidden"></p>
-          <button type="button" class="unlink-btn" data-unlink="D">エリアDの連携をやめる</button>
-        </div>
-        <p class="settings-note">この設定（エリアごとの表示タイトル・URL・シート名）はこのブラウザのlocalStorageに保存されます。表示タイトルを空欄にして保存すると、そのエリアはA〜Dの文字で表示されます。予定の追加・変更・削除は、その予定のエリアのスプレッドシートへ自動で保存されます。URLを空欄にして保存すると、そのエリアは未連携になります（表示タイトルはそのまま残ります）。Apps Scriptのコードを変更した時は、新しいバージョンで再デプロイしてください（URLは変わりません）。以前の設定でスプレッドシートIDを入力していた場合も、そのままURLだけで連携が続行されます。</p>
-        <div id="settingsWarning" class="settings-warning hidden" role="alert"></div>
         <div class="modal-actions">
-          <button type="button" id="btnSettingsCancel">キャンセル</button>
-          <button type="button" id="btnSettingsSave" class="save">設定を保存</button>
+          <button type="button" id="btnDeployClose">閉じる</button>
         </div>
       </div>
     </div>
@@ -2392,6 +2426,27 @@ function jsonOut_(obj) {
           }
         }
         setAreaStatus(area, "未連携");
+      });
+      // 「デプロイ手順」は連携設定の上に別枠で開き、閉じると連携設定に戻る
+      // （連携設定への入力途中の内容はそのまま残る）
+      var deployBackdrop = document.getElementById("deploy-backdrop");
+      function openDeployGuide() {
+        deployBackdrop.classList.remove("hidden");
+        // 開いた時は必ず先頭（手順1）から表示する
+        document.getElementById("deploy-modal").scrollTop = 0;
+        document.getElementById("btnDeployClose").focus({ preventScroll: true });
+      }
+      function closeDeployGuide() {
+        deployBackdrop.classList.add("hidden");
+        document.getElementById("btnDeployGuide").focus({ preventScroll: true });
+      }
+      document.getElementById("btnDeployGuide").addEventListener("click", openDeployGuide);
+      document.getElementById("btnDeployClose").addEventListener("click", closeDeployGuide);
+      deployBackdrop.addEventListener("click", function (ev) {
+        if (ev.target === deployBackdrop) closeDeployGuide();
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && !deployBackdrop.classList.contains("hidden")) closeDeployGuide();
       });
       document.getElementById("btnCopyCode").addEventListener("click", function () {
         var ta = document.getElementById("gasCode");
