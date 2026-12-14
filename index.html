@@ -554,10 +554,34 @@
       #modal .field { margin-bottom: 12px; }
       #modal .field label { font-size: 14px; margin-bottom: 5px; }
       #modal .field .sub-label { font-size: 14px; margin: 10px 0 5px; }
+      /* 日付・時刻の入力欄は、スマホのブラウザ（特にiOS Safari）では
+         既定の見た目のままでは固有の最小幅が効いて width:100% でも
+         枠が画面外へはみ出すことがある。既定の見た目を外して幅の
+         下限をなくし、「予定の内容」の文字入力欄とまったく同じ
+         幅・高さでモーダルの中へ収まるようにする */
+      #modal .field { min-width: 0; }
       #modal .field input[type="date"], #modal .field input[type="time"], #modal .field input[type="text"] {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        height: 44px;
         min-height: 44px;
         padding: 7px 10px;
         font-size: 16px;
+        -webkit-appearance: none;
+        appearance: none;
+      }
+      /* 既定の見た目を外した日付・時刻の値も、文字入力欄と同じく
+         左寄せで表示する（iOS Safariの内部表示への指定） */
+      #modal .field input[type="date"]::-webkit-date-and-time-value,
+      #modal .field input[type="time"]::-webkit-date-and-time-value {
+        text-align: left;
+        margin: 0;
+      }
+      #modal .field input[type="date"]::-webkit-datetime-edit,
+      #modal .field input[type="time"]::-webkit-datetime-edit {
+        padding: 0;
       }
       #modal .area-picker, #modal .period-picker { gap: 6px; }
       #modal .area-picker button {
@@ -573,6 +597,7 @@
         font-size: 15px;
       }
       #modal .picker-hint { font-size: 13px; margin-top: 5px; line-height: 1.45; }
+      #modal .picker-hint.hidden { display: none; }
       /* 読み込み失敗中のエリアがある時の警告（変更画面）。
          警告を出すだけで、変更・削除はそのまま続行できる */
       #modal .modal-warning {
@@ -763,7 +788,7 @@
               <button type="button" data-area="C" aria-pressed="false">C</button>
               <button type="button" data-area="D" aria-pressed="false">D</button>
             </div>
-            <p class="picker-hint" id="areaPickerHint">複数選べます。選んだエリアすべてに、同じ予定が入ります。</p>
+            <p class="picker-hint hidden" id="areaPickerHint"></p>
           </div>
           <div class="field">
             <label for="fTime">開始時間</label>
@@ -777,7 +802,6 @@
               <button type="button" data-period="夕方" aria-pressed="false">夕方</button>
               <button type="button" data-period="夜" aria-pressed="false">夜</button>
             </div>
-            <p class="picker-hint">時刻が決まっていない時は、時刻を空欄にして時間帯だけでも指定できます。時刻と両方入れると「朝 9:00」のように表示されます。「朝」「AM」だけの予定は午前の先頭に、「PM」「夕方」「夜」だけの予定は午後の先頭に並び、時刻のある予定は12時より前なら午前の中で、12時以降なら午後の中で、時刻の早い順に並びます。</p>
           </div>
           <div class="field">
             <label for="fTitle">予定の内容</label>
@@ -1693,6 +1717,12 @@ function jsonOut_(obj) {
       var areaPickerHint = document.getElementById("areaPickerHint");
       var selectedAreas = ["A"];
       var multiSelect = true;
+      // エリア選択の下の説明。空の時は要素ごと隠して余白も残さない
+      function setAreaPickerHint(text) {
+        areaPickerHint.textContent = text || "";
+        if (text) areaPickerHint.classList.remove("hidden");
+        else areaPickerHint.classList.add("hidden");
+      }
       // 編集対象が複数エリアと連動している時は true。エリア表示を固定し、
       // ボタンを押しても選択が変わらないようにする
       var pickerLocked = false;
@@ -1795,9 +1825,9 @@ function jsonOut_(obj) {
         multiSelect = true;
         areaPickerLabel.textContent = "追加先のエリア";
         var failedNames = AREAS.filter(isLoadFailed).map(areaTitle);
-        areaPickerHint.textContent = failedNames.length
-          ? "複数選べます。選んだエリアすべてに、同じ予定が入ります。読み込みに失敗したエリア（" + failedNames.join("、") + "）は選べません。"
-          : "複数選べます。選んだエリアすべてに、同じ予定が入ります。";
+        setAreaPickerHint(failedNames.length
+          ? "読み込みに失敗したエリア（" + failedNames.join("、") + "）は選べません。"
+          : "");
         applyAreaTitles();
         var av = availableAreas();
         setAreas(av.length ? [av[0]] : []);
@@ -1825,15 +1855,15 @@ function jsonOut_(obj) {
         if (pickerLocked) {
           areaPickerLabel.textContent = "連動しているエリア";
           var linkedNames = linked.map(function (g) { return areaTitle(g.area); });
-          areaPickerHint.textContent = "この予定は " + linkedNames.join("・") + " のエリアと連動しています。日付・時間・内容を変更すると、連動しているエリアの予定も一緒に変わります。エリアは変更できません。「予定削除」を押すと、連動しているエリアの予定も一緒に削除されます。";
+          setAreaPickerHint("この予定は " + linkedNames.join("・") + " のエリアと連動しています。日付・時間・内容を変更すると、連動しているエリアの予定も一緒に変わります。エリアは変更できません。「予定削除」を押すと、連動しているエリアの予定も一緒に削除されます。");
           applyAreaTitles();
           setAreas(linked.map(function (g) { return g.area; }));
         } else {
           areaPickerLabel.textContent = "エリア";
           var failedNamesE = AREAS.filter(isLoadFailed).map(areaTitle);
-          areaPickerHint.textContent = failedNamesE.length
+          setAreaPickerHint(failedNamesE.length
             ? "この予定が入っているエリアです。別のエリアを選ぶと、そのエリアへ移動します。読み込みに失敗したエリア（" + failedNamesE.join("、") + "）へは移動できません。"
-            : "この予定が入っているエリアです。別のエリアを選ぶと、そのエリアへ移動します。";
+            : "この予定が入っているエリアです。別のエリアを選ぶと、そのエリアへ移動します。");
           applyAreaTitles();
           setAreas([e.area]);
         }
