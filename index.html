@@ -133,17 +133,18 @@
         font-size: 18px;
         font-weight: 700;
         color: var(--ink);
-        padding: 6px 4px 7px;
+        /* 右端の状態アイコンと重ならないよう、左右に同じ余白をあける
+           （タイトルは見出し枠の中央のままになる） */
+        padding: 8px 36px 9px;
         border-left: 1.5px solid var(--line);
         background: #fffdf6;
         line-height: 1.35;
         overflow-wrap: anywhere;
         word-break: break-word;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 1px;
+        position: relative;
       }
       .ah-title {
         display: block;
@@ -151,18 +152,29 @@
         overflow-wrap: anywhere;
         word-break: break-word;
       }
-      /* 連携／未連携などの状態は、各エリアのタイトル欄の中に小さく出す */
+      /* 連携／未連携などの状態は文字ではなく、見出し枠の右端に
+         アイコンで出す（意味は title と読み上げ用ラベルに残す） */
       .ah-status {
-        display: block;
-        max-width: 100%;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--sub);
-        line-height: 1.3;
-        overflow-wrap: anywhere;
-        word-break: break-word;
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: inline-flex;
+        width: 20px;
+        height: 20px;
+        color: #8a8371;
       }
-      .ah-status.error { color: #c21818; }
+      .ah-status svg { display: block; width: 20px; height: 20px; }
+      .ah-status.is-linked { color: #1a7f37; }
+      .ah-status.is-saved { color: #1a7f37; }
+      .ah-status.is-unlinked { color: #8a8371; }
+      .ah-status.is-busy { color: var(--accent); }
+      .ah-status.is-busy svg { animation: ah-spin 1.2s linear infinite; }
+      .ah-status.is-error { color: #c21818; }
+      @keyframes ah-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .ah-status.is-busy svg { animation: none; }
+      }
       .tb-row {
         display: flex;
         flex-wrap: wrap;
@@ -186,7 +198,8 @@
         color: var(--accent-ink);
       }
       .tb-btn:active { transform: translateY(1px); }
-      /* 「連携設定」は文字ではなくギアの絵のアイコンで表示する */
+      /* 「連携設定」は文字ではなく、背景も枠もないギアの絵だけを表示する
+         （押せる範囲は48pxのまま確保する） */
       .tb-btn.tb-btn-icon {
         display: inline-flex;
         align-items: center;
@@ -195,11 +208,20 @@
         width: 48px;
         min-width: 48px;
         padding: 8px;
+        border: none;
+        border-radius: 0;
+        background: transparent;
+        color: var(--ink);
+      }
+      .tb-btn.tb-btn-icon:hover { color: var(--accent); }
+      .tb-btn.tb-btn-icon:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
       }
       .tb-btn.tb-btn-icon svg {
         display: block;
-        width: 28px;
-        height: 28px;
+        width: 30px;
+        height: 30px;
       }
       /* 日付指定は1つの枠の中に収める（指定しただけで自動で移動する） */
       .jump-group {
@@ -265,9 +287,21 @@
         border-radius: 50%;
       }
       .dnum.today { border-color: var(--blue); color: var(--blue); }
+      .dnum, .dow { flex: 0 0 auto; }
       .dow { font-size: 17px; font-weight: 700; }
       .dow.sat { color: var(--sat); }
       .dow.sun, .dow.hol { color: var(--sun); }
+      /* 今日の日付・曜日の横に小さく出す今日の天気アイコン。
+         日付欄の幅の中で収まるよう、今日の行だけ左右の余白を詰める */
+      .day.is-today .datecell { padding-left: 6px; padding-right: 2px; }
+      .day.is-today .d-main { gap: 3px; }
+      .today-weather {
+        flex: 0 0 auto;
+        display: inline-flex;
+        width: 20px;
+        height: 20px;
+      }
+      .today-weather svg { display: block; width: 20px; height: 20px; }
       .holiday-name {
         display: block;
         font-size: 13px;
@@ -340,9 +374,19 @@
         line-height: 1.5;
         overflow-wrap: anywhere;
       }
-      /* 予定の内容が「休み」のものは赤文字で表示する */
-      .event.is-rest .time,
-      .event.is-rest .title { color: #c21818; }
+      /* 予定の内容が「休み」のものは、淡い赤の角丸背景に赤文字で表示する
+         （土日祝の淡いピンク背景の上でも分かるよう、薄い赤の縁も付ける） */
+      .event.is-rest .time { color: #c21818; }
+      .event.is-rest .title {
+        display: inline-block;
+        padding: 1px 11px;
+        background: #fbdcdc;
+        border: 1px solid #f0a8a8;
+        border-radius: 999px;
+        color: #c21818;
+        font-weight: 700;
+        line-height: 1.45;
+      }
       /* 青い丸が付く予定は、丸と文字が重ならないよう左に余白をあける。
          余白は通常の2px＋丸の半径7px＋半角スペース分（約9px）で、
          JS側の DOT_SHIFT と合わせている */
@@ -838,10 +882,10 @@
     <div id="areaHeader">
       <div class="ah-date"></div>
       <div class="ah-areas" id="ahAreas">
-        <div class="ah-cell" data-area="A"><span class="ah-title">A</span><span class="ah-status" data-status-for="A" role="status">未連携</span></div>
-        <div class="ah-cell" data-area="B"><span class="ah-title">B</span><span class="ah-status" data-status-for="B" role="status">未連携</span></div>
-        <div class="ah-cell" data-area="C"><span class="ah-title">C</span><span class="ah-status" data-status-for="C" role="status">未連携</span></div>
-        <div class="ah-cell" data-area="D"><span class="ah-title">D</span><span class="ah-status" data-status-for="D" role="status">未連携</span></div>
+        <div class="ah-cell" data-area="A"><span class="ah-title">A</span><span class="ah-status is-unlinked" data-status-for="A" role="status" title="A：未連携" aria-label="A：未連携"></span></div>
+        <div class="ah-cell" data-area="B"><span class="ah-title">B</span><span class="ah-status is-unlinked" data-status-for="B" role="status" title="B：未連携" aria-label="B：未連携"></span></div>
+        <div class="ah-cell" data-area="C"><span class="ah-title">C</span><span class="ah-status is-unlinked" data-status-for="C" role="status" title="C：未連携" aria-label="C：未連携"></span></div>
+        <div class="ah-cell" data-area="D"><span class="ah-title">D</span><span class="ah-status is-unlinked" data-status-for="D" role="status" title="D：未連携" aria-label="D：未連携"></span></div>
       </div>
     </div>
     </div>
@@ -1327,6 +1371,10 @@ function jsonOut_(obj) {
       var failReason = { A: null, B: null, C: null, D: null };
       var rangeStart = null, rangeEnd = null;
       var todayKey = toKey(todayDate());
+      // 今日の天気（取得できたら { kind, label, temp } が入る）。
+      // 取得できない・天気の種類が分からない時は null のままで、
+      // 今日の日付の横には何も表示しない
+      var todayWeather = null;
 
       // 1日分の予定を、A〜Dで共有する「行」に割り当てて返す。
       // 戻り値は行の配列で、各行は [Aの予定, Bの予定, Cの予定, Dの予定]
@@ -1421,7 +1469,7 @@ function jsonOut_(obj) {
         var dow = d.getDay();
         var isOff = (dow === 0 || dow === 6 || !!hol);
         var row = document.createElement("div");
-        row.className = "day" + (isOff ? " off" : "");
+        row.className = "day" + (isOff ? " off" : "") + (key === todayKey ? " is-today" : "");
         row.setAttribute("data-date", key);
         row.id = "day-" + key;
 
@@ -1440,6 +1488,19 @@ function jsonOut_(obj) {
         dw.textContent = DOW[dow];
         main.appendChild(num);
         main.appendChild(dw);
+        // 今日の行だけ、日付と曜日の横に今日の天気アイコンを小さく出す
+        // （天気を取得できていない・種類が分からない時は出さない）
+        if (key === todayKey && todayWeather && WEATHER_ICONS[todayWeather.kind]) {
+          var wx = document.createElement("span");
+          wx.className = "today-weather";
+          wx.innerHTML = WEATHER_ICONS[todayWeather.kind];
+          var wxLabel = "今日の天気：" + todayWeather.label +
+            (todayWeather.temp !== null ? " " + todayWeather.temp + "℃" : "");
+          wx.title = wxLabel;
+          wx.setAttribute("role", "img");
+          wx.setAttribute("aria-label", wxLabel);
+          main.appendChild(wx);
+        }
         dc.appendChild(month);
         dc.appendChild(main);
         if (hol) {
@@ -2170,7 +2231,7 @@ function jsonOut_(obj) {
         return t ? t : a;
       }
       // メイン画面側の表示をタイトルに差し替える（設定画面の中はA〜Dのまま）
-      // タイトル欄の中の連携状態（.ah-status）は消さないよう、
+      // 見出し枠の右端の連携状態アイコン（.ah-status）は消さないよう、
       // タイトル部分（.ah-title）だけを差し替える
       function applyAreaTitles() {
         var cells = document.querySelectorAll(".ah-cell[data-area]");
@@ -2191,15 +2252,36 @@ function jsonOut_(obj) {
       }
 
       var areaStatus = { A: "未連携", B: "未連携", C: "未連携", D: "未連携" };
-      // 連携／未連携などの状態は、画面上部の一括表示ではなく、
-      // 各エリアのタイトル欄の中（.ah-status）に小さく表示する
+      // 連携／未連携などの状態は文字ではなく、各エリアの見出し枠の
+      // 右端（.ah-status）にアイコンで表示する。状態の文言自体は
+      // title（マウスを乗せた時の表示）と読み上げ用ラベルに残す。
+      //   連携中＝緑の鎖／未連携＝灰色の鎖に斜線／読み込み中・保存中＝
+      //   回る矢印／保存済み＝緑のチェック丸／失敗＝赤い警告三角
+      var STATUS_ICONS = {
+        linked: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" y1="12" x2="16" y2="12"></line></svg>',
+        unlinked: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" y1="12" x2="16" y2="12"></line><line x1="3" y1="3" x2="21" y2="21"></line></svg>',
+        busy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg>',
+        saved: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.2 2.4 2.4 4.6-5"></path></svg>',
+        error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><line x1="12" y1="9" x2="12" y2="13.5"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>'
+      };
+      function statusIconKind(msg) {
+        if (!msg) return "unlinked";
+        if (msg.indexOf("失敗") >= 0) return "error";
+        if (msg.indexOf("中") >= 0) return "busy"; // 読み込み中…／保存中…
+        if (msg.indexOf("保存済み") >= 0) return "saved";
+        if (msg.indexOf("連携中") >= 0) return "linked";
+        return "unlinked";
+      }
       function renderSyncStatus() {
         AREAS.forEach(function (a) {
           var el = document.querySelector('.ah-status[data-status-for="' + a + '"]');
           if (!el) return;
-          el.textContent = areaStatus[a];
-          if (areaStatus[a].indexOf("失敗") >= 0) el.classList.add("error");
-          else el.classList.remove("error");
+          var kind = statusIconKind(areaStatus[a]);
+          el.className = "ah-status is-" + kind;
+          el.innerHTML = STATUS_ICONS[kind];
+          var label = areaTitle(a) + "：" + areaStatus[a];
+          el.title = label;
+          el.setAttribute("aria-label", label);
         });
       }
       function setAreaStatus(area, msg) {
@@ -2669,6 +2751,78 @@ function jsonOut_(obj) {
         }
       });
 
+      /* ================= 今日の天気アイコン ================= */
+      // 今日の日付と曜日の横に、今日の天気を小さなアイコンで出す。
+      // 天気は wttr.in から取得する（APIキー不要で、接続元から
+      // 現在地が推定されるため、位置情報の許可を求めない）。
+      // 取得に失敗した時や、天気の種類が判定できない時は表示しない。
+      var WEATHER_ICONS = {
+        sunny: '<svg viewBox="0 0 24 24" fill="none" stroke="#e08a00" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="#ffd34d"></circle><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"></path></svg>',
+        partly: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g stroke="#e08a00" stroke-width="2"><circle cx="7.5" cy="7.5" r="3" fill="#ffd34d"></circle><path d="M7.5 1.8v1.8M1.8 7.5h1.8M3.4 3.4l1.3 1.3M11.6 3.4l-1.3 1.3"></path></g><path transform="translate(5 7) scale(0.72)" d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" fill="#e8eef5" stroke="#7d8ea3" stroke-width="2.6"></path></svg>',
+        cloudy: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" fill="#dbe4ee" stroke="#7d8ea3" stroke-width="2"></path></svg>',
+        rain: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" fill="#dbe4ee" stroke="#7d8ea3" stroke-width="2"></path><path d="M8 14.5v5M12 16.5v5M16 14.5v5" stroke="#2b7cd3" stroke-width="2.2"></path></svg>',
+        snow: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" fill="#e8eef5" stroke="#7d8ea3" stroke-width="2"></path><path d="M8 15.5h.01M12 17.5h.01M16 15.5h.01M10 20.5h.01M14 20.5h.01" stroke="#4aa3d8" stroke-width="3.2"></path></svg>',
+        sleet: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" fill="#dbe4ee" stroke="#7d8ea3" stroke-width="2"></path><path d="M8 14.5v5M16 14.5v5" stroke="#2b7cd3" stroke-width="2.2"></path><path d="M12 16.5h.01M12 20.5h.01" stroke="#4aa3d8" stroke-width="3.2"></path></svg>',
+        thunder: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973" fill="#dbe4ee" stroke="#7d8ea3" stroke-width="2"></path><polygon points="13,11.5 9.5,17 12.4,17 10.4,21.8 15.8,15.8 12.9,15.8" fill="#ffd34d" stroke="#d97706" stroke-width="1.6"></polygon></svg>',
+        fog: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" fill="#e8eef5" stroke="#7d8ea3" stroke-width="2"></path><path d="M5 19h14M7.5 22h9" stroke="#8a97a5" stroke-width="2.2"></path></svg>',
+        typhoon: '<svg viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 3.5a8.5 8.5 0 0 1 7.4 4.3"></path><path d="M12 3.5a8.5 8.5 0 0 1 7.4 4.3" transform="rotate(120 12 12)"></path><path d="M12 3.5a8.5 8.5 0 0 1 7.4 4.3" transform="rotate(240 12 12)"></path><path d="M12 8.2a3.8 3.8 0 0 1 3.3 1.9"></path><path d="M12 8.2a3.8 3.8 0 0 1 3.3 1.9" transform="rotate(120 12 12)"></path><path d="M12 8.2a3.8 3.8 0 0 1 3.3 1.9" transform="rotate(240 12 12)"></path><circle cx="12" cy="12" r="1.8" fill="#0e7c86" stroke="none"></circle></svg>'
+      };
+      var WEATHER_LABELS = {
+        sunny: "晴れ", partly: "晴れ時々曇り", cloudy: "曇り", rain: "雨",
+        snow: "雪", sleet: "みぞれ", thunder: "雷雨", fog: "霧", typhoon: "暴風雨"
+      };
+      // wttr.in の天気コード（World Weather Online のコード）を種類に振り分ける。
+      // ここに無いコードは判定できないものとして、アイコンを表示しない
+      function weatherKindOf(code, windKmph) {
+        var table = {
+          sunny: [113],
+          partly: [116],
+          cloudy: [119, 122],
+          fog: [143, 248, 260],
+          thunder: [200, 386, 389, 392, 395],
+          snow: [179, 227, 230, 323, 326, 329, 332, 335, 338, 368, 371],
+          sleet: [182, 185, 281, 284, 311, 314, 317, 320, 350, 362, 365, 374, 377],
+          rain: [176, 263, 266, 293, 296, 299, 302, 305, 308, 353, 356, 359]
+        };
+        var kind = null;
+        for (var k in table) {
+          if (table[k].indexOf(code) >= 0) { kind = k; break; }
+        }
+        if (!kind) return null;
+        // 台風並みの強い風（時速90km以上）で雨・雷雨の時は渦巻きアイコンにする
+        if ((kind === "rain" || kind === "thunder") && windKmph >= 90) return "typhoon";
+        return kind;
+      }
+      function fetchTodayWeather() {
+        var opts = {};
+        var timer = null;
+        if (typeof AbortController !== "undefined") {
+          var ctrl = new AbortController();
+          opts.signal = ctrl.signal;
+          timer = setTimeout(function () { ctrl.abort(); }, 8000);
+        }
+        fetch("https://wttr.in/?format=j1", opts)
+          .then(function (res) {
+            if (!res.ok) throw new Error("weather http " + res.status);
+            return res.json();
+          })
+          .then(function (j) {
+            var cur = j && j.current_condition && j.current_condition[0];
+            if (!cur) return;
+            var kind = weatherKindOf(parseInt(cur.weatherCode, 10), parseFloat(cur.windspeedKmph) || 0);
+            if (!kind) return; // 認識できない天気は表示しない
+            var temp = parseInt(cur.temp_C, 10);
+            todayWeather = {
+              kind: kind,
+              label: WEATHER_LABELS[kind],
+              temp: isNaN(temp) ? null : temp
+            };
+            refreshDay(todayKey);
+          })
+          .catch(function () { /* 取得できなければ天気アイコンは出さない */ })
+          .then(function () { if (timer) clearTimeout(timer); });
+      }
+
       /* ================= 初期表示 ================= */
       var t0 = todayDate();
       renderRange(addDays(t0, -45), addDays(t0, 105));
@@ -2678,6 +2832,8 @@ function jsonOut_(obj) {
       // 連携設定があるエリアは、起動時にそのエリアのスプレッドシートから予定を読み込む
       refreshIdleStatuses();
       AREAS.forEach(function (a) { if (gasConfigs[a]) loadFromGas(a); });
+      // 今日の天気アイコンを取得する（失敗しても表示なしで続行する）
+      fetchTodayWeather();
       // 起動時は「前日が一番上、今日が2日目」になる位置へ
       requestAnimationFrame(function () {
         var prev = document.getElementById("day-" + toKey(addDays(t0, -1)));
