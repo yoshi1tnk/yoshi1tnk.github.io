@@ -165,7 +165,7 @@
         color: #8a8371;
       }
       .ah-status svg { display: block; width: 20px; height: 20px; }
-      .ah-status.is-linked { color: #1a7f37; }
+      .ah-status.is-linked { color: var(--accent); }
       .ah-status.is-saved { color: #1a7f37; }
       .ah-status.is-unlinked { color: #8a8371; }
       .ah-status.is-busy { color: var(--accent); }
@@ -2261,7 +2261,7 @@ function jsonOut_(obj) {
       // 連携／未連携などの状態は文字ではなく、各エリアの見出し枠の
       // 右端（.ah-status）にアイコンで表示する。状態の文言自体は
       // title（マウスを乗せた時の表示）と読み上げ用ラベルに残す。
-      //   連携中＝緑の雲にチェック／未連携＝灰色の雲に斜線／
+      //   連携中＝青い雲にチェック／未連携＝灰色の雲に斜線／
       //   読み込み中・保存中＝回る矢印／保存済み＝緑のチェック丸／
       //   失敗＝赤い警告三角
       var STATUS_ICONS = {
@@ -2274,9 +2274,10 @@ function jsonOut_(obj) {
       function statusIconKind(msg) {
         if (!msg) return "unlinked";
         if (msg.indexOf("失敗") >= 0) return "error";
+        // 「連携中」も「中」を含むため、読み込み中・保存中より先に判定する
+        if (msg.indexOf("連携中") >= 0) return "linked";
         if (msg.indexOf("中") >= 0) return "busy"; // 読み込み中…／保存中…
         if (msg.indexOf("保存済み") >= 0) return "saved";
-        if (msg.indexOf("連携中") >= 0) return "linked";
         return "unlinked";
       }
       function renderSyncStatus() {
