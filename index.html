@@ -172,7 +172,6 @@
       /* オレンジの見出しの上でも見分けやすいよう、状態アイコンは
          少し濃い色にする（青い雲・灰色の雲の区別はそのまま） */
       .ah-status.is-linked { color: #084a9e; }
-      .ah-status.is-saved { color: #14632b; }
       .ah-status.is-unlinked { color: #5f5947; }
       .ah-status.is-busy { color: #084a9e; }
       .ah-status.is-busy svg { animation: ah-spin 1.2s linear infinite; }
@@ -458,7 +457,8 @@
       /* ---------- 同じ日時の予定をつなぐ点線 ---------- */
       /* 点線は予定の文字列の最後から、次の予定の文字列の手前にある
          青い丸までを結ぶ。文字の上には重ならないよう、線は予定ボタンの
-         上（z-index:3）に描き、丸印は文字列の先頭の手前にだけ付ける
+         上（z-index:3）に描く。丸印は、共通している予定の全て（一番左の
+         エリアの予定も含む）の文字列の先頭の手前に付ける
          （丸はSVG内に描く。丸と文字の間には半角スペース分の間隔があく） */
       svg.link-layer {
         position: absolute;
@@ -1855,7 +1855,8 @@ function jsonOut_(obj) {
           end: { x: round10(r.right - rowRect.left), y: cy }
         };
       }
-      // 青い丸は次の予定の文字列の先頭の手前に置く。丸と時間の文字が
+      // 青い丸は共通予定すべての文字列の先頭の手前に置く（一番左の
+      // エリアの予定にも付ける）。丸と時間の文字が
       // 重ならないよう、丸が付く予定にはCSSの .has-dot で左余白を付け、
       // 丸の中心は文字列の先頭から「丸の半径＋半角スペース分」だけ左に置く
       // （丸の右端と文字の間に半角スペース分の間隔があく）。
@@ -1875,16 +1876,17 @@ function jsonOut_(obj) {
           }
           var gs = groupsByDate[row.getAttribute("data-date")];
           if (!gs) continue;
-          // 位置を測る前に、丸印の付く予定（グループの2件目以降）へ
-          // .has-dot を付けて文字の開始位置を確定させる
+          // 位置を測る前に、丸印の付く予定（グループの全件。一番左の
+          // エリアの予定も含む）へ .has-dot を付けて文字の開始位置を
+          // 確定させる
           var rowGroups = [];
           gs.forEach(function (g) {
             var btns = [];
-            g.forEach(function (e, idx) {
+            g.forEach(function (e) {
               var btn = row.querySelector('.event[data-id="' + e.id + '"]');
               if (!btn) return;
               btn.classList.add("linked");
-              if (idx > 0) btn.classList.add("has-dot");
+              btn.classList.add("has-dot");
               btns.push(btn);
             });
             if (btns.length >= 2) rowGroups.push(btns);
@@ -1911,13 +1913,13 @@ function jsonOut_(obj) {
             var path = document.createElementNS(SVGNS, "path");
             path.setAttribute("d", d.trim());
             svg.appendChild(path);
-            // 丸印は次の予定の文字列の先頭の手前にだけ付ける
-            // （文字列の後ろには付けない。丸と文字の間には
-            // 半角スペース分の間隔があく）
-            for (j = 0; j < exts.length - 1; j++) {
+            // 丸印は共通予定すべての文字列の先頭の手前に付ける
+            // （一番左のエリアの予定にも付ける。文字列の後ろには
+            // 付けない。丸と文字の間には半角スペース分の間隔があく）
+            for (j = 0; j < exts.length; j++) {
               var c = document.createElementNS(SVGNS, "circle");
-              c.setAttribute("cx", exts[j + 1].start.x - DOT_SHIFT);
-              c.setAttribute("cy", exts[j + 1].start.y);
+              c.setAttribute("cx", exts[j].start.x - DOT_SHIFT);
+              c.setAttribute("cy", exts[j].start.y);
               c.setAttribute("r", DOT_R);
               svg.appendChild(c);
             }
@@ -2570,13 +2572,13 @@ function jsonOut_(obj) {
       // 右端（.ah-status）にアイコンで表示する。状態の文言自体は
       // title（マウスを乗せた時の表示）と読み上げ用ラベルに残す。
       //   連携中＝青い雲にチェック／未連携＝灰色の雲に斜線／
-      //   読み込み中・保存中＝回る矢印／保存済み＝緑のチェック丸／
-      //   失敗＝赤い警告三角
+      //   読み込み中・保存中＝回る矢印／失敗＝赤い警告三角
+      //   （保存済みアイコンは出さない。保存が終わったら連携中の
+      //   青い雲に戻す）
       var STATUS_ICONS = {
         linked: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path><path d="m9 14.5 2 2 4-4.5"></path></svg>',
         unlinked: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path><line x1="3" y1="3" x2="21" y2="21"></line></svg>',
         busy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg>',
-        saved: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.2 2.4 2.4 4.6-5"></path></svg>',
         error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><line x1="12" y1="9" x2="12" y2="13.5"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>'
       };
       function statusIconKind(msg) {
@@ -2585,7 +2587,6 @@ function jsonOut_(obj) {
         // 「連携中」も「中」を含むため、読み込み中・保存中より先に判定する
         if (msg.indexOf("連携中") >= 0) return "linked";
         if (msg.indexOf("中") >= 0) return "busy"; // 読み込み中…／保存中…
-        if (msg.indexOf("保存済み") >= 0) return "saved";
         return "unlinked";
       }
       function renderSyncStatus() {
@@ -2607,8 +2608,8 @@ function jsonOut_(obj) {
       function refreshIdleStatuses() {
         AREAS.forEach(function (a) {
           if (isLoadFailed(a)) { areaStatus[a] = "読み込み失敗"; return; }
-          // 保存済み・保存失敗などの直近表示は消さない
-          if (areaStatus[a] && (areaStatus[a].indexOf("保存") >= 0)) return;
+          // 保存失敗の直近表示は消さない
+          if (areaStatus[a] && (areaStatus[a].indexOf("保存失敗") >= 0)) return;
           areaStatus[a] = gasConfigs[a] ? "連携中" : "未連携";
         });
         renderSyncStatus();
@@ -2803,7 +2804,8 @@ function jsonOut_(obj) {
             }
             if (!isLoadFailed(area)) failReason[area] = null;
             var n = new Date();
-            setAreaStatus(area, "保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()));
+            // 保存済みアイコンは出さず、連携中（青い雲）に戻す
+            setAreaStatus(area, "連携中");
             showSaveToast("保存しました（" + areaTitle(area) + " のスプレッドシートに保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()) + "）");
           })
           .catch(function (err) {
