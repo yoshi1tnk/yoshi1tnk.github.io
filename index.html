@@ -866,7 +866,7 @@
           <path d="M9 15l2 2 4-4"></path>
         </svg>
         <h1 class="app-title">スケジュール管理</h1>
-        <span class="file-created" id="fileCreated">作成日時: 2026/12/12 14:34</span>
+        <span class="file-created" id="fileCreated">Ver. 2026/12/12 14:34</span>
       </div>
       <div class="tb-row tb-row-main">
         <button type="button" class="tb-btn primary" id="btnToday">今日</button>
@@ -1134,7 +1134,7 @@ function jsonOut_(obj) {
         var d = document.lastModified ? new Date(document.lastModified) : null;
         if (d && !isNaN(d.getTime())) {
           function p2(n) { return (n < 10 ? "0" : "") + n; }
-          el.textContent = "作成日時: " + d.getFullYear() + "/" + p2(d.getMonth() + 1) + "/" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+          el.textContent = "Ver. " + d.getFullYear() + "/" + p2(d.getMonth() + 1) + "/" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
         }
       })();
       /* ================= 日付ユーティリティ ================= */
