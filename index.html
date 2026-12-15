@@ -264,6 +264,11 @@
       }
       .day.off .datecell, .day.off .slot-cell { background: var(--bg-pink); }
       .day.off .event { background: var(--bg-pink); }
+      /* 月表示の行。今日の天気アイコンはこの行の右端に置く */
+      .d-month-row {
+        display: flex;
+        align-items: center;
+      }
       .d-month {
         font-size: 15px;
         font-weight: 700;
@@ -291,15 +296,13 @@
       .dow { font-size: 17px; font-weight: 700; }
       .dow.sat { color: var(--sat); }
       .dow.sun, .dow.hol { color: var(--sun); }
-      /* 今日の日付・曜日の横に小さく出す今日の天気アイコン。
-         日付欄の幅の中で収まるよう、今日の行だけ左右の余白を詰める */
-      .day.is-today .datecell { padding-left: 6px; padding-right: 2px; }
-      .day.is-today .d-main { gap: 3px; }
+      /* 今日の天気アイコンは、月表示と同じ行の右端に小さく出す */
       .today-weather {
         flex: 0 0 auto;
         display: inline-flex;
         width: 20px;
         height: 20px;
+        margin-left: auto;
       }
       .today-weather svg { display: block; width: 20px; height: 20px; }
       .holiday-name {
@@ -1373,7 +1376,7 @@ function jsonOut_(obj) {
       var todayKey = toKey(todayDate());
       // 今日の天気（取得できたら { kind, label, temp } が入る）。
       // 取得できない・天気の種類が分からない時は null のままで、
-      // 今日の日付の横には何も表示しない
+      // 今日の月表示の行には何も表示しない
       var todayWeather = null;
 
       // 1日分の予定を、A〜Dで共有する「行」に割り当てて返す。
@@ -1475,20 +1478,13 @@ function jsonOut_(obj) {
 
         var dc = document.createElement("div");
         dc.className = "datecell";
+        var monthRow = document.createElement("div");
+        monthRow.className = "d-month-row";
         var month = document.createElement("div");
         month.className = "d-month";
         month.textContent = (d.getMonth() + 1) + "月";
-        var main = document.createElement("div");
-        main.className = "d-main";
-        var num = document.createElement("span");
-        num.className = "dnum" + (key === todayKey ? " today" : "");
-        num.textContent = d.getDate();
-        var dw = document.createElement("span");
-        dw.className = "dow" + (dow === 6 ? " sat" : "") + ((dow === 0 || hol) ? " sun" : "");
-        dw.textContent = DOW[dow];
-        main.appendChild(num);
-        main.appendChild(dw);
-        // 今日の行だけ、日付と曜日の横に今日の天気アイコンを小さく出す
+        monthRow.appendChild(month);
+        // 今日の行だけ、月表示と同じ行の右端に今日の天気アイコンを小さく出す
         // （天気を取得できていない・種類が分からない時は出さない）
         if (key === todayKey && todayWeather && WEATHER_ICONS[todayWeather.kind]) {
           var wx = document.createElement("span");
@@ -1499,9 +1495,19 @@ function jsonOut_(obj) {
           wx.title = wxLabel;
           wx.setAttribute("role", "img");
           wx.setAttribute("aria-label", wxLabel);
-          main.appendChild(wx);
+          monthRow.appendChild(wx);
         }
-        dc.appendChild(month);
+        var main = document.createElement("div");
+        main.className = "d-main";
+        var num = document.createElement("span");
+        num.className = "dnum" + (key === todayKey ? " today" : "");
+        num.textContent = d.getDate();
+        var dw = document.createElement("span");
+        dw.className = "dow" + (dow === 6 ? " sat" : "") + ((dow === 0 || hol) ? " sun" : "");
+        dw.textContent = DOW[dow];
+        main.appendChild(num);
+        main.appendChild(dw);
+        dc.appendChild(monthRow);
         dc.appendChild(main);
         if (hol) {
           var hn = document.createElement("span");
@@ -2255,11 +2261,12 @@ function jsonOut_(obj) {
       // 連携／未連携などの状態は文字ではなく、各エリアの見出し枠の
       // 右端（.ah-status）にアイコンで表示する。状態の文言自体は
       // title（マウスを乗せた時の表示）と読み上げ用ラベルに残す。
-      //   連携中＝緑の鎖／未連携＝灰色の鎖に斜線／読み込み中・保存中＝
-      //   回る矢印／保存済み＝緑のチェック丸／失敗＝赤い警告三角
+      //   連携中＝緑の雲にチェック／未連携＝灰色の雲に斜線／
+      //   読み込み中・保存中＝回る矢印／保存済み＝緑のチェック丸／
+      //   失敗＝赤い警告三角
       var STATUS_ICONS = {
-        linked: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" y1="12" x2="16" y2="12"></line></svg>',
-        unlinked: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" y1="12" x2="16" y2="12"></line><line x1="3" y1="3" x2="21" y2="21"></line></svg>',
+        linked: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path><path d="m9 14.5 2 2 4-4.5"></path></svg>',
+        unlinked: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path><line x1="3" y1="3" x2="21" y2="21"></line></svg>',
         busy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg>',
         saved: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.2 2.4 2.4 4.6-5"></path></svg>',
         error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><line x1="12" y1="9" x2="12" y2="13.5"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>'
@@ -2752,7 +2759,7 @@ function jsonOut_(obj) {
       });
 
       /* ================= 今日の天気アイコン ================= */
-      // 今日の日付と曜日の横に、今日の天気を小さなアイコンで出す。
+      // 今日の月表示と同じ行の右端に、今日の天気を小さなアイコンで出す。
       // 天気は wttr.in から取得する（APIキー不要で、接続元から
       // 現在地が推定されるため、位置情報の許可を求めない）。
       // 取得に失敗した時や、天気の種類が判定できない時は表示しない。
