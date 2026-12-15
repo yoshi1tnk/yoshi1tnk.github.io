@@ -1263,11 +1263,9 @@ function jsonOut_(obj) {
     <div id="jump-backdrop" class="hidden">
       <div id="jump-modal" role="dialog" aria-modal="true" aria-label="日付指定">
         <div class="jump-head">
-          <button type="button" class="jump-nav" data-jump-nav="-12" aria-label="前の年" title="前の年">«</button>
           <button type="button" class="jump-nav" data-jump-nav="-1" aria-label="前の月" title="前の月">‹</button>
           <h2 id="jumpTitle" aria-live="polite">日付指定</h2>
           <button type="button" class="jump-nav" data-jump-nav="1" aria-label="次の月" title="次の月">›</button>
-          <button type="button" class="jump-nav" data-jump-nav="12" aria-label="次の年" title="次の年">»</button>
         </div>
         <div class="jump-week" aria-hidden="true">
           <span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span>
@@ -2085,7 +2083,7 @@ function jsonOut_(obj) {
       jumpBackdrop.addEventListener("click", function (ev) {
         if (ev.target === jumpBackdrop) closeJumpCalendar();
       });
-      // 前の年／前の月／次の月／次の年
+      // 前の月／次の月
       var jumpNavBtns = jumpBackdrop.querySelectorAll("[data-jump-nav]");
       for (var ni = 0; ni < jumpNavBtns.length; ni++) {
         jumpNavBtns[ni].addEventListener("click", function () {
