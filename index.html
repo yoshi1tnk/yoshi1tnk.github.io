@@ -186,6 +186,21 @@
         color: var(--accent-ink);
       }
       .tb-btn:active { transform: translateY(1px); }
+      /* 「連携設定」は文字ではなくギアの絵のアイコンで表示する */
+      .tb-btn.tb-btn-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        width: 48px;
+        min-width: 48px;
+        padding: 8px;
+      }
+      .tb-btn.tb-btn-icon svg {
+        display: block;
+        width: 28px;
+        height: 28px;
+      }
       /* 日付指定は1つの枠の中に収める（指定しただけで自動で移動する） */
       .jump-group {
         display: inline-flex;
@@ -399,20 +414,26 @@
         fill: var(--blue);
       }
 
-      /* ---------- 右下の追加ボタン ---------- */
+      /* ---------- 右下の追加ボタン（「＋」1文字） ---------- */
       #fab {
         position: fixed;
         right: 20px;
         bottom: calc(20px + max(env(safe-area-inset-bottom, 0px), 0px));
         z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 60px;
+        height: 60px;
         min-height: 60px;
-        padding: 16px 24px;
+        padding: 0;
         border: none;
         border-radius: 999px;
         background: var(--accent);
         color: #fff;
-        font-size: 19px;
+        font-size: 32px;
         font-weight: 700;
+        line-height: 1;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
       }
 
@@ -758,6 +779,7 @@
         /* ボタン行は1行に収め、「連携設定」を右端に置く */
         .tb-row-main { flex-wrap: nowrap; }
         .tb-row-main .tb-btn { padding: 8px 10px; font-size: 17px; }
+        .tb-row-main .tb-btn.tb-btn-icon { padding: 8px; }
         .tb-row-main .jump-group { flex: 1 1 auto; min-width: 0; }
         .tb-row-main #jumpDate { flex: 1 1 auto; min-width: 0; padding: 6px 6px; font-size: 17px; }
         #board { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -805,7 +827,12 @@
           <input type="date" id="jumpDate" aria-label="移動したい日付" />
         </span>
         <span class="tb-spacer"></span>
-        <button type="button" class="tb-btn" id="btnSettings">連携設定</button>
+        <button type="button" class="tb-btn tb-btn-icon" id="btnSettings" aria-label="連携設定" title="連携設定">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
       </div>
     </div>
     <div id="areaHeader">
@@ -825,7 +852,7 @@
       </div>
     </main>
 
-    <button type="button" id="fab">＋ 予定を追加</button>
+    <button type="button" id="fab" aria-label="予定を追加" title="予定を追加">＋</button>
     <div id="saveToast" class="hidden" role="status" aria-live="polite"></div>
 
     <div id="modal-backdrop" class="hidden">
