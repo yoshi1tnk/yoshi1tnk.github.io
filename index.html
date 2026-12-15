@@ -229,22 +229,62 @@
         width: 30px;
         height: 30px;
       }
-      /* 日付指定は1つの枠の中に収める（指定しただけで自動で移動する） */
-      .jump-group {
+      /* 日付指定はカレンダーのアイコンだけを表示し、選択すると
+         カレンダーが開く（日付を選んだだけで自動で移動する）。
+         日付入力欄自体はアイコンの上に重ねて透明にし、押せる範囲は
+         ギアボタンと同じ48pxを確保する */
+      .jump-icon {
+        position: relative;
         display: inline-flex;
-        align-items: stretch;
-        border: 2px solid var(--ink);
-        border-radius: 8px;
-        background: #fffdf6;
-        overflow: hidden;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        width: 48px;
+        height: 48px;
+        color: var(--ink);
+        cursor: pointer;
       }
-      .jump-group #jumpDate {
-        min-height: 46px;
-        padding: 8px 10px;
+      .jump-icon:hover { color: var(--accent); }
+      .jump-icon:focus-within {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+      }
+      .jump-icon svg {
+        display: block;
+        width: 30px;
+        height: 30px;
+        pointer-events: none;
+      }
+      .jump-icon #jumpDate {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
         border: none;
         background: transparent;
-        font-size: 18px;
-        font-weight: 700;
+        /* 日付の文字は出さず、カレンダーのアイコンだけを見せる */
+        color: transparent;
+        -webkit-text-fill-color: transparent;
+        caret-color: transparent;
+        cursor: pointer;
+      }
+      .jump-icon #jumpDate::-webkit-datetime-edit {
+        color: transparent;
+      }
+      /* カレンダーを開く部分をアイコン全体に広げ、どこを押しても
+         カレンダーが表示されるようにする（既定の小さなアイコン自体は
+         出さず、下に描いたカレンダーの絵だけを見せる） */
+      .jump-icon #jumpDate::-webkit-calendar-picker-indicator {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        opacity: 0;
+        cursor: pointer;
       }
       .tb-spacer { flex: 1 1 auto; }
 
@@ -833,8 +873,7 @@
         .tb-row-main { flex-wrap: nowrap; }
         .tb-row-main .tb-btn { padding: 8px 10px; font-size: 17px; }
         .tb-row-main .tb-btn.tb-btn-icon { padding: 8px; }
-        .tb-row-main .jump-group { flex: 1 1 auto; min-width: 0; }
-        .tb-row-main #jumpDate { flex: 1 1 auto; min-width: 0; padding: 6px 6px; font-size: 17px; }
+        .tb-row-main .jump-icon { flex: 0 0 auto; }
         #board { overflow-x: auto; -webkit-overflow-scrolling: touch; }
         #boardInner { width: max-content; min-width: 100%; }
         .day { width: max-content; min-width: 100%; }
@@ -876,8 +915,20 @@
       </div>
       <div class="tb-row tb-row-main">
         <button type="button" class="tb-btn primary" id="btnToday">今日</button>
-        <span class="jump-group">
-          <input type="date" id="jumpDate" aria-label="移動したい日付" />
+        <span class="jump-icon" title="日付指定">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+            <path d="M3 10h18"></path>
+            <path d="M8 3v4"></path>
+            <path d="M16 3v4"></path>
+            <path d="M7.5 14h.01"></path>
+            <path d="M12 14h.01"></path>
+            <path d="M16.5 14h.01"></path>
+            <path d="M7.5 17.5h.01"></path>
+            <path d="M12 17.5h.01"></path>
+            <path d="M16.5 17.5h.01"></path>
+          </svg>
+          <input type="date" id="jumpDate" aria-label="日付指定" title="日付指定" />
         </span>
         <span class="tb-spacer"></span>
         <button type="button" class="tb-btn tb-btn-icon" id="btnSettings" aria-label="連携設定" title="連携設定">
