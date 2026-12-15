@@ -408,9 +408,9 @@
         line-height: 1.45;
       }
       /* 青い丸が付く予定は、丸と文字が重ならないよう左に余白をあける。
-         余白は通常の2px＋丸の半径7px＋半角スペース分（約9px）で、
+         余白は通常の2px＋丸の半径7px＋1文字分（17px）で、
          JS側の DOT_SHIFT と合わせている */
-      .event.has-dot { padding-left: 18px; }
+      .event.has-dot { padding-left: 26px; }
       .event { cursor: pointer; }
       .event:hover, .event:focus-visible { background: #efe6c8; outline: 2px solid var(--accent); outline-offset: -2px; }
       .day.off .event:hover, .day.off .event:focus-visible { background: #f3cbd6; }
@@ -459,7 +459,7 @@
          青い丸までを結ぶ。文字の上には重ならないよう、線は予定ボタンの
          上（z-index:3）に描く。丸印は、共通している予定の全て（一番左の
          エリアの予定も含む）の文字列の先頭の手前に付ける
-         （丸はSVG内に描く。丸と文字の間には半角スペース分の間隔があく） */
+         （丸はSVG内に描く。丸と文字の間には1文字分の間隔があく） */
       svg.link-layer {
         position: absolute;
         inset: 0;
@@ -1858,10 +1858,11 @@ function jsonOut_(obj) {
       // 青い丸は共通予定すべての文字列の先頭の手前に置く（一番左の
       // エリアの予定にも付ける）。丸と時間の文字が
       // 重ならないよう、丸が付く予定にはCSSの .has-dot で左余白を付け、
-      // 丸の中心は文字列の先頭から「丸の半径＋半角スペース分」だけ左に置く
-      // （丸の右端と文字の間に半角スペース分の間隔があく）。
+      // 丸の中心は文字列の先頭から「丸の半径＋1文字分」だけ左に置く
+      // （丸の右端と文字の間に1文字分の間隔があく。一番左のエリアの
+      // 予定も含め、全ての共通予定で同じ間隔にする）。
       var DOT_R = 7;
-      var DOT_SHIFT = 16; // 丸の半径7px＋半角スペース分（約9px）。CSSの .has-dot の余白と合わせる
+      var DOT_SHIFT = 24; // 丸の半径7px＋1文字分（17px）。CSSの .has-dot の余白と合わせる
       function updateConnectors() {
         var groupsByDate = linkedGroupsByDate();
         var rows = daysEl.querySelectorAll(".day");
@@ -1915,7 +1916,7 @@ function jsonOut_(obj) {
             svg.appendChild(path);
             // 丸印は共通予定すべての文字列の先頭の手前に付ける
             // （一番左のエリアの予定にも付ける。文字列の後ろには
-            // 付けない。丸と文字の間には半角スペース分の間隔があく）
+            // 付けない。丸と文字の間には1文字分の間隔があく）
             for (j = 0; j < exts.length; j++) {
               var c = document.createElementNS(SVGNS, "circle");
               c.setAttribute("cx", exts[j].start.x - DOT_SHIFT);
