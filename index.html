@@ -230,22 +230,25 @@
         height: 30px;
       }
       /* 日付指定はカレンダーのアイコンだけを表示し、選択すると
-         カレンダーが開く（日付を選んだだけで自動で移動する）。
-         日付入力欄自体はアイコンの上に重ねて透明にし、押せる範囲は
-         ギアボタンと同じ48pxを確保する */
+         アプリ内のカレンダー（下の #jump-modal）が開く。
+         ブラウザ標準の日付入力は使わない（PCとスマホでボタンの名前や
+         押した時の動きが違うため）。押せる範囲はギアボタンと同じ48px */
       .jump-icon {
-        position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex: 0 0 auto;
         width: 48px;
         height: 48px;
+        min-height: 48px;
+        padding: 0;
+        border: none;
+        background: transparent;
         color: var(--ink);
         cursor: pointer;
       }
       .jump-icon:hover { color: var(--accent); }
-      .jump-icon:focus-within {
+      .jump-icon:focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: -2px;
       }
@@ -254,37 +257,6 @@
         width: 30px;
         height: 30px;
         pointer-events: none;
-      }
-      .jump-icon #jumpDate {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        margin: 0;
-        padding: 0;
-        border: none;
-        background: transparent;
-        /* 日付の文字は出さず、カレンダーのアイコンだけを見せる */
-        color: transparent;
-        -webkit-text-fill-color: transparent;
-        caret-color: transparent;
-        cursor: pointer;
-      }
-      .jump-icon #jumpDate::-webkit-datetime-edit {
-        color: transparent;
-      }
-      /* カレンダーを開く部分をアイコン全体に広げ、どこを押しても
-         カレンダーが表示されるようにする（既定の小さなアイコン自体は
-         出さず、下に描いたカレンダーの絵だけを見せる） */
-      .jump-icon #jumpDate::-webkit-calendar-picker-indicator {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        margin: 0;
-        padding: 0;
-        opacity: 0;
-        cursor: pointer;
       }
       .tb-spacer { flex: 1 1 auto; }
 
@@ -530,8 +502,8 @@
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
       }
 
-      /* ---------- 追加・編集モーダル／連携設定モーダル ---------- */
-      #modal-backdrop, #settings-backdrop, #deploy-backdrop {
+      /* ---------- 追加・編集モーダル／連携設定モーダル／日付指定カレンダー ---------- */
+      #modal-backdrop, #settings-backdrop, #deploy-backdrop, #jump-backdrop {
         position: fixed;
         inset: 0;
         z-index: 50;
@@ -540,10 +512,10 @@
         align-items: flex-end;
         justify-content: center;
       }
-      #modal-backdrop.hidden, #settings-backdrop.hidden, #deploy-backdrop.hidden { display: none; }
+      #modal-backdrop.hidden, #settings-backdrop.hidden, #deploy-backdrop.hidden, #jump-backdrop.hidden { display: none; }
       /* デプロイ手順は連携設定の上に重なる別枠で表示する */
       #deploy-backdrop { z-index: 70; }
-      #modal, #settings-modal, #deploy-modal {
+      #modal, #settings-modal, #deploy-modal, #jump-modal {
         background: #fffdf6;
         color: var(--ink);
         width: 100%;
@@ -554,8 +526,8 @@
         padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
       }
       @media (min-width: 640px) {
-        #modal-backdrop, #settings-backdrop, #deploy-backdrop { align-items: center; }
-        #modal, #settings-modal, #deploy-modal { border-radius: 16px; }
+        #modal-backdrop, #settings-backdrop, #deploy-backdrop, #jump-backdrop { align-items: center; }
+        #modal, #settings-modal, #deploy-modal, #jump-modal { border-radius: 16px; }
       }
       #modal h2, #settings-modal h2, #deploy-modal h2 { font-size: 22px; margin: 0 0 16px; }
       /* 連携設定の一番上：見出しと同じ行に「デプロイ手順」ボタンを置く */
@@ -777,6 +749,107 @@
         font-size: 15px;
       }
 
+      /* ---------- 日付指定カレンダー ---------- */
+      /* PCでもスマホでも同じ表示・同じ動きにするための自前カレンダー。
+         日付を選ぶとその日へ移動して閉じ、「キャンセル」は閉めるだけ、
+         「今日」は今日を選んだのと同じ動きになる */
+      #jump-backdrop { padding: 10px; }
+      #jump-modal {
+        max-width: 420px;
+        max-height: calc(100dvh - 20px);
+        border-radius: 16px;
+        padding: 14px 12px calc(14px + max(env(safe-area-inset-bottom, 0px), 0px));
+      }
+      .jump-head {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding-bottom: 10px;
+        margin-bottom: 8px;
+        border-bottom: 3px solid #ff9e2c;
+      }
+      #jumpTitle {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+        text-align: center;
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.3;
+        white-space: nowrap;
+      }
+      .jump-nav {
+        flex: 0 0 auto;
+        width: 44px;
+        height: 46px;
+        min-height: 46px;
+        padding: 0;
+        border: 2px solid var(--ink);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ink);
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .jump-nav:hover { background: #efe6c8; }
+      .jump-nav:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+      .jump-week, .jump-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+      }
+      .jump-week span {
+        text-align: center;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.4;
+        padding: 2px 0 6px;
+        color: var(--sub);
+      }
+      .jump-week .sat { color: var(--sat); }
+      .jump-week .sun { color: var(--sun); }
+      .jump-day {
+        min-height: 48px;
+        padding: 4px 0;
+        border: 2px solid transparent;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink);
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+      }
+      .jump-day.sat { color: var(--sat); }
+      .jump-day.sun { color: var(--sun); }
+      /* 前月・翌月の日付は薄くするが、タッチすればその日へ移動する */
+      .jump-day.other { color: #8a8371; font-weight: 400; }
+      .jump-day.other.sat { color: #5b7fa6; }
+      .jump-day.other.sun { color: #a85b5b; }
+      .jump-day:hover { background: #efe6c8; }
+      /* 今日は予定表と同じ青い丸（輪郭）で示す */
+      .jump-day.today { border-color: var(--blue); color: var(--blue); }
+      /* 最後に選んだ日は青く塗る。今日でもある時は内側に白い線を入れて
+         両方が分かるようにする */
+      .jump-day.selected {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .jump-day.selected.today { box-shadow: inset 0 0 0 2px #fff; }
+      .jump-day:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+      .jump-day.selected:focus-visible { outline-color: var(--ink); }
+      #jump-modal .modal-actions { margin-top: 12px; }
+      /* 「キャンセル」と「今日」は同じ幅で並べる */
+      #jump-modal .modal-actions button { flex: 1 1 0; min-height: 50px; font-size: 17px; }
+      /* 狭いスマホでは年月表示が折り返さないよう、送りボタンを少し狭くする */
+      @media (max-width: 400px) {
+        .jump-nav { width: 36px; font-size: 18px; }
+        #jumpTitle { font-size: 17px; }
+        .jump-day { font-size: 17px; }
+      }
+
       /* ---------- スプレッドシート連携 ---------- */
       .steps { margin: 0 0 18px; padding-left: 24px; font-size: 16px; font-weight: 400; line-height: 1.6; }
       .steps li { margin-bottom: 8px; }
@@ -922,7 +995,7 @@
       </div>
       <div class="tb-row tb-row-main">
         <button type="button" class="tb-btn primary" id="btnToday">今日</button>
-        <span class="jump-icon" title="日付指定">
+        <button type="button" class="jump-icon" id="btnJumpDate" aria-label="日付指定" title="日付指定" aria-haspopup="dialog" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <rect x="3" y="5" width="18" height="16" rx="2"></rect>
             <path d="M3 10h18"></path>
@@ -935,8 +1008,7 @@
             <path d="M12 17.5h.01"></path>
             <path d="M16.5 17.5h.01"></path>
           </svg>
-          <input type="date" id="jumpDate" aria-label="日付指定" title="日付指定" />
-        </span>
+        </button>
         <span class="tb-spacer"></span>
         <button type="button" class="tb-btn tb-btn-icon" id="btnSettings" aria-label="連携設定" title="連携設定">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -1182,6 +1254,28 @@ function jsonOut_(obj) {
         </div>
         <div class="modal-actions">
           <button type="button" id="btnDeployClose">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 日付指定カレンダー：日付を選ぶとその日へ移動して閉じる。
+         「キャンセル」は閉めるだけ、「今日」は今日を選んだのと同じ動き -->
+    <div id="jump-backdrop" class="hidden">
+      <div id="jump-modal" role="dialog" aria-modal="true" aria-label="日付指定">
+        <div class="jump-head">
+          <button type="button" class="jump-nav" data-jump-nav="-12" aria-label="前の年" title="前の年">«</button>
+          <button type="button" class="jump-nav" data-jump-nav="-1" aria-label="前の月" title="前の月">‹</button>
+          <h2 id="jumpTitle" aria-live="polite">日付指定</h2>
+          <button type="button" class="jump-nav" data-jump-nav="1" aria-label="次の月" title="次の月">›</button>
+          <button type="button" class="jump-nav" data-jump-nav="12" aria-label="次の年" title="次の年">»</button>
+        </div>
+        <div class="jump-week" aria-hidden="true">
+          <span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span>
+        </div>
+        <div class="jump-grid" id="jumpGrid" role="group" aria-label="日付を選ぶ"></div>
+        <div class="modal-actions">
+          <button type="button" id="btnJumpCancel">キャンセル</button>
+          <button type="button" id="btnJumpToday" class="save">今日</button>
         </div>
       </div>
     </div>
@@ -1888,15 +1982,167 @@ function jsonOut_(obj) {
         var top = prev.getBoundingClientRect().top + window.scrollY - toolbar.offsetHeight;
         window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
       }
-      document.getElementById("btnToday").addEventListener("click", function () {
+      /* ================= 日付指定カレンダー ================= */
+      // ブラウザ標準の日付入力は、PCでは「削除」「今日」、スマホでは
+      // 「リセット」「チェックマーク」というように、ボタンの名前も
+      // 日付を押した時の動きも違うため使わず、アプリ内のカレンダーで
+      // 日付を選ぶ。PCでもスマホでも同じ表示・同じ動きにする：
+      // ・日付をタッチ／クリックしたら、その日へ移動してカレンダーを閉じる
+      // ・「キャンセル」はカレンダーを閉めるだけ（移動しない）
+      // ・「今日」は今日の日付を選んだのと同じ（今日へ移動して閉じる）
+      var btnJump = document.getElementById("btnJumpDate");
+      var jumpBackdrop = document.getElementById("jump-backdrop");
+      var jumpTitle = document.getElementById("jumpTitle");
+      var jumpGrid = document.getElementById("jumpGrid");
+      // 最後に選んだ日。カレンダーを開いた時はその日の月を表示し、
+      // その日を青く塗って示す（最初は今日）
+      var jumpSelectedDate = todayDate();
+      // キーボード操作の現在位置（表示中の月はこの日で決まる）
+      var jumpCursorDate = todayDate();
+
+      // 月をずらす。月末の日は、ずらした先の月の末日に合わせる
+      // （例：1月31日の翌月は2月28日）
+      function addMonthsClamped(d, n) {
+        var first = new Date(d.getFullYear(), d.getMonth() + n, 1);
+        var lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+        return new Date(first.getFullYear(), first.getMonth(), Math.min(d.getDate(), lastDay));
+      }
+      function renderJumpCalendar() {
+        var y = jumpCursorDate.getFullYear(), m = jumpCursorDate.getMonth();
+        jumpTitle.textContent = y + "年" + (m + 1) + "月";
+        // 日曜始まりで、前月・翌月の日も含めて6週間分を並べる
+        var first = new Date(y, m, 1);
+        var start = addDays(first, -first.getDay());
+        var todayK = toKey(todayDate());
+        var selectedK = toKey(jumpSelectedDate);
+        var cursorK = toKey(jumpCursorDate);
+        jumpGrid.innerHTML = "";
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < 42; i++) {
+          var d = addDays(start, i);
+          var key = toKey(d);
+          var hol = holidayName(key);
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "jump-day" +
+            (d.getMonth() !== m ? " other" : "") +
+            (d.getDay() === 6 ? " sat" : "") +
+            ((d.getDay() === 0 || hol) ? " sun" : "") +
+            (key === todayK ? " today" : "") +
+            (key === selectedK ? " selected" : "");
+          btn.textContent = d.getDate();
+          btn.setAttribute("data-date", key);
+          // Tabキーで入れるのはキーボード操作の現在位置の日だけにし、
+          // 日付の間は矢印キーで移動する
+          btn.tabIndex = key === cursorK ? 0 : -1;
+          btn.setAttribute("aria-label",
+            d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日（" + DOW[d.getDay()] + "）" +
+            (hol ? " " + hol : "") + (key === todayK ? " 今日" : ""));
+          if (key === todayK) btn.setAttribute("aria-current", "date");
+          if (hol) btn.title = hol;
+          frag.appendChild(btn);
+        }
+        jumpGrid.appendChild(frag);
+      }
+      function focusJumpCursor() {
+        var btn = jumpGrid.querySelector('[data-date="' + toKey(jumpCursorDate) + '"]');
+        if (btn) btn.focus({ preventScroll: true });
+      }
+      function openJumpCalendar() {
+        jumpCursorDate = new Date(jumpSelectedDate.getFullYear(), jumpSelectedDate.getMonth(), jumpSelectedDate.getDate());
+        renderJumpCalendar();
+        jumpBackdrop.classList.remove("hidden");
+        btnJump.setAttribute("aria-expanded", "true");
+        focusJumpCursor();
+      }
+      function closeJumpCalendar() {
+        jumpBackdrop.classList.add("hidden");
+        btnJump.setAttribute("aria-expanded", "false");
+        btnJump.focus({ preventScroll: true });
+      }
+      // 指定した日へ移動し、その日を「最後に選んだ日」として覚える
+      function jumpToDate(d) {
+        jumpSelectedDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        jumpCursorDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        scrollToDate(jumpSelectedDate);
+      }
+      // 今日へ移動する（画面上の「今日」ボタンと、カレンダーの
+      // 「今日」ボタンで共通。カレンダーの「今日」は今日の日付を
+      // 選んだのと同じ動きになる）
+      function goToday() {
         todayKey = toKey(todayDate());
-        scrollToDate(todayDate());
+        jumpToDate(todayDate());
+      }
+      document.getElementById("btnToday").addEventListener("click", goToday);
+      btnJump.addEventListener("click", openJumpCalendar);
+      // 「キャンセル」はカレンダーを閉めるだけ（移動しない）
+      document.getElementById("btnJumpCancel").addEventListener("click", closeJumpCalendar);
+      document.getElementById("btnJumpToday").addEventListener("click", function () {
+        closeJumpCalendar();
+        goToday();
       });
-      var jumpInput = document.getElementById("jumpDate");
-      // 日付を指定しただけで自動的にその日へ移動する（「移動」ボタンなし）
-      jumpInput.addEventListener("change", function () {
-        if (!jumpInput.value) return;
-        scrollToDate(parseKey(jumpInput.value));
+      // カレンダーの外側を押した時も、キャンセルと同じく閉めるだけ
+      jumpBackdrop.addEventListener("click", function (ev) {
+        if (ev.target === jumpBackdrop) closeJumpCalendar();
+      });
+      // 前の年／前の月／次の月／次の年
+      var jumpNavBtns = jumpBackdrop.querySelectorAll("[data-jump-nav]");
+      for (var ni = 0; ni < jumpNavBtns.length; ni++) {
+        jumpNavBtns[ni].addEventListener("click", function () {
+          jumpCursorDate = addMonthsClamped(jumpCursorDate, parseInt(this.getAttribute("data-jump-nav"), 10));
+          renderJumpCalendar();
+        });
+      }
+      // 日付をタッチ／クリックしたら、その日へ移動してカレンダーを閉じる
+      jumpGrid.addEventListener("click", function (ev) {
+        var btn = ev.target;
+        while (btn && btn !== jumpGrid && !btn.getAttribute("data-date")) btn = btn.parentNode;
+        if (!btn || !btn.getAttribute("data-date")) return;
+        var target = parseKey(btn.getAttribute("data-date"));
+        closeJumpCalendar();
+        jumpToDate(target);
+      });
+      // キーボード操作：矢印キーで日付を移動、Home／Endで週の最初／最後、
+      // PageUp／PageDownで前月／翌月（Shift同時押しで前年／翌年）
+      jumpGrid.addEventListener("keydown", function (ev) {
+        var next = null;
+        if (ev.key === "ArrowLeft") next = addDays(jumpCursorDate, -1);
+        else if (ev.key === "ArrowRight") next = addDays(jumpCursorDate, 1);
+        else if (ev.key === "ArrowUp") next = addDays(jumpCursorDate, -7);
+        else if (ev.key === "ArrowDown") next = addDays(jumpCursorDate, 7);
+        else if (ev.key === "Home") next = addDays(jumpCursorDate, -jumpCursorDate.getDay());
+        else if (ev.key === "End") next = addDays(jumpCursorDate, 6 - jumpCursorDate.getDay());
+        else if (ev.key === "PageUp") next = addMonthsClamped(jumpCursorDate, ev.shiftKey ? -12 : -1);
+        else if (ev.key === "PageDown") next = addMonthsClamped(jumpCursorDate, ev.shiftKey ? 12 : 1);
+        if (!next) return;
+        ev.preventDefault();
+        jumpCursorDate = next;
+        renderJumpCalendar();
+        focusJumpCursor();
+      });
+      // Escapeで閉める（キャンセルと同じ）。Tabキーの移動は
+      // カレンダーの中だけに留める
+      jumpBackdrop.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape") {
+          ev.preventDefault();
+          closeJumpCalendar();
+          return;
+        }
+        if (ev.key !== "Tab") return;
+        var focusables = jumpBackdrop.querySelectorAll('button:not([tabindex="-1"])');
+        if (!focusables.length) return;
+        var firstEl = focusables[0], lastEl = focusables[focusables.length - 1];
+        var inside = false;
+        for (var i = 0; i < focusables.length; i++) {
+          if (focusables[i] === document.activeElement) inside = true;
+        }
+        if (ev.shiftKey && (!inside || document.activeElement === firstEl)) {
+          ev.preventDefault();
+          lastEl.focus({ preventScroll: true });
+        } else if (!ev.shiftKey && (!inside || document.activeElement === lastEl)) {
+          ev.preventDefault();
+          firstEl.focus({ preventScroll: true });
+        }
       });
 
       /* ================= 連動している予定（同じ日時・内容） ================= */
@@ -2898,7 +3144,6 @@ function jsonOut_(obj) {
       /* ================= 初期表示 ================= */
       var t0 = todayDate();
       renderRange(addDays(t0, -45), addDays(t0, 105));
-      jumpInput.value = toKey(t0);
       // 保存済みの表示タイトルを、見出し・エリア選択・連携状態の表示へ反映する
       applyAreaTitles();
       // 連携設定があるエリアは、起動時にそのエリアのスプレッドシートから予定を読み込む
