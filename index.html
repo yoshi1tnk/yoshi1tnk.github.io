@@ -110,14 +110,14 @@
         align-items: stretch;
         margin: 0 16px;
         background: #fffdf6;
-        border-top: 2px solid var(--line);
-        border-bottom: 2px solid var(--line);
         overflow: hidden;
       }
       .ah-date {
         flex: 0 0 96px;
         width: 96px;
         background: #fffdf6;
+        border-top: 2px solid var(--line);
+        border-bottom: 2px solid var(--line);
         position: relative;
         z-index: 2;
       }
@@ -136,8 +136,12 @@
         /* 右端の状態アイコンと重ならないよう、左右に同じ余白をあける
            （タイトルは見出し枠の中央のままになる） */
         padding: 8px 36px 9px;
-        border-left: 1.5px solid var(--line);
-        background: #fffdf6;
+        /* A〜Dの見出し枠だけ、他と違うオレンジにする
+           （文字は黒のまま。オレンジの上でもはっきり読める濃さ） */
+        border-top: 2px solid #c96a00;
+        border-bottom: 2px solid #c96a00;
+        border-left: 1.5px solid #c96a00;
+        background: #ff9e2c;
         line-height: 1.35;
         overflow-wrap: anywhere;
         word-break: break-word;
@@ -162,15 +166,17 @@
         display: inline-flex;
         width: 20px;
         height: 20px;
-        color: #8a8371;
+        color: #5f5947;
       }
       .ah-status svg { display: block; width: 20px; height: 20px; }
-      .ah-status.is-linked { color: var(--accent); }
-      .ah-status.is-saved { color: #1a7f37; }
-      .ah-status.is-unlinked { color: #8a8371; }
-      .ah-status.is-busy { color: var(--accent); }
+      /* オレンジの見出しの上でも見分けやすいよう、状態アイコンは
+         少し濃い色にする（青い雲・灰色の雲の区別はそのまま） */
+      .ah-status.is-linked { color: #084a9e; }
+      .ah-status.is-saved { color: #14632b; }
+      .ah-status.is-unlinked { color: #5f5947; }
+      .ah-status.is-busy { color: #084a9e; }
       .ah-status.is-busy svg { animation: ah-spin 1.2s linear infinite; }
-      .ah-status.is-error { color: #c21818; }
+      .ah-status.is-error { color: #a31212; }
       @keyframes ah-spin { to { transform: rotate(360deg); } }
       @media (prefers-reduced-motion: reduce) {
         .ah-status.is-busy svg { animation: none; }
