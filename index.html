@@ -326,7 +326,7 @@
       }
       .day.off .datecell, .day.off .slot-cell { background: var(--bg-pink); }
       .day.off .event { background: var(--bg-pink); }
-      /* 月表示の行。今日の天気アイコンはこの行の右端に置く */
+      /* 月表示の行。天気アイコンはこの行の右端に置く */
       .d-month-row {
         display: flex;
         align-items: center;
@@ -359,15 +359,32 @@
       .dow { font-size: 15px; font-weight: 700; }
       .dow.sat { color: var(--sat); }
       .dow.sun, .dow.hol { color: var(--sun); }
-      /* 今日の天気アイコンは、月表示と同じ行の右端に小さく出す */
-      .today-weather {
+      /* 天気アイコン（今日・明日・明後日）は、月表示と同じ行の
+         右端に、もうひとまわり大きく出す。
+         クリック／タッチすると、接続元から推定した都道府県の
+         Yahoo!天気のページを新しいタブで開くリンクになっている */
+      .day-weather {
         flex: 0 0 auto;
         display: inline-flex;
-        width: 20px;
-        height: 20px;
+        position: relative;
+        width: 26px;
+        height: 26px;
         margin-left: auto;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
       }
-      .today-weather svg { display: block; width: 20px; height: 20px; }
+      /* 見た目は変えずに、タッチできる範囲だけ少し広げる */
+      .day-weather::after {
+        content: "";
+        position: absolute;
+        inset: -8px -4px -8px -8px;
+      }
+      .day-weather:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+        border-radius: 6px;
+      }
+      .day-weather svg { display: block; width: 26px; height: 26px; }
       .holiday-name {
         display: block;
         font-size: 13px;
@@ -1598,10 +1615,18 @@ function jsonOut_(obj) {
       var failReason = { A: null, B: null, C: null, D: null };
       var rangeStart = null, rangeEnd = null;
       var todayKey = toKey(todayDate());
-      // 今日の天気（取得できたら { kind, label, temp } が入る）。
-      // 取得できない・天気の種類が分からない時は null のままで、
-      // 今日の月表示の行には何も表示しない
-      var todayWeather = null;
+      var tomorrowKey = toKey(addDays(parseKey(todayKey), 1));
+      var dayAfterKey = toKey(addDays(parseKey(todayKey), 2));
+      // 天気アイコンを出す日の天気（日付キー → { kind, label, detail }）。
+      // 今日は現在の天気、明日・明後日は天気予報が入る。
+      // 取得できない・天気の種類が分からない日は入らず、
+      // その日の月表示の行には何も表示しない
+      var weatherByDate = {};
+      // 天気アイコンのリンク先（Yahoo!天気）。天気の取得時に、
+      // 接続元から推定された都道府県のページへ差し替える。
+      // 都道府県が分からない時はYahoo!天気のトップを開く
+      var weatherLinkUrl = "https://weather.yahoo.co.jp/weather/";
+      var weatherAreaName = ""; // 推定された都道府県名（例：東京都）
 
       // 1日分の予定を、A〜Dで共有する「行」に割り当てて返す。
       // 戻り値は行の配列で、各行は [Aの予定, Bの予定, Cの予定, Dの予定]
@@ -1708,17 +1733,27 @@ function jsonOut_(obj) {
         month.className = "d-month";
         month.textContent = (d.getMonth() + 1) + "月";
         monthRow.appendChild(month);
-        // 今日の行だけ、月表示と同じ行の右端に今日の天気アイコンを小さく出す
-        // （天気を取得できていない・種類が分からない時は出さない）
-        if (key === todayKey && todayWeather && WEATHER_ICONS[todayWeather.kind]) {
-          var wx = document.createElement("span");
-          wx.className = "today-weather";
-          wx.innerHTML = WEATHER_ICONS[todayWeather.kind];
-          var wxLabel = "今日の天気：" + todayWeather.label +
-            (todayWeather.temp !== null ? " " + todayWeather.temp + "℃" : "");
-          wx.title = wxLabel;
-          wx.setAttribute("role", "img");
-          wx.setAttribute("aria-label", wxLabel);
+        // 今日・明日・明後日の行だけ、月表示と同じ行の右端に
+        // 天気アイコンを出す（今日は現在の天気、明日・明後日は予報。
+        // 天気を取得できていない・種類が分からない時は出さない）
+        var wxData = weatherByDate[key];
+        if (wxData && WEATHER_ICONS[wxData.kind]) {
+          // アイコンはリンクで、クリック／タッチすると接続元から
+          // 推定した都道府県のYahoo!天気を新しいタブで開く
+          var wx = document.createElement("a");
+          wx.className = "day-weather";
+          wx.href = weatherLinkUrl;
+          wx.target = "_blank";
+          wx.rel = "noopener noreferrer";
+          wx.innerHTML = WEATHER_ICONS[wxData.kind];
+          var wxHeading = key === todayKey ? "今日の天気" :
+            key === tomorrowKey ? "明日の天気予報" : "明後日の天気予報";
+          var wxLabel = wxHeading + "：" + wxData.label +
+            (wxData.detail ? " " + wxData.detail : "");
+          var wxOpenLabel = "Yahoo!天気" +
+            (weatherAreaName ? "（" + weatherAreaName + "）" : "") + "を開く";
+          wx.title = wxLabel + "（クリックで" + wxOpenLabel + "）";
+          wx.setAttribute("aria-label", wxLabel + "。" + wxOpenLabel);
           monthRow.appendChild(wx);
         }
         var main = document.createElement("div");
@@ -3275,11 +3310,15 @@ function jsonOut_(obj) {
         }
       });
 
-      /* ================= 今日の天気アイコン ================= */
-      // 今日の月表示と同じ行の右端に、今日の天気を小さなアイコンで出す。
+      /* ================= 天気アイコン（今日・明日・明後日） ================= */
+      // 今日・明日・明後日の月表示と同じ行の右端に、天気をアイコンで出す。
+      // 今日は現在の天気、明日・明後日は天気予報。
       // 天気は wttr.in から取得する（APIキー不要で、接続元から
-      // 現在地が推定されるため、位置情報の許可を求めない）。
-      // 取得に失敗した時や、天気の種類が判定できない時は表示しない。
+      // 現在地が推定されるため、位置情報の許可を求めない。
+      // 予報は今日を含めて3日分まで取得できる）。
+      // アイコンをクリック／タッチすると、同じく接続元から推定した
+      // 都道府県のYahoo!天気のページを新しいタブで開く。
+      // 取得に失敗した時や、天気の種類が判定できない日は表示しない。
       var WEATHER_ICONS = {
         sunny: '<svg viewBox="0 0 24 24" fill="none" stroke="#e08a00" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="#ffd34d"></circle><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"></path></svg>',
         partly: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g stroke="#e08a00" stroke-width="2"><circle cx="7.5" cy="7.5" r="3" fill="#ffd34d"></circle><path d="M7.5 1.8v1.8M1.8 7.5h1.8M3.4 3.4l1.3 1.3M11.6 3.4l-1.3 1.3"></path></g><path transform="translate(5 7) scale(0.72)" d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" fill="#e8eef5" stroke="#7d8ea3" stroke-width="2.6"></path></svg>',
@@ -3317,7 +3356,83 @@ function jsonOut_(obj) {
         if ((kind === "rain" || kind === "thunder") && windKmph >= 90) return "typhoon";
         return kind;
       }
-      function fetchTodayWeather() {
+      // 予報の1日分から、その日を代表する天気の種類を決める。
+      // 日中（6時〜18時）の3時間ごとの予報のうち一番多い種類にし、
+      // 同数の時は雨や雪など注意が要る天気を優先する。
+      // 日中の予報が判定できない時は、1日全体から同じように決める。
+      // どれも判定できなければ null（その日はアイコンを出さない）。
+      function forecastKindOf(day) {
+        var hourly = (day && day.hourly) || [];
+        var daytime = hourly.filter(function (h) {
+          var t = parseInt(h.time, 10);
+          return t >= 600 && t <= 1800;
+        });
+        var priority = ["typhoon", "thunder", "snow", "sleet", "rain", "fog", "cloudy", "partly", "sunny"];
+        function dominant(list) {
+          var counts = {};
+          list.forEach(function (h) {
+            var kind = weatherKindOf(parseInt(h.weatherCode, 10), parseFloat(h.windspeedKmph) || 0);
+            if (kind) counts[kind] = (counts[kind] || 0) + 1;
+          });
+          var best = null;
+          priority.forEach(function (kind) {
+            if (counts[kind] && (!best || counts[kind] > counts[best])) best = kind;
+          });
+          return best;
+        }
+        return dominant(daytime) || dominant(hourly);
+      }
+      // wttr.in が接続元から推定した地域（nearest_area）から、
+      // Yahoo!天気の都道府県ページのURLを決める。
+      // region は "Tokyo" のような英語の都道府県名で返るので、
+      // 全国地方公共団体コード順（北海道=1 … 沖縄県=47）の表で
+      // 照合し、https://weather.yahoo.co.jp/weather/jp/コード/ を開く。
+      // 都道府県が判定できない時（海外など）はトップのままにする。
+      var PREFECTURES = [
+        ["hokkaido", "北海道"], ["aomori", "青森県"], ["iwate", "岩手県"],
+        ["miyagi", "宮城県"], ["akita", "秋田県"], ["yamagata", "山形県"],
+        ["fukushima", "福島県"], ["ibaraki", "茨城県"], ["tochigi", "栃木県"],
+        ["gunma", "群馬県"], ["saitama", "埼玉県"], ["chiba", "千葉県"],
+        ["tokyo", "東京都"], ["kanagawa", "神奈川県"], ["niigata", "新潟県"],
+        ["toyama", "富山県"], ["ishikawa", "石川県"], ["fukui", "福井県"],
+        ["yamanashi", "山梨県"], ["nagano", "長野県"], ["gifu", "岐阜県"],
+        ["shizuoka", "静岡県"], ["aichi", "愛知県"], ["mie", "三重県"],
+        ["shiga", "滋賀県"], ["kyoto", "京都府"], ["osaka", "大阪府"],
+        ["hyogo", "兵庫県"], ["nara", "奈良県"], ["wakayama", "和歌山県"],
+        ["tottori", "鳥取県"], ["shimane", "島根県"], ["okayama", "岡山県"],
+        ["hiroshima", "広島県"], ["yamaguchi", "山口県"], ["tokushima", "徳島県"],
+        ["kagawa", "香川県"], ["ehime", "愛媛県"], ["kochi", "高知県"],
+        ["fukuoka", "福岡県"], ["saga", "佐賀県"], ["nagasaki", "長崎県"],
+        ["kumamoto", "熊本県"], ["oita", "大分県"], ["miyazaki", "宮崎県"],
+        ["kagoshima", "鹿児島県"], ["okinawa", "沖縄県"]
+      ];
+      // "Ōita" や "Osaka Prefecture" のような表記揺れを吸収する
+      function normalizeRegionName(s) {
+        return String(s || "")
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase().replace(/[^a-z]/g, "")
+          .replace(/prefecture$/, "").replace(/metropolis$/, "");
+      }
+      function applyWeatherLink(nearestArea) {
+        if (!nearestArea) return;
+        var country = nearestArea.country && nearestArea.country[0] &&
+          nearestArea.country[0].value;
+        if (country && country !== "Japan") return; // 海外はトップのまま
+        var region = nearestArea.region && nearestArea.region[0] &&
+          nearestArea.region[0].value;
+        var areaName = nearestArea.areaName && nearestArea.areaName[0] &&
+          nearestArea.areaName[0].value;
+        var names = [normalizeRegionName(region), normalizeRegionName(areaName)];
+        if (names[0] === "gumma") names[0] = "gunma"; // 群馬の別表記
+        for (var i = 0; i < PREFECTURES.length; i++) {
+          if (names.indexOf(PREFECTURES[i][0]) >= 0) {
+            weatherLinkUrl = "https://weather.yahoo.co.jp/weather/jp/" + (i + 1) + "/";
+            weatherAreaName = PREFECTURES[i][1];
+            return;
+          }
+        }
+      }
+      function fetchWeather() {
         var opts = {};
         var timer = null;
         if (typeof AbortController !== "undefined") {
@@ -3331,17 +3446,48 @@ function jsonOut_(obj) {
             return res.json();
           })
           .then(function (j) {
-            var cur = j && j.current_condition && j.current_condition[0];
-            if (!cur) return;
-            var kind = weatherKindOf(parseInt(cur.weatherCode, 10), parseFloat(cur.windspeedKmph) || 0);
-            if (!kind) return; // 認識できない天気は表示しない
-            var temp = parseInt(cur.temp_C, 10);
-            todayWeather = {
-              kind: kind,
-              label: WEATHER_LABELS[kind],
-              temp: isNaN(temp) ? null : temp
-            };
-            refreshDay(todayKey);
+            if (!j) return;
+            // アイコンのリンク先を、推定された都道府県の
+            // Yahoo!天気ページにしておく（表示の更新より先に決める）
+            applyWeatherLink(j.nearest_area && j.nearest_area[0]);
+            var changed = [];
+            // 今日は現在の天気
+            var cur = j.current_condition && j.current_condition[0];
+            if (cur) {
+              var kind = weatherKindOf(parseInt(cur.weatherCode, 10), parseFloat(cur.windspeedKmph) || 0);
+              if (kind) { // 認識できない天気は表示しない
+                var temp = parseInt(cur.temp_C, 10);
+                weatherByDate[todayKey] = {
+                  kind: kind,
+                  label: WEATHER_LABELS[kind],
+                  detail: isNaN(temp) ? "" : temp + "℃"
+                };
+                changed.push(todayKey);
+              }
+            }
+            // 明日・明後日は天気予報（予報の日付が合う日だけ出す）
+            (j.weather || []).forEach(function (day) {
+              if (!day || (day.date !== tomorrowKey && day.date !== dayAfterKey)) return;
+              var fkind = forecastKindOf(day);
+              if (!fkind) return; // 認識できない天気は表示しない
+              var maxTemp = parseInt(day.maxtempC, 10);
+              var minTemp = parseInt(day.mintempC, 10);
+              var detail = "";
+              if (!isNaN(maxTemp) && !isNaN(minTemp)) {
+                detail = "最高" + maxTemp + "℃・最低" + minTemp + "℃";
+              } else if (!isNaN(maxTemp)) {
+                detail = "最高" + maxTemp + "℃";
+              } else if (!isNaN(minTemp)) {
+                detail = "最低" + minTemp + "℃";
+              }
+              weatherByDate[day.date] = {
+                kind: fkind,
+                label: WEATHER_LABELS[fkind],
+                detail: detail
+              };
+              changed.push(day.date);
+            });
+            changed.forEach(function (key) { refreshDay(key); });
           })
           .catch(function () { /* 取得できなければ天気アイコンは出さない */ })
           .then(function () { if (timer) clearTimeout(timer); });
@@ -3358,8 +3504,8 @@ function jsonOut_(obj) {
       // 連携設定があるエリアは、起動時にそのエリアのスプレッドシートから予定を読み込む
       refreshIdleStatuses();
       AREAS.forEach(function (a) { if (gasConfigs[a]) loadFromGas(a); });
-      // 今日の天気アイコンを取得する（失敗しても表示なしで続行する）
-      fetchTodayWeather();
+      // 天気アイコン（今日・明日・明後日）を取得する（失敗しても表示なしで続行する）
+      fetchWeather();
       // 起動時は大枠の中で「前日が一番上、今日が2日目」になる位置へ
       requestAnimationFrame(function () {
         var prev = document.getElementById("day-" + toKey(addDays(t0, -1)));
