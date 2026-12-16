@@ -105,19 +105,25 @@
         }
         .app-title-row { margin-bottom: 6px; }
       }
+      /* A〜Dの予定エリア全体（見出し＋日付列＋予定本体）を、
+         1つの大きな枠で囲む。枠の上辺と左右はこの見出し行が持ち、
+         左右と下辺は下の #board が持つ。見出しは縦スクロールしても
+         上に残るため、枠の左右の線は本体側と一直線につながる */
       #areaHeader {
         display: flex;
         align-items: stretch;
         margin: 0 16px;
         background: #ffffff;
         overflow: hidden;
+        border: 3px solid #333333;
+        /* 下辺は見出しセル側の区切り線（2px）が担う */
+        border-bottom: none;
       }
       .ah-date {
         flex: 0 0 96px;
         width: 96px;
         background: #ffffff;
-        border-top: 2px solid var(--line);
-        border-bottom: 2px solid var(--line);
+        border-bottom: 2px solid #333333;
         position: relative;
         z-index: 2;
       }
@@ -137,8 +143,8 @@
            （タイトルは見出し枠の中央のままになる） */
         padding: 8px 36px 9px;
         /* A〜Dの見出し枠だけ、他と違う濃いめのグレーにする
-           （文字は白。濃いグレーの上でもはっきり読める） */
-        border-top: 2px solid #333333;
+           （文字は白。濃いグレーの上でもはっきり読める）。
+           上辺は大きな枠（#areaHeaderの3px）が担うため、ここでは引かない */
         border-bottom: 2px solid #333333;
         border-left: 1.5px solid #333333;
         background: #4d4d4d;
@@ -261,14 +267,25 @@
 
       /* ---------- スケジュール本体 ---------- */
       /* 表示画面の左右と下には少し余白をあける（A〜D見出しも同じ
-         左右マージンにして、列の位置がずれないようにする） */
-      #board { margin: 0 16px 20px; padding-bottom: 140px; }
+         左右マージンにして、列の位置がずれないようにする）。
+         大きな枠の左右と下辺はここが持つ。枠の下にあける余白
+         （右下の「＋」ボタンに最後の日が隠れないための140px＋20px）は
+         枠の外側になるよう、paddingではなくmarginで確保する */
+      #board {
+        margin: 0 16px 160px;
+        border-left: 3px solid #333333;
+        border-right: 3px solid #333333;
+        border-bottom: 3px solid #333333;
+      }
       .day {
         display: flex;
         align-items: stretch;
         border-bottom: 2px solid var(--line);
         position: relative;
       }
+      /* 最後の日の下は大きな枠の下辺（3px）で閉じるため、
+         日ごとの区切り線は重ねない */
+      .day:last-child { border-bottom: none; }
       .datecell {
         flex: 0 0 96px;
         width: 96px;
@@ -941,7 +958,8 @@
            A〜Dの列幅（100vw基準の計算）から差し引く */
         #toolbar { padding-left: 20px; padding-right: 20px; }
         #areaHeader, #board { margin-left: 8px; margin-right: 8px; }
-        #board { margin-bottom: 14px; }
+        /* 枠の下の余白は、狭い画面でも「＋」ボタン分の140pxを残す */
+        #board { margin-bottom: 154px; }
         /* ボタン行は1行に収め、「連携設定」を右端に置く */
         .tb-row-main { flex-wrap: nowrap; }
         .tb-row-main .tb-btn { padding: 8px 10px; font-size: 17px; }
@@ -951,19 +969,21 @@
         #boardInner { width: max-content; min-width: 100%; }
         .day { width: max-content; min-width: 100%; }
         .areas { flex: 0 0 auto; }
+        /* 列幅は「画面幅 − 日付列96px − 左右マージン16px − 大きな枠の
+           左右3pxずつ」で、枠の中で1エリアがちょうど収まる幅にする */
         .slot-cell {
-          flex: 0 0 calc(100vw - 96px - 16px);
-          width: calc(100vw - 96px - 16px);
+          flex: 0 0 calc(100vw - 96px - 16px - 6px);
+          width: calc(100vw - 96px - 16px - 6px);
         }
         /* A〜D見出しも本体の横スライドに合わせて動く（日付の上は固定） */
         .ah-areas {
           flex: 0 0 auto;
-          width: calc(4 * (100vw - 96px - 16px));
+          width: calc(4 * (100vw - 96px - 16px - 6px));
           will-change: transform;
         }
         .ah-cell {
-          flex: 0 0 calc(100vw - 96px - 16px);
-          width: calc(100vw - 96px - 16px);
+          flex: 0 0 calc(100vw - 96px - 16px - 6px);
+          width: calc(100vw - 96px - 16px - 6px);
         }
         :root { --toolbar-h: 160px; }
       }
