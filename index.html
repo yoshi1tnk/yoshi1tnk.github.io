@@ -115,7 +115,9 @@
       /* A〜Dの予定エリア全体（見出し＋日付列＋予定本体）を、
          1つの大きな枠で囲む。枠の上辺と左右はこの見出し行が持ち、
          左右と下辺は下の #board が持つ。見出しは大枠の上に常時
-         表示されるため、枠の左右の線は本体側と一直線につながる */
+         表示されるため、枠の左右の線は本体側と一直線につながる。
+         大枠の四隅は角丸にし、上側の角はここ、下側の角は #board が
+         持つ（overflow: hidden で見出しの地色も角丸に沿って切り取る） */
       #areaHeader {
         display: flex;
         align-items: stretch;
@@ -123,6 +125,7 @@
         background: #ffffff;
         overflow: hidden;
         border: 3px solid #333333;
+        border-radius: 16px 16px 0 0;
         /* 下辺は見出しセル側の区切り線（2px）が担う */
         border-bottom: none;
       }
@@ -278,7 +281,8 @@
          大きな枠の左右と下辺はここが持つ。枠は画面内に収め、
          下辺と画面最下部の間に少し空白をあける（端末の下部バーや
          ホームインジケーターの分も足す）。予定の縦スクロールは
-         この枠の中で行う */
+         この枠の中で行う。大枠の下側の角は角丸にし、スクロールする
+         中身（日の地色など）も角丸に沿って切り取る */
       #board {
         flex: 1 1 auto;
         min-height: 0;
@@ -289,6 +293,7 @@
         border-left: 3px solid #333333;
         border-right: 3px solid #333333;
         border-bottom: 3px solid #333333;
+        border-radius: 0 0 16px 16px;
       }
       .day {
         display: flex;
