@@ -2021,6 +2021,115 @@ function jsonOut_(obj) {
       boardEl.addEventListener("scroll", syncAreaHeader, { passive: true });
       window.addEventListener("resize", syncAreaHeader);
 
+      /* ================= 画面サイズが変わっても表示中の日付を保つ ================= */
+      // スマホを回転させると画面の縦横サイズが変わり、エリアの列幅が
+      // 変わって予定の折り返しや1日分の高さも変わる。そのままでは
+      // スクロール位置（ピクセル数）が同じでも、表示される日付が
+      // ずれてしまう。そこで、スクロールするたびに「大枠の一番上に
+      // 表示されている日付と、その日の上端の位置」を覚えておき、
+      // 画面サイズが変わったら、覚えた日付が同じ位置に来るよう
+      // スクロール位置を合わせ直す。サイズ変更の知らせが来た時点で
+      // レイアウトは既に変わっているため、覚えるのは変更前
+      // （普段のスクロール時）でなければならない。
+      var viewAnchor = null; // { key: 日付キー, offset: 日の上端の大枠上端からの位置 }
+      // 狭い画面で表示中のエリア（0=A〜3=D）。横画面では全エリアが
+      // 見えるため更新せず、縦画面に戻った時に元のエリアへ戻す
+      var viewAreaIndex = 0;
+      // サイズ変更後の合わせ直しが終わるまで、覚えた日付を上書きしない
+      var anchorFrozen = false;
+      var anchorRestoreTimer = null;
+      // 「今日」・日付指定での移動（なめらかスクロール）の途中は、
+      // 通過中の日付ではなく移動先の日付を覚えたままにする
+      var programmaticAnchor = null; // { top: 移動先のスクロール位置, until: 期限 }
+      function narrowCellWidth() {
+        var cell = daysEl.querySelector(".slot-cell");
+        return cell ? cell.getBoundingClientRect().width : 0;
+      }
+      function captureViewAnchor() {
+        if (anchorFrozen) return;
+        if (programmaticAnchor) {
+          var arrived = Math.abs(boardEl.scrollTop - programmaticAnchor.top) <= 2;
+          if (!arrived && Date.now() < programmaticAnchor.until) return;
+          programmaticAnchor = null;
+        }
+        var boardRect = boardEl.getBoundingClientRect();
+        // 大枠の一番上（日付列の位置）にある日を探す。モーダルが
+        // 開いている時はその下の日が取れないため、覚え直さない
+        var day = null;
+        var hit = document.elementFromPoint(boardRect.left + 12, boardRect.top + 2);
+        while (hit && hit !== boardEl) {
+          if (hit.classList && hit.classList.contains("day")) { day = hit; break; }
+          hit = hit.parentNode;
+        }
+        if (!day) {
+          var rows = daysEl.querySelectorAll(".day");
+          for (var i = 0; i < rows.length; i++) {
+            if (rows[i].getBoundingClientRect().bottom > boardRect.top + 1) { day = rows[i]; break; }
+          }
+        }
+        if (!day) return;
+        viewAnchor = {
+          key: day.getAttribute("data-date"),
+          offset: day.getBoundingClientRect().top - boardRect.top
+        };
+        if (window.innerWidth < 640) {
+          var cellW = narrowCellWidth();
+          if (cellW > 0) {
+            viewAreaIndex = Math.max(0, Math.min(3, Math.round(boardEl.scrollLeft / cellW)));
+          }
+        }
+      }
+      function restoreViewAnchor() {
+        if (!viewAnchor) return;
+        var day = document.getElementById("day-" + viewAnchor.key);
+        if (!day) return;
+        var boardRect = boardEl.getBoundingClientRect();
+        var delta = (day.getBoundingClientRect().top - boardRect.top) - viewAnchor.offset;
+        if (Math.abs(delta) > 0.5) {
+          boardEl.scrollTop = Math.max(0, boardEl.scrollTop + delta);
+        }
+        // 狭い画面に戻った時は、回転前に見ていたエリアの区切りへ戻す
+        if (window.innerWidth < 640) {
+          var cellW = narrowCellWidth();
+          if (cellW > 0) boardEl.scrollLeft = viewAreaIndex * cellW;
+          syncAreaHeader();
+        }
+        programmaticAnchor = null;
+      }
+      var lastViewportW = window.innerWidth;
+      var lastViewportH = window.innerHeight;
+      function handleViewportResize() {
+        var w = window.innerWidth, h = window.innerHeight;
+        if (w === lastViewportW && h === lastViewportH) return;
+        lastViewportW = w;
+        lastViewportH = h;
+        anchorFrozen = true;
+        // まず次の描画で合わせ、ブラウザのバーの出入りや横スライドの
+        // スナップなど、遅れて落ち着く変化の後にもう一度合わせる
+        requestAnimationFrame(restoreViewAnchor);
+        if (anchorRestoreTimer) clearTimeout(anchorRestoreTimer);
+        anchorRestoreTimer = setTimeout(function () {
+          restoreViewAnchor();
+          anchorFrozen = false;
+          captureViewAnchor();
+        }, 180);
+      }
+      boardEl.addEventListener("scroll", captureViewAnchor, { passive: true });
+      // 利用者が自分でスクロールし始めたら、移動先の固定をやめる
+      ["touchstart", "wheel", "pointerdown"].forEach(function (type) {
+        boardEl.addEventListener(type, function () { programmaticAnchor = null; }, { passive: true });
+      });
+      window.addEventListener("resize", handleViewportResize);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", handleViewportResize);
+      }
+      // 回転の知らせはサイズ変更より先に来ることがあるため、
+      // 少し待ってからサイズが変わったかどうかを確認する
+      window.addEventListener("orientationchange", function () {
+        setTimeout(handleViewportResize, 60);
+        setTimeout(handleViewportResize, 350);
+      });
+
       /* ================= 指定日へ移動（前日が一番上、指定日が2日目） ================= */
       function scrollToDate(target) {
         var key = toKey(target);
@@ -2033,7 +2142,12 @@ function jsonOut_(obj) {
         var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         // 大枠の中で、前日が枠の一番上（見出しのすぐ下）に来る位置へ
         var top = boardEl.scrollTop + prev.getBoundingClientRect().top - boardEl.getBoundingClientRect().top - 3;
-        boardEl.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+        top = Math.max(0, top);
+        // 移動の途中で画面を回転させても移動先の日付が表示されるよう、
+        // 移動先（前日が一番上）を表示中の日付として先に覚えておく
+        viewAnchor = { key: prev.getAttribute("data-date"), offset: 3 };
+        programmaticAnchor = { top: top, until: Date.now() + 2000 };
+        boardEl.scrollTo({ top: top, behavior: reduce ? "auto" : "smooth" });
       }
       /* ================= 日付指定カレンダー ================= */
       // ブラウザ標準の日付入力は、PCでは「削除」「今日」、スマホでは
@@ -3211,6 +3325,8 @@ function jsonOut_(obj) {
           var top = boardEl.scrollTop + prev.getBoundingClientRect().top - boardEl.getBoundingClientRect().top - 3;
           boardEl.scrollTop = Math.max(0, top);
         }
+        // 起動直後に回転させても今日が表示されるよう、表示中の日付を覚える
+        captureViewAnchor();
       });
     </script>
   </body>
