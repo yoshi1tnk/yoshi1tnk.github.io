@@ -27,6 +27,9 @@
         --sat: #0b4fa8;
         --sun: #c21818;
         --toolbar-h: 108px;
+        /* #board の縦スクロールバーの幅（JSが実測して入れる。
+           スクロールバーが重なって表示される端末では0pxのまま） */
+        --board-scrollbar-w: 0px;
       }
       * { box-sizing: border-box; }
       html { background: var(--bg); height: 100%; }
@@ -113,6 +116,12 @@
         display: flex;
         align-items: stretch;
         margin: 0 16px;
+        /* 本体（#board）には縦スクロールバーが出る分だけ中身が
+           狭くなるため、見出し側も右に同じ幅の余白を空けて、
+           A〜Dの境目（縦の境界線）が本体の列の境目と
+           ぴったり合うようにする（余白はスクロールバーの
+           真上に来る。幅はJSが実測する） */
+        padding-right: var(--board-scrollbar-w);
         background: #ffffff;
         overflow: hidden;
         border: 1.5px solid #333333;
@@ -286,6 +295,9 @@
         min-height: 0;
         overflow-y: auto;
         overflow-x: hidden;
+        /* 縦スクロールバーの場所を常時確保し、中身の幅が
+           変わらないようにする（見出し側の余白と合わせるため） */
+        scrollbar-gutter: stable;
         overscroll-behavior: contain;
         margin: 0 16px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         border-left: 1.5px solid #333333;
@@ -1000,24 +1012,26 @@
         .day { width: max-content; min-width: 100%; }
         .areas { flex: 0 0 auto; }
         /* 列幅は「画面幅 − 日付列96px − 左右マージン16px − 大きな枠の
-           左右1.5pxずつ」で、枠の中で1エリアがちょうど収まる幅にする。
+           左右1.5pxずつ − 縦スクロールバーの幅」で、枠の中で
+           1エリアがちょうど収まる幅にする。見出しの列幅も同じ式にし、
+           縦の境界線が本体と合うようにする。
            各エリアのセルをスナップ位置にし、勢いよく滑らせても
            1エリアずつ区切りで止まるようにする */
         .slot-cell {
-          flex: 0 0 calc(100vw - 96px - 16px - 3px);
-          width: calc(100vw - 96px - 16px - 3px);
+          flex: 0 0 calc(100vw - 96px - 16px - 3px - var(--board-scrollbar-w));
+          width: calc(100vw - 96px - 16px - 3px - var(--board-scrollbar-w));
           scroll-snap-align: start;
           scroll-snap-stop: always;
         }
         /* A〜D見出しも本体の横スライドに合わせて動く（日付の上は固定） */
         .ah-areas {
           flex: 0 0 auto;
-          width: calc(4 * (100vw - 96px - 16px - 3px));
+          width: calc(4 * (100vw - 96px - 16px - 3px - var(--board-scrollbar-w)));
           will-change: transform;
         }
         .ah-cell {
-          flex: 0 0 calc(100vw - 96px - 16px - 3px);
-          width: calc(100vw - 96px - 16px - 3px);
+          flex: 0 0 calc(100vw - 96px - 16px - 3px - var(--board-scrollbar-w));
+          width: calc(100vw - 96px - 16px - 3px - var(--board-scrollbar-w));
         }
         :root { --toolbar-h: 160px; }
       }
@@ -2020,6 +2034,31 @@ function jsonOut_(obj) {
       }
       boardEl.addEventListener("scroll", syncAreaHeader, { passive: true });
       window.addEventListener("resize", syncAreaHeader);
+
+      /* ============ 見出しと本体の縦の境界線を合わせる ============ */
+      // 本体（#board）は縦スクロールバーの分だけ中身が狭くなるが、
+      // 見出し行にはスクロールバーが無い。そのままだとA〜Dの境目が
+      // 本体の列の境目から少しずつずれてしまう（PCのブラウザで
+      // スクロールバーが場所を取る場合）。そこで本体の
+      // スクロールバーの幅を実測し、見出し側の右余白と狭い画面の
+      // 列幅計算（--board-scrollbar-w）に同じ値を入れてそろえる。
+      // スクロールバーが中身に重なって表示される端末では0になる。
+      function alignAreaHeaderToBoard() {
+        // 大枠の左右の線（1.5pxずつ）を差し引いた残りが
+        // スクロールバーの幅
+        var sbw = boardEl.getBoundingClientRect().width - boardEl.clientWidth - 3;
+        if (!(sbw > 0)) sbw = 0;
+        document.documentElement.style.setProperty(
+          "--board-scrollbar-w", sbw + "px");
+      }
+      alignAreaHeaderToBoard();
+      window.addEventListener("resize", alignAreaHeaderToBoard);
+      // 本体の大きさが変わった時（回転・スクロールバーの出現など）も
+      // 測り直す。余白の変更で本体自体の大きさは変わらないため、
+      // 繰り返し呼ばれることはない
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(alignAreaHeaderToBoard).observe(boardEl);
+      }
 
       /* ================= 画面サイズが変わっても表示中の日付を保つ ================= */
       // スマホを回転させると画面の縦横サイズが変わり、エリアの列幅が
@@ -3311,6 +3350,9 @@ function jsonOut_(obj) {
       /* ================= 初期表示 ================= */
       var t0 = todayDate();
       renderRange(addDays(t0, -45), addDays(t0, 105));
+      // 予定が入って縦スクロールバーが出た状態で、見出しとの
+      // 境界線の位置を合わせ直す
+      alignAreaHeaderToBoard();
       // 保存済みの表示タイトルを、見出し・エリア選択・連携状態の表示へ反映する
       applyAreaTitles();
       // 連携設定があるエリアは、起動時にそのエリアのスプレッドシートから予定を読み込む
