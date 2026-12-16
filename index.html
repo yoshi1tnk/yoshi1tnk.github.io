@@ -115,7 +115,7 @@
         margin: 0 16px;
         background: #ffffff;
         overflow: hidden;
-        border: 3px solid #333333;
+        border: 1.5px solid #333333;
         border-radius: 16px 16px 0 0;
         /* 下辺は見出しセル側の区切り線（2px）が担う */
         border-bottom: none;
@@ -133,8 +133,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 5px;
-        padding: 0 4px;
+        gap: 4px;
+        padding: 0 3px;
       }
       .ah-areas {
         flex: 1 1 auto;
@@ -153,7 +153,7 @@
         padding: 8px 36px 9px;
         /* A〜Dの見出し枠だけ、他と違う濃いめのグレーにする
            （文字は白。濃いグレーの上でもはっきり読める）。
-           上辺は大きな枠（#areaHeaderの3px）が担うため、ここでは引かない */
+           上辺は大きな枠（#areaHeaderの1.5px）が担うため、ここでは引かない */
         border-bottom: 2px solid #333333;
         border-left: 1.5px solid #333333;
         background: #4d4d4d;
@@ -195,16 +195,16 @@
       @media (prefers-reduced-motion: reduce) {
         .ah-status.is-busy svg { animation: none; }
       }
-      /* 「今日」ボタンは以前の半分くらいの大きさで、
+      /* 「今日」ボタンはひとまわり大きくし、
          日付列の一番上の枠（.ah-date）の中に置く */
       .tb-btn {
-        min-height: 26px;
-        padding: 4px 9px;
+        min-height: 32px;
+        padding: 5px 10px;
         border: 1px solid var(--ink);
-        border-radius: 5px;
+        border-radius: 6px;
         background: #ffffff;
         color: var(--ink);
-        font-size: 11px;
+        font-size: 13px;
         font-weight: 700;
         line-height: 1.35;
       }
@@ -243,16 +243,16 @@
       /* 日付指定はカレンダーのアイコンだけを表示し、選択すると
          アプリ内のカレンダー（下の #jump-modal）が開く。
          ブラウザ標準の日付入力は使わない（PCとスマホでボタンの名前や
-         押した時の動きが違うため）。絵も押せる範囲も以前の半分くらいにし、
-         ギアボタンと同じ大きさにする */
+         押した時の動きが違うため）。絵も押せる範囲も「今日」ボタンに
+         合わせてひとまわり大きくする */
       .jump-icon {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex: 0 0 auto;
-        width: 26px;
-        height: 26px;
-        min-height: 26px;
+        width: 32px;
+        height: 32px;
+        min-height: 32px;
         padding: 0;
         border: none;
         background: transparent;
@@ -266,8 +266,8 @@
       }
       .jump-icon svg {
         display: block;
-        width: 16px;
-        height: 16px;
+        width: 20px;
+        height: 20px;
         pointer-events: none;
       }
       /* Ver.表示とギアアイコンの間は少しだけあける */
@@ -288,9 +288,9 @@
         overflow-x: hidden;
         overscroll-behavior: contain;
         margin: 0 16px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        border-left: 3px solid #333333;
-        border-right: 3px solid #333333;
-        border-bottom: 3px solid #333333;
+        border-left: 1.5px solid #333333;
+        border-right: 1.5px solid #333333;
+        border-bottom: 1.5px solid #333333;
         border-radius: 0 0 16px 16px;
       }
       .day {
@@ -299,7 +299,7 @@
         border-bottom: 2px solid var(--line);
         position: relative;
       }
-      /* 最後の日の下は大きな枠の下辺（3px）で閉じるため、
+      /* 最後の日の下は大きな枠の下辺（1.5px）で閉じるため、
          日ごとの区切り線は重ねない */
       .day:last-child { border-bottom: none; }
       .datecell {
@@ -984,7 +984,7 @@
         #board { margin-bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
         /* 日付列の一番上の枠（96px）の中に「今日」ボタンと
            日付指定アイコンが収まるよう、ボタンを少し細くする */
-        .ah-date .tb-btn { padding: 4px 6px; font-size: 10px; }
+        .ah-date .tb-btn { padding: 5px 8px; font-size: 12px; }
         .ah-date .jump-icon { flex: 0 0 auto; }
         /* 横スクロールはエリアの区切りできちんと止まるようにする。
            日付列（96px）は左に固定表示されるため、その分を
@@ -1000,24 +1000,24 @@
         .day { width: max-content; min-width: 100%; }
         .areas { flex: 0 0 auto; }
         /* 列幅は「画面幅 − 日付列96px − 左右マージン16px − 大きな枠の
-           左右3pxずつ」で、枠の中で1エリアがちょうど収まる幅にする。
+           左右1.5pxずつ」で、枠の中で1エリアがちょうど収まる幅にする。
            各エリアのセルをスナップ位置にし、勢いよく滑らせても
            1エリアずつ区切りで止まるようにする */
         .slot-cell {
-          flex: 0 0 calc(100vw - 96px - 16px - 6px);
-          width: calc(100vw - 96px - 16px - 6px);
+          flex: 0 0 calc(100vw - 96px - 16px - 3px);
+          width: calc(100vw - 96px - 16px - 3px);
           scroll-snap-align: start;
           scroll-snap-stop: always;
         }
         /* A〜D見出しも本体の横スライドに合わせて動く（日付の上は固定） */
         .ah-areas {
           flex: 0 0 auto;
-          width: calc(4 * (100vw - 96px - 16px - 6px));
+          width: calc(4 * (100vw - 96px - 16px - 3px));
           will-change: transform;
         }
         .ah-cell {
-          flex: 0 0 calc(100vw - 96px - 16px - 6px);
-          width: calc(100vw - 96px - 16px - 6px);
+          flex: 0 0 calc(100vw - 96px - 16px - 3px);
+          width: calc(100vw - 96px - 16px - 3px);
         }
         :root { --toolbar-h: 160px; }
       }
