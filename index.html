@@ -57,32 +57,34 @@
         background: var(--bg);
       }
       #toolbar {
-        padding: 10px 28px 8px;
+        padding: 5px 28px 4px;
       }
+      /* 画面最上部のアプリアイコンとアプリタイトルは、どの画面モードでも
+         以前の半分くらいの大きさにする */
       .app-title-row {
         display: flex;
         align-items: center;
-        gap: 8px;
-        margin-bottom: 10px;
+        gap: 4px;
+        margin-bottom: 5px;
       }
       .app-title {
         margin: 0;
-        font-size: 26px;
+        font-size: 14px;
         font-weight: 700;
         letter-spacing: 0.02em;
         line-height: 1.25;
       }
       .app-title-icon {
         flex: 0 0 auto;
-        width: 34px;
-        height: 34px;
+        width: 18px;
+        height: 18px;
         color: var(--accent);
       }
       .file-created {
         margin-left: auto;
         flex: 0 0 auto;
         align-self: flex-start;
-        padding-top: 4px;
+        padding-top: 1px;
         font-size: 12px;
         font-weight: 400;
         line-height: 1.4;
@@ -91,9 +93,9 @@
         text-align: right;
       }
       @media (max-width: 480px) {
-        .file-created { font-size: 11px; padding-top: 3px; }
-        .app-title { font-size: 22px; }
-        .app-title-icon { width: 28px; height: 28px; }
+        .file-created { font-size: 11px; padding-top: 2px; }
+        .app-title { font-size: 12px; }
+        .app-title-icon { width: 15px; height: 15px; }
       }
       /* スマホの縦画面ではタイトル「スケジュール管理」の文字は出さず、
          先頭のアイコンだけを残す（見出し自体は読み上げ用に残す） */
@@ -110,7 +112,7 @@
           white-space: nowrap;
           border: 0;
         }
-        .app-title-row { margin-bottom: 6px; }
+        .app-title-row { margin-bottom: 3px; }
       }
       /* A〜Dの予定エリア全体（見出し＋日付列＋予定本体）を、
          1つの大きな枠で囲む。枠の上辺と左右はこの見出し行が持ち、
@@ -200,18 +202,20 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 8px;
+        gap: 5px;
       }
-      .tb-row + .tb-row { margin-top: 8px; }
+      .tb-row + .tb-row { margin-top: 5px; }
+      /* 「今日」ボタンは以前の半分くらいの大きさにする */
       .tb-btn {
-        min-height: 48px;
-        padding: 10px 18px;
-        border: 2px solid var(--ink);
-        border-radius: 8px;
+        min-height: 26px;
+        padding: 4px 9px;
+        border: 1px solid var(--ink);
+        border-radius: 5px;
         background: #ffffff;
         color: var(--ink);
-        font-size: 18px;
+        font-size: 11px;
         font-weight: 700;
+        line-height: 1.35;
       }
       .tb-btn.primary {
         background: var(--accent);
@@ -220,15 +224,16 @@
       }
       .tb-btn:active { transform: translateY(1px); }
       /* 「連携設定」は文字ではなく、背景も枠もないギアの絵だけを表示する
-         （押せる範囲は48pxのまま確保する） */
+         （絵も押せる範囲も以前の半分くらいにする） */
       .tb-btn.tb-btn-icon {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex: 0 0 auto;
-        width: 48px;
-        min-width: 48px;
-        padding: 8px;
+        width: 26px;
+        min-width: 26px;
+        min-height: 26px;
+        padding: 5px;
         border: none;
         border-radius: 0;
         background: transparent;
@@ -241,21 +246,22 @@
       }
       .tb-btn.tb-btn-icon svg {
         display: block;
-        width: 30px;
-        height: 30px;
+        width: 16px;
+        height: 16px;
       }
       /* 日付指定はカレンダーのアイコンだけを表示し、選択すると
          アプリ内のカレンダー（下の #jump-modal）が開く。
          ブラウザ標準の日付入力は使わない（PCとスマホでボタンの名前や
-         押した時の動きが違うため）。押せる範囲はギアボタンと同じ48px */
+         押した時の動きが違うため）。絵も押せる範囲も以前の半分くらいにし、
+         ギアボタンと同じ大きさにする */
       .jump-icon {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex: 0 0 auto;
-        width: 48px;
-        height: 48px;
-        min-height: 48px;
+        width: 26px;
+        height: 26px;
+        min-height: 26px;
         padding: 0;
         border: none;
         background: transparent;
@@ -269,8 +275,8 @@
       }
       .jump-icon svg {
         display: block;
-        width: 30px;
-        height: 30px;
+        width: 16px;
+        height: 16px;
         pointer-events: none;
       }
       .tb-spacer { flex: 1 1 auto; }
@@ -980,8 +986,8 @@
         #board { margin-bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
         /* ボタン行は1行に収め、「連携設定」を右端に置く */
         .tb-row-main { flex-wrap: nowrap; }
-        .tb-row-main .tb-btn { padding: 8px 10px; font-size: 17px; }
-        .tb-row-main .tb-btn.tb-btn-icon { padding: 8px; }
+        .tb-row-main .tb-btn { padding: 4px 6px; font-size: 10px; }
+        .tb-row-main .tb-btn.tb-btn-icon { padding: 5px; }
         .tb-row-main .jump-icon { flex: 0 0 auto; }
         /* 横スクロールはエリアの区切りできちんと止まるようにする。
            日付列（96px）は左に固定表示されるため、その分を
