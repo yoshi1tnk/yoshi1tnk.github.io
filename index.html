@@ -65,7 +65,6 @@
         display: flex;
         align-items: center;
         gap: 4px;
-        margin-bottom: 5px;
       }
       .app-title {
         margin: 0;
@@ -80,11 +79,10 @@
         height: 18px;
         color: var(--accent);
       }
+      /* Ver.表示の右端に連携設定のギアアイコンを置く */
       .file-created {
         margin-left: auto;
         flex: 0 0 auto;
-        align-self: flex-start;
-        padding-top: 1px;
         font-size: 12px;
         font-weight: 400;
         line-height: 1.4;
@@ -93,26 +91,17 @@
         text-align: right;
       }
       @media (max-width: 480px) {
-        .file-created { font-size: 11px; padding-top: 2px; }
+        .file-created { font-size: 11px; }
         .app-title { font-size: 12px; }
         .app-title-icon { width: 15px; height: 15px; }
       }
-      /* スマホの縦画面ではタイトル「スケジュール管理」の文字は出さず、
-         先頭のアイコンだけを残す（見出し自体は読み上げ用に残す） */
+      /* スマホの縦画面でもタイトル「スケジュール管理」の文字を表示し、
+         アイコンと同じくらいの大きさにする */
       @media (max-width: 639px) and (orientation: portrait) {
-        .app-title {
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          margin: -1px;
-          padding: 0;
-          overflow: hidden;
-          clip: rect(0 0 0 0);
-          clip-path: inset(50%);
-          white-space: nowrap;
-          border: 0;
-        }
-        .app-title-row { margin-bottom: 3px; }
+        .app-title { font-size: 17px; }
+      }
+      @media (max-width: 480px) and (orientation: portrait) {
+        .app-title { font-size: 15px; }
       }
       /* A〜Dの予定エリア全体（見出し＋日付列＋予定本体）を、
          1つの大きな枠で囲む。枠の上辺と左右はこの見出し行が持ち、
@@ -131,6 +120,9 @@
         /* 下辺は見出しセル側の区切り線（2px）が担う */
         border-bottom: none;
       }
+      /* 日付列の一番上の枠には、「今日」ボタンと日付指定アイコンを
+         入れる（狭い画面でエリアを横スライドしても、この枠は
+         左に残って押せる） */
       .ah-date {
         flex: 0 0 96px;
         width: 96px;
@@ -138,6 +130,11 @@
         border-bottom: 2px solid #333333;
         position: relative;
         z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 0 4px;
       }
       .ah-areas {
         flex: 1 1 auto;
@@ -198,14 +195,8 @@
       @media (prefers-reduced-motion: reduce) {
         .ah-status.is-busy svg { animation: none; }
       }
-      .tb-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 5px;
-      }
-      .tb-row + .tb-row { margin-top: 5px; }
-      /* 「今日」ボタンは以前の半分くらいの大きさにする */
+      /* 「今日」ボタンは以前の半分くらいの大きさで、
+         日付列の一番上の枠（.ah-date）の中に置く */
       .tb-btn {
         min-height: 26px;
         padding: 4px 9px;
@@ -279,7 +270,8 @@
         height: 16px;
         pointer-events: none;
       }
-      .tb-spacer { flex: 1 1 auto; }
+      /* Ver.表示とギアアイコンの間は少しだけあける */
+      .app-title-row .tb-btn.tb-btn-icon { margin-left: 2px; }
 
       /* ---------- スケジュール本体 ---------- */
       /* 表示画面の左右と下には少し余白をあける（A〜D見出しも同じ
@@ -342,16 +334,16 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 42px;
-        height: 42px;
-        font-size: 26px;
+        width: 38px;
+        height: 38px;
+        font-size: 23px;
         font-weight: 700;
         border: 2.5px solid transparent;
         border-radius: 50%;
       }
       .dnum.today { border-color: var(--blue); color: var(--blue); }
       .dnum, .dow { flex: 0 0 auto; }
-      .dow { font-size: 17px; font-weight: 700; }
+      .dow { font-size: 15px; font-weight: 700; }
       .dow.sat { color: var(--sat); }
       .dow.sun, .dow.hol { color: var(--sun); }
       /* 今日の天気アイコンは、月表示と同じ行の右端に小さく出す */
@@ -425,13 +417,13 @@
       .event .time {
         flex: 0 0 auto;
         font-weight: 700;
-        font-size: 17px;
+        font-size: 15px;
         color: var(--ink);
         font-variant-numeric: tabular-nums;
       }
       .event .title {
         font-weight: 400;
-        font-size: 17px;
+        font-size: 15px;
         line-height: 1.5;
         overflow-wrap: anywhere;
       }
@@ -449,9 +441,9 @@
         line-height: 1.45;
       }
       /* 青い丸が付く予定は、丸と文字が重ならないよう左に余白をあける。
-         余白は通常の2px＋丸の半径7px＋1文字分（17px）で、
+         余白は通常の2px＋丸の半径7px＋1文字分（15px）で、
          JS側の DOT_SHIFT と合わせている */
-      .event.has-dot { padding-left: 26px; }
+      .event.has-dot { padding-left: 24px; }
       .event { cursor: pointer; }
       .event:hover, .event:focus-visible { background: #e3e3e3; outline: 2px solid var(--accent); outline-offset: -2px; }
       .day.off .event:hover, .day.off .event:focus-visible { background: #f3cbd6; }
@@ -984,11 +976,10 @@
         #areaHeader, #board { margin-left: 8px; margin-right: 8px; }
         /* 狭い画面でも、大枠の下辺と画面最下部の間に少し空白をあける */
         #board { margin-bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
-        /* ボタン行は1行に収め、「連携設定」を右端に置く */
-        .tb-row-main { flex-wrap: nowrap; }
-        .tb-row-main .tb-btn { padding: 4px 6px; font-size: 10px; }
-        .tb-row-main .tb-btn.tb-btn-icon { padding: 5px; }
-        .tb-row-main .jump-icon { flex: 0 0 auto; }
+        /* 日付列の一番上の枠（96px）の中に「今日」ボタンと
+           日付指定アイコンが収まるよう、ボタンを少し細くする */
+        .ah-date .tb-btn { padding: 4px 6px; font-size: 10px; }
+        .ah-date .jump-icon { flex: 0 0 auto; }
         /* 横スクロールはエリアの区切りできちんと止まるようにする。
            日付列（96px）は左に固定表示されるため、その分を
            scroll-padding-left で差し引き、エリアの左端が日付列の
@@ -1049,8 +1040,16 @@
         </svg>
         <h1 class="app-title">スケジュール管理</h1>
         <span class="file-created" id="fileCreated">Ver. 2026/12/12 14:34</span>
+        <button type="button" class="tb-btn tb-btn-icon" id="btnSettings" aria-label="連携設定" title="連携設定">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
       </div>
-      <div class="tb-row tb-row-main">
+    </div>
+    <div id="areaHeader">
+      <div class="ah-date">
         <button type="button" class="tb-btn primary" id="btnToday">今日</button>
         <button type="button" class="jump-icon" id="btnJumpDate" aria-label="日付指定" title="日付指定" aria-haspopup="dialog" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -1066,17 +1065,7 @@
             <path d="M16.5 17.5h.01"></path>
           </svg>
         </button>
-        <span class="tb-spacer"></span>
-        <button type="button" class="tb-btn tb-btn-icon" id="btnSettings" aria-label="連携設定" title="連携設定">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </button>
       </div>
-    </div>
-    <div id="areaHeader">
-      <div class="ah-date"></div>
       <div class="ah-areas" id="ahAreas">
         <div class="ah-cell" data-area="A"><span class="ah-title">A</span><span class="ah-status is-unlinked" data-status-for="A" role="status" title="A：未連携" aria-label="A：未連携"></span></div>
         <div class="ah-cell" data-area="B"><span class="ah-title">B</span><span class="ah-status is-unlinked" data-status-for="B" role="status" title="B：未連携" aria-label="B：未連携"></span></div>
@@ -1921,7 +1910,7 @@ function jsonOut_(obj) {
       // （丸の右端と文字の間に1文字分の間隔があく。一番左のエリアの
       // 予定も含め、全ての共通予定で同じ間隔にする）。
       var DOT_R = 7;
-      var DOT_SHIFT = 24; // 丸の半径7px＋1文字分（17px）。CSSの .has-dot の余白と合わせる
+      var DOT_SHIFT = 22; // 丸の半径7px＋1文字分（15px）。CSSの .has-dot の余白と合わせる
       function updateConnectors() {
         var groupsByDate = linkedGroupsByDate();
         var rows = daysEl.querySelectorAll(".day");
