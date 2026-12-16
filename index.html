@@ -29,9 +29,17 @@
         --toolbar-h: 108px;
       }
       * { box-sizing: border-box; }
-      html { background: var(--bg); }
+      html { background: var(--bg); height: 100%; }
+      /* 画面全体を縦に並べ、予定の大枠（#board）が残りの高さに収まる
+         ようにする。大枠の下辺と画面最下部の間には少し空白をあけ、
+         予定の縦スクロールは大枠の中で行う */
       body {
         margin: 0;
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
         background: var(--bg);
         color: var(--ink);
         font-family: "BIZ UDPGothic", "BIZ UDPゴシック", "UD Shin Go", "UD新ゴ", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", "Meiryo UI", Meiryo, sans-serif;
@@ -42,10 +50,9 @@
       button, select, input { font: inherit; color: inherit; }
       button { cursor: pointer; }
 
-      /* ---------- ツールバー＋A〜D見出し（縦スクロールしても上に残る） ---------- */
+      /* ---------- ツールバー＋A〜D見出し（大枠の上に常時表示） ---------- */
       #topbar {
-        position: sticky;
-        top: 0;
+        flex: 0 0 auto;
         z-index: 30;
         background: var(--bg);
       }
@@ -107,8 +114,8 @@
       }
       /* A〜Dの予定エリア全体（見出し＋日付列＋予定本体）を、
          1つの大きな枠で囲む。枠の上辺と左右はこの見出し行が持ち、
-         左右と下辺は下の #board が持つ。見出しは縦スクロールしても
-         上に残るため、枠の左右の線は本体側と一直線につながる */
+         左右と下辺は下の #board が持つ。見出しは大枠の上に常時
+         表示されるため、枠の左右の線は本体側と一直線につながる */
       #areaHeader {
         display: flex;
         align-items: stretch;
@@ -268,11 +275,17 @@
       /* ---------- スケジュール本体 ---------- */
       /* 表示画面の左右と下には少し余白をあける（A〜D見出しも同じ
          左右マージンにして、列の位置がずれないようにする）。
-         大きな枠の左右と下辺はここが持つ。枠の下にあける余白
-         （右下の「＋」ボタンに最後の日が隠れないための140px＋20px）は
-         枠の外側になるよう、paddingではなくmarginで確保する */
+         大きな枠の左右と下辺はここが持つ。枠は画面内に収め、
+         下辺と画面最下部の間に少し空白をあける（端末の下部バーや
+         ホームインジケーターの分も足す）。予定の縦スクロールは
+         この枠の中で行う */
       #board {
-        margin: 0 16px 160px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        margin: 0 16px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         border-left: 3px solid #333333;
         border-right: 3px solid #333333;
         border-bottom: 3px solid #333333;
@@ -958,22 +971,35 @@
            A〜Dの列幅（100vw基準の計算）から差し引く */
         #toolbar { padding-left: 20px; padding-right: 20px; }
         #areaHeader, #board { margin-left: 8px; margin-right: 8px; }
-        /* 枠の下の余白は、狭い画面でも「＋」ボタン分の140pxを残す */
-        #board { margin-bottom: 154px; }
+        /* 狭い画面でも、大枠の下辺と画面最下部の間に少し空白をあける */
+        #board { margin-bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
         /* ボタン行は1行に収め、「連携設定」を右端に置く */
         .tb-row-main { flex-wrap: nowrap; }
         .tb-row-main .tb-btn { padding: 8px 10px; font-size: 17px; }
         .tb-row-main .tb-btn.tb-btn-icon { padding: 8px; }
         .tb-row-main .jump-icon { flex: 0 0 auto; }
-        #board { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        /* 横スクロールはエリアの区切りできちんと止まるようにする。
+           日付列（96px）は左に固定表示されるため、その分を
+           scroll-padding-left で差し引き、エリアの左端が日付列の
+           すぐ右に来る位置で止まるようにする */
+        #board {
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          scroll-snap-type: x mandatory;
+          scroll-padding-left: 96px;
+        }
         #boardInner { width: max-content; min-width: 100%; }
         .day { width: max-content; min-width: 100%; }
         .areas { flex: 0 0 auto; }
         /* 列幅は「画面幅 − 日付列96px − 左右マージン16px − 大きな枠の
-           左右3pxずつ」で、枠の中で1エリアがちょうど収まる幅にする */
+           左右3pxずつ」で、枠の中で1エリアがちょうど収まる幅にする。
+           各エリアのセルをスナップ位置にし、勢いよく滑らせても
+           1エリアずつ区切りで止まるようにする */
         .slot-cell {
           flex: 0 0 calc(100vw - 96px - 16px - 6px);
           width: calc(100vw - 96px - 16px - 6px);
+          scroll-snap-align: start;
+          scroll-snap-stop: always;
         }
         /* A〜D見出しも本体の横スライドに合わせて動く（日付の上は固定） */
         .ah-areas {
@@ -1530,6 +1556,8 @@ function jsonOut_(obj) {
 
       /* ================= 日リストの描画 ================= */
       var daysEl = document.getElementById("days");
+      // 予定の大枠。縦スクロール（と狭い画面での横スライド）はこの中で行う
+      var boardEl = document.getElementById("board");
       var AREAS = ["A", "B", "C", "D"];
       // スプレッドシートからの読み込みに失敗したエリア。
       // true のエリアは予定を表示せず「読み込みに失敗しました」だけを表示し、
@@ -1769,8 +1797,8 @@ function jsonOut_(obj) {
         updateConnectors();
       }
       function prependDays(count) {
-        var oldHeight = document.documentElement.scrollHeight;
-        var oldY = window.scrollY;
+        var oldHeight = boardEl.scrollHeight;
+        var oldY = boardEl.scrollTop;
         var frag = document.createDocumentFragment();
         var newStart = addDays(rangeStart, -count);
         for (var d = new Date(newStart); d < rangeStart; d = addDays(d, 1)) {
@@ -1778,8 +1806,8 @@ function jsonOut_(obj) {
         }
         daysEl.insertBefore(frag, daysEl.firstChild);
         rangeStart = newStart;
-        var diff = document.documentElement.scrollHeight - oldHeight;
-        window.scrollTo(0, oldY + diff);
+        var diff = boardEl.scrollHeight - oldHeight;
+        boardEl.scrollTop = oldY + diff;
         updateConnectors();
       }
       function appendDays(count) {
@@ -1960,16 +1988,15 @@ function jsonOut_(obj) {
         document.fonts.ready.then(function () { updateConnectors(); });
       }
 
-      /* ================= スクロールで前後を読み込む ================= */
+      /* ================= 大枠内のスクロールで前後を読み込む ================= */
       var loading = false;
-      window.addEventListener("scroll", function () {
+      boardEl.addEventListener("scroll", function () {
         if (loading) return;
-        var doc = document.documentElement;
-        if (window.scrollY < 900) {
+        if (boardEl.scrollTop < 900) {
           loading = true;
           prependDays(45);
           loading = false;
-        } else if (window.scrollY + window.innerHeight > doc.scrollHeight - 1200) {
+        } else if (boardEl.scrollTop + boardEl.clientHeight > boardEl.scrollHeight - 1200) {
           loading = true;
           appendDays(45);
           loading = false;
@@ -1977,7 +2004,6 @@ function jsonOut_(obj) {
       }, { passive: true });
 
       /* ================= A〜D見出しを本体の横スライドに連動（狭い画面） ================= */
-      var boardEl = document.getElementById("board");
       var ahAreasEl = document.getElementById("ahAreas");
       function syncAreaHeader() {
         if (window.innerWidth < 640) {
@@ -1990,7 +2016,6 @@ function jsonOut_(obj) {
       window.addEventListener("resize", syncAreaHeader);
 
       /* ================= 指定日へ移動（前日が一番上、指定日が2日目） ================= */
-      var toolbar = document.getElementById("topbar");
       function scrollToDate(target) {
         var key = toKey(target);
         if (target < addDays(rangeStart, 2) || target > addDays(rangeEnd, -2)) {
@@ -2000,8 +2025,9 @@ function jsonOut_(obj) {
         if (!prev) prev = document.getElementById("day-" + key);
         if (!prev) return;
         var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        var top = prev.getBoundingClientRect().top + window.scrollY - toolbar.offsetHeight;
-        window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+        // 大枠の中で、前日が枠の一番上（見出しのすぐ下）に来る位置へ
+        var top = boardEl.scrollTop + prev.getBoundingClientRect().top - boardEl.getBoundingClientRect().top - 3;
+        boardEl.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
       }
       /* ================= 日付指定カレンダー ================= */
       // ブラウザ標準の日付入力は、PCでは「削除」「今日」、スマホでは
@@ -3172,12 +3198,12 @@ function jsonOut_(obj) {
       AREAS.forEach(function (a) { if (gasConfigs[a]) loadFromGas(a); });
       // 今日の天気アイコンを取得する（失敗しても表示なしで続行する）
       fetchTodayWeather();
-      // 起動時は「前日が一番上、今日が2日目」になる位置へ
+      // 起動時は大枠の中で「前日が一番上、今日が2日目」になる位置へ
       requestAnimationFrame(function () {
         var prev = document.getElementById("day-" + toKey(addDays(t0, -1)));
         if (prev) {
-          var top = prev.getBoundingClientRect().top + window.scrollY - toolbar.offsetHeight;
-          window.scrollTo(0, Math.max(0, top));
+          var top = boardEl.scrollTop + prev.getBoundingClientRect().top - boardEl.getBoundingClientRect().top - 3;
+          boardEl.scrollTop = Math.max(0, top);
         }
       });
     </script>
