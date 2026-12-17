@@ -471,21 +471,21 @@
       /* 予定の文字色（追加・編集画面の色の丸で指定）。
          時刻と内容の両方を指定色で表示する。「休み」は下の
          赤いバッジ表示が優先される */
-      .event.color-black .time, .event.color-black .title { color: #1b1b1b; }
-      .event.color-red .time, .event.color-red .title { color: #c21818; }
-      .event.color-blue .time, .event.color-blue .title { color: #0b4fa8; }
-      .event.color-green .time, .event.color-green .title { color: #0e6b2e; }
-      .event.color-orange .time, .event.color-orange .title { color: #b34a00; }
+      .event.color-black .time, .event.color-black .title { color: #000000; }
+      .event.color-red .time, .event.color-red .title { color: #e60012; }
+      .event.color-blue .time, .event.color-blue .title { color: #005aff; }
+      .event.color-green .time, .event.color-green .title { color: #00913a; }
+      .event.color-orange .time, .event.color-orange .title { color: #f06400; }
       /* 予定の内容が「休み」のものは、淡い赤の角丸背景に赤文字で表示する
          （土日祝の淡いピンク背景の上でも分かるよう、薄い赤の縁も付ける） */
-      .event.is-rest .time { color: #c21818; }
+      .event.is-rest .time { color: #e60012; }
       .event.is-rest .title {
         display: inline-block;
         padding: 1px 11px;
         background: #fbdcdc;
         border: 1px solid #f0a8a8;
         border-radius: 999px;
-        color: #c21818;
+        color: #e60012;
         font-weight: 700;
         line-height: 1.45;
       }
@@ -824,8 +824,8 @@
       #modal .color-field { margin: 0 0 12px; min-width: 0; }
       .color-picker { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 8px; padding: 2px; }
       .color-picker .color-dot {
-        width: 44px;
-        height: 44px;
+        width: 36px;
+        height: 36px;
         margin: 0;
         padding: 0;
         border-radius: 50%;
@@ -837,8 +837,8 @@
         -webkit-tap-highlight-color: transparent;
       }
       .color-picker .color-dot svg {
-        width: 24px;
-        height: 24px;
+        width: 20px;
+        height: 20px;
         opacity: 0;
         pointer-events: none;
       }
@@ -847,11 +847,11 @@
         outline: 3px solid var(--blue);
         outline-offset: 2px;
       }
-      .color-picker .color-dot.color-black { background: #1b1b1b; }
-      .color-picker .color-dot.color-red { background: #c21818; }
-      .color-picker .color-dot.color-blue { background: #0b4fa8; }
-      .color-picker .color-dot.color-green { background: #0e6b2e; }
-      .color-picker .color-dot.color-orange { background: #b34a00; }
+      .color-picker .color-dot.color-black { background: #000000; }
+      .color-picker .color-dot.color-red { background: #e60012; }
+      .color-picker .color-dot.color-blue { background: #005aff; }
+      .color-picker .color-dot.color-green { background: #00913a; }
+      .color-picker .color-dot.color-orange { background: #f06400; }
       /* 内容が「休み」の時は赤に固定され、他の色は選べない */
       .color-picker.is-forced .color-dot { cursor: not-allowed; }
       .color-picker.is-forced .color-dot:not(.color-red) { opacity: 0.35; }
@@ -1187,6 +1187,7 @@
       <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <h2 id="modalTitle">予定を追加</h2>
         <div id="editWarning" class="modal-warning hidden" role="alert"></div>
+        <div id="rangeWarning" class="modal-warning hidden" role="alert"></div>
         <form id="eventForm">
           <div class="field">
             <label for="fDate">日付</label>
@@ -1344,6 +1345,10 @@
           <p><strong>コードを貼り替えただけでは反映されません。</strong>貼り替えて保存した後、「デプロイを管理」→編集（鉛筆アイコン）→バージョンで「新しいバージョン」を選んで「デプロイ」を押してください。「新しいデプロイ」を作った場合はURLが新しくなるので、連携設定のウェブアプリURLも新しいものに入力し直してください。旧バージョンのまま終了時間や黒以外の文字色を保存しようとすると、この画面に警告が出て「保存しました」とは表示されません。Apps Scriptを更新した後は、予定を開いて保存し直してください。</p>
         </div>
         <div class="approval-guide">
+          <p class="ag-title">保存期間について</p>
+          <p>スプレッドシートに保存される予定は、<strong>本日から2年前〜2年後</strong>の日付のものだけです。範囲外の予定は、そのエリアを保存した時にスプレッドシートから削除されます（保存していないエリアの範囲外の予定は、次にそのエリアを保存するまで残ります）。範囲外の日付で予定を追加・変更しようとすると、警告が表示されて保存されません。</p>
+        </div>
+        <div class="approval-guide">
           <p class="ag-title">初回デプロイ時のGoogle承認画面について</p>
           <p>Apps Scriptを初めてデプロイすると、Googleの承認画面で<strong>「このアプリはGoogleで確認されていません」</strong>と表示されることがあります。これは自分で作ったApps Scriptでは通常出る表示です。慌てず、次の順に進めてください。</p>
           <ol>
@@ -1480,6 +1485,39 @@ function jsonOut_(obj) {
         return new Date(n.getFullYear(), n.getMonth(), n.getDate());
       }
       var DOW = ["日", "月", "火", "水", "木", "金", "土"];
+
+      /* ================= 保存期間（本日から2年前〜2年後） ================= */
+      // スプレッドシートに保存する予定は、本日を基準に2年前から
+      // 2年後までの日付のものに限定する（両端の日を含む）。
+      // 範囲外の予定は、そのエリアの保存（データ更新）の時に
+      // スプレッドシートから削除され、範囲外の日付での追加・変更は
+      // 警告を表示して保存しない。うるう年の2月29日が本日の場合は、
+      // 2年前・2年後の2月28日を境目にする。
+      function addYearsClamped(d, n) {
+        var lastDay = new Date(d.getFullYear() + n, d.getMonth() + 1, 0).getDate();
+        return new Date(d.getFullYear() + n, d.getMonth(), Math.min(d.getDate(), lastDay));
+      }
+      function retentionRange() {
+        var t = todayDate();
+        return { start: toKey(addYearsClamped(t, -2)), end: toKey(addYearsClamped(t, 2)) };
+      }
+      function isWithinRetention(dateKey) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey || "")) return false;
+        var r = retentionRange();
+        return dateKey >= r.start && dateKey <= r.end;
+      }
+      // 保存時に削除する対象かどうか。日付として読めない行
+      // （シートへ手入力された想定外の形式など）は、範囲外と
+      // 判定できないため削除しない
+      function isOutOfRetention(dateKey) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey || "")) return false;
+        var r = retentionRange();
+        return dateKey < r.start || dateKey > r.end;
+      }
+      function formatDateJa(dateKey) {
+        var d = parseKey(dateKey);
+        return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日";
+      }
 
       /* ================= 日本の祝日 ================= */
       function nthMonday(y, m, n) { // m: 0始まり
@@ -2599,6 +2637,26 @@ function jsonOut_(obj) {
           editWarningEl.classList.add("hidden");
         }
       }
+      // 保存期間（本日から2年前〜2年後）の範囲外の日付で保存しようとした
+      // 時の警告。警告を出して保存せず、画面は開いたままにして
+      // 日付を直せるようにする
+      var rangeWarningEl = document.getElementById("rangeWarning");
+      function hideRangeWarning() {
+        if (!rangeWarningEl) return;
+        rangeWarningEl.textContent = "";
+        rangeWarningEl.classList.add("hidden");
+      }
+      function showRangeWarning(dateKey) {
+        if (!rangeWarningEl) return;
+        var r = retentionRange();
+        rangeWarningEl.textContent = "保存できません：" + formatDateJa(dateKey) + "は保存期間（本日から2年前〜2年後：" + formatDateJa(r.start) + "〜" + formatDateJa(r.end) + "）の範囲外です。日付を範囲内に直してから保存してください。";
+        rangeWarningEl.classList.remove("hidden");
+        // 警告が画面上部で見えるよう、先頭に戻す
+        document.getElementById("modal").scrollTop = 0;
+      }
+      // 日付を直し始めたら警告は一旦消す（保存時に再チェックする）
+      fDate.addEventListener("input", hideRangeWarning);
+      fDate.addEventListener("change", hideRangeWarning);
 
       // エリア選択：追加画面では複数選択でき、選んだエリアすべてに同じ予定が入る。
       // 編集画面では、その予定が入っているエリア1つだけを選ぶ（変更すると移動）。
@@ -2808,6 +2866,7 @@ function jsonOut_(obj) {
         colorBeforeRest = null;
         setColor("black");
         syncColorForTitle();
+        hideRangeWarning();
         updateEditWarning();
         openModal();
         // フォーカスで画面がスクロールして上部の警告が画面外に
@@ -2851,6 +2910,7 @@ function jsonOut_(obj) {
         colorBeforeRest = null;
         setColor(eventColor(e));
         syncColorForTitle();
+        hideRangeWarning();
         updateEditWarning();
         openModal();
         // フォーカスで画面がスクロールして上部の警告が画面外に
@@ -2885,6 +2945,15 @@ function jsonOut_(obj) {
         var date = fDate.value;
         var title = fTitle.value.replace(/^\s+|\s+$/g, "");
         if (!date || !title) { fTitle.focus(); return; }
+        // 保存期間（本日から2年前〜2年後）の範囲外の日付は、
+        // 警告を表示して保存しない（追加・変更とも。既存の予定も
+        // 変更されず、そのまま残る。画面は開いたままにする）
+        if (!isWithinRetention(date)) {
+          showRangeWarning(date);
+          fDate.focus({ preventScroll: true });
+          return;
+        }
+        hideRangeWarning();
         var targets = getAreas().filter(function (a) { return !isLoadFailed(a); });
         if (targets.length === 0) {
           var av2 = availableAreas();
@@ -3358,7 +3427,13 @@ function jsonOut_(obj) {
         // 順に並べ替える。操作していない日は今の相対順序のまま保存する。
         var resortSnapshot = {};
         for (var rd in pendingResortDates[area]) resortSnapshot[rd] = pendingResortDates[area][rd];
-        var sortedEvents = areaEventsArray(area, resortSnapshot);
+        var areaEvents = areaEventsArray(area, resortSnapshot);
+        // 保存期間（本日から2年前〜2年後）の範囲外の予定は送らず、
+        // この保存（データ更新）でスプレッドシートから削除する。
+        // 手元の予定は、保存が成功した時点で消す（保存に失敗したら
+        // 手元には残り、次回の保存で改めて削除される）
+        var prunedEvents = areaEvents.filter(function (e) { return isOutOfRetention(e.date); });
+        var sortedEvents = areaEvents.filter(function (e) { return !isOutOfRetention(e.date); });
         // 並べ替えた結果を現在の並び順として覚え直す（次回の保存で、
         // 今回見直した日が「操作していない日」になっても、保存した
         // 順序のまま保たれるように。順序番号の集合自体は変えない）
@@ -3436,6 +3511,21 @@ function jsonOut_(obj) {
             // 成功応答（ok:true）でなければ、理由つきで失敗として扱う。
             // 以前は認証画面などが返っても「保存済み」と出ることがあった
             parseGasResponse(r.status, r.ok, r.txt);
+            // 保存期間の範囲外の予定はシートから消えたので、手元からも
+            // 消す。保存中に範囲内の日付へ直された・別エリアへ移された・
+            // 削除された予定は対象から外す（直された分は、操作時に
+            // 予約された次の保存でシートへ書き戻される）
+            var prunedCount = 0;
+            var prunedDates = {};
+            prunedEvents.forEach(function (e) {
+              if (events[e.id] === e && e.area === area && isOutOfRetention(e.date)) {
+                delete events[e.id];
+                delete eventOrder[e.id];
+                prunedDates[e.date] = true;
+                prunedCount++;
+              }
+            });
+            for (var pd in prunedDates) refreshDay(pd);
             // 終了時間や黒以外の文字色を送った場合は、シートを読み戻して
             // 実際に残っているか確認してから「保存しました」と出す
             // （旧バージョンのApps Scriptは終了時間や文字色を黙って
@@ -3454,6 +3544,7 @@ function jsonOut_(obj) {
               // （旧バージョンのままのエリアは、警告アイコンのままにする）
               setAreaStatus(area, gasOutdated[area] ? outdatedStatusText(area) : "連携中");
               showSaveToast("保存しました（" + areaTitle(area) + " のスプレッドシートに保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()) + "）" +
+                (prunedCount ? "※保存期間（本日から2年前〜2年後）の範囲外の予定" + prunedCount + "件を削除しました" : "") +
                 (verified === null ? "※保存後の確認はできませんでした" : ""));
             });
           })
