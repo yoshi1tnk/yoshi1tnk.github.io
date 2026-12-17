@@ -821,25 +821,13 @@
       #modal .picker-hint.hidden { display: none; }
       /* 文字色のラジオボタン（「予定の内容」欄の下に横並び） */
       #modal .color-field { border: none; margin: 0 0 12px; padding: 0; min-width: 0; }
-      #modal .color-field legend {
-        font-weight: 700;
-        font-size: 14px;
-        line-height: 1.4;
-        margin-bottom: 3px;
-        padding: 0;
-      }
       .color-picker { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 2px 4px; }
-      @media (max-width: 374px) { .color-picker { flex-wrap: wrap; justify-content: flex-start; gap: 2px 12px; } }
       .color-picker label {
         display: inline-flex;
         align-items: center;
-        gap: 3px;
+        gap: 5px;
         min-height: 38px;
-        padding: 5px 1px;
-        font-size: 14px;
-        white-space: nowrap;
-        font-weight: 700;
-        line-height: 1.35;
+        padding: 5px 8px;
         cursor: pointer;
       }
       .color-picker input[type="radio"] {
@@ -849,8 +837,8 @@
         flex: 0 0 auto;
       }
       .color-picker .swatch {
-        width: 12px;
-        height: 12px;
+        width: 16px;
+        height: 16px;
         border-radius: 50%;
         border: 1px solid rgba(0, 0, 0, 0.35);
         flex: 0 0 auto;
@@ -1242,14 +1230,13 @@
             <label for="fTitle">予定の内容</label>
             <input type="text" id="fTitle" placeholder="例：読み聞かせ" autocomplete="off" />
           </div>
-          <fieldset class="color-field">
-            <legend>文字色</legend>
+          <fieldset class="color-field" aria-label="文字色">
             <div class="color-picker" id="colorPicker">
-              <label class="color-black"><input type="radio" name="fColor" value="black" aria-label="黒" checked /><span class="swatch" aria-hidden="true"></span>黒</label>
-              <label class="color-red"><input type="radio" name="fColor" value="red" aria-label="赤" /><span class="swatch" aria-hidden="true"></span>赤</label>
-              <label class="color-blue"><input type="radio" name="fColor" value="blue" aria-label="青" /><span class="swatch" aria-hidden="true"></span>青</label>
-              <label class="color-green"><input type="radio" name="fColor" value="green" aria-label="緑" /><span class="swatch" aria-hidden="true"></span>緑</label>
-              <label class="color-orange"><input type="radio" name="fColor" value="orange" aria-label="オレンジ" /><span class="swatch" aria-hidden="true"></span>オレンジ</label>
+              <label class="color-black" title="黒"><input type="radio" name="fColor" value="black" aria-label="黒" checked /><span class="swatch" aria-hidden="true"></span></label>
+              <label class="color-red" title="赤"><input type="radio" name="fColor" value="red" aria-label="赤" /><span class="swatch" aria-hidden="true"></span></label>
+              <label class="color-blue" title="青"><input type="radio" name="fColor" value="blue" aria-label="青" /><span class="swatch" aria-hidden="true"></span></label>
+              <label class="color-green" title="緑"><input type="radio" name="fColor" value="green" aria-label="緑" /><span class="swatch" aria-hidden="true"></span></label>
+              <label class="color-orange" title="オレンジ"><input type="radio" name="fColor" value="orange" aria-label="オレンジ" /><span class="swatch" aria-hidden="true"></span></label>
             </div>
           </fieldset>
           <div class="modal-actions">
