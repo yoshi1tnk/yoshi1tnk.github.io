@@ -824,8 +824,8 @@
       #modal .color-field { margin: 0 0 12px; min-width: 0; }
       .color-picker { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 8px; padding: 2px; }
       .color-picker .color-dot {
-        width: 36px;
-        height: 36px;
+        width: 26px;
+        height: 26px;
         margin: 0;
         padding: 0;
         border-radius: 50%;
@@ -837,8 +837,8 @@
         -webkit-tap-highlight-color: transparent;
       }
       .color-picker .color-dot svg {
-        width: 20px;
-        height: 20px;
+        width: 14px;
+        height: 14px;
         opacity: 0;
         pointer-events: none;
       }
@@ -1190,10 +1190,6 @@
         <div id="rangeWarning" class="modal-warning hidden" role="alert"></div>
         <form id="eventForm">
           <div class="field">
-            <label for="fDate">日付</label>
-            <input type="date" id="fDate" required />
-          </div>
-          <div class="field">
             <label id="areaPickerLabel">追加先のエリア</label>
             <div class="area-picker" id="areaPicker">
               <button type="button" data-area="A" class="selected" aria-pressed="true"><span class="picker-label">A</span></button>
@@ -1202,6 +1198,10 @@
               <button type="button" data-area="D" aria-pressed="false"><span class="picker-label">D</span></button>
             </div>
             <p class="picker-hint hidden" id="areaPickerHint"></p>
+          </div>
+          <div class="field">
+            <label for="fDate">日付</label>
+            <input type="date" id="fDate" required />
           </div>
           <div class="field">
             <label for="fTime">開始時間</label>
