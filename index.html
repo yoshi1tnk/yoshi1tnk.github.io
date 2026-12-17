@@ -468,6 +468,14 @@
         line-height: 1.5;
         overflow-wrap: anywhere;
       }
+      /* 予定の文字色（追加・編集画面のラジオボタンで指定）。
+         時刻と内容の両方を指定色で表示する。「休み」は下の
+         赤いバッジ表示が優先される */
+      .event.color-black .time, .event.color-black .title { color: #1b1b1b; }
+      .event.color-red .time, .event.color-red .title { color: #c21818; }
+      .event.color-blue .time, .event.color-blue .title { color: #0b4fa8; }
+      .event.color-green .time, .event.color-green .title { color: #0e6b2e; }
+      .event.color-orange .time, .event.color-orange .title { color: #b34a00; }
       /* 予定の内容が「休み」のものは、淡い赤の角丸背景に赤文字で表示する
          （土日祝の淡いピンク背景の上でも分かるよう、薄い赤の縁も付ける） */
       .event.is-rest .time { color: #c21818; }
@@ -811,6 +819,60 @@
       }
       #modal .picker-hint { font-size: 13px; margin-top: 5px; line-height: 1.45; }
       #modal .picker-hint.hidden { display: none; }
+      /* 文字色のラジオボタン（「予定の内容」欄の下に横並び） */
+      #modal .color-field { border: none; margin: 0 0 12px; padding: 0; min-width: 0; }
+      #modal .color-field legend {
+        font-weight: 700;
+        font-size: 14px;
+        line-height: 1.4;
+        margin-bottom: 3px;
+        padding: 0;
+      }
+      .color-picker { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 2px 4px; }
+      @media (max-width: 374px) { .color-picker { flex-wrap: wrap; justify-content: flex-start; gap: 2px 12px; } }
+      .color-picker label {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        min-height: 38px;
+        padding: 5px 1px;
+        font-size: 14px;
+        white-space: nowrap;
+        font-weight: 700;
+        line-height: 1.35;
+        cursor: pointer;
+      }
+      .color-picker input[type="radio"] {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        flex: 0 0 auto;
+      }
+      .color-picker .swatch {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 1px solid rgba(0, 0, 0, 0.35);
+        flex: 0 0 auto;
+      }
+      .color-picker label.color-black { color: #1b1b1b; }
+      .color-picker label.color-black .swatch { background: #1b1b1b; }
+      .color-picker label.color-black input[type="radio"] { accent-color: #1b1b1b; }
+      .color-picker label.color-red { color: #c21818; }
+      .color-picker label.color-red .swatch { background: #c21818; }
+      .color-picker label.color-red input[type="radio"] { accent-color: #c21818; }
+      .color-picker label.color-blue { color: #0b4fa8; }
+      .color-picker label.color-blue .swatch { background: #0b4fa8; }
+      .color-picker label.color-blue input[type="radio"] { accent-color: #0b4fa8; }
+      .color-picker label.color-green { color: #0e6b2e; }
+      .color-picker label.color-green .swatch { background: #0e6b2e; }
+      .color-picker label.color-green input[type="radio"] { accent-color: #0e6b2e; }
+      .color-picker label.color-orange { color: #b34a00; }
+      .color-picker label.color-orange .swatch { background: #b34a00; }
+      .color-picker label.color-orange input[type="radio"] { accent-color: #b34a00; }
+      /* 内容が「休み」の時は赤に固定され、他の色は選べない */
+      .color-picker.is-forced label { cursor: not-allowed; }
+      .color-picker.is-forced label:not(.color-red) { opacity: 0.45; }
       /* 読み込み失敗中のエリアがある時の警告（変更画面）。
          警告を出すだけで、変更・削除はそのまま続行できる */
       #modal .modal-warning {
@@ -1180,6 +1242,16 @@
             <label for="fTitle">予定の内容</label>
             <input type="text" id="fTitle" placeholder="例：読み聞かせ" autocomplete="off" />
           </div>
+          <fieldset class="color-field">
+            <legend>文字色</legend>
+            <div class="color-picker" id="colorPicker">
+              <label class="color-black"><input type="radio" name="fColor" value="black" aria-label="黒" checked /><span class="swatch" aria-hidden="true"></span>黒</label>
+              <label class="color-red"><input type="radio" name="fColor" value="red" aria-label="赤" /><span class="swatch" aria-hidden="true"></span>赤</label>
+              <label class="color-blue"><input type="radio" name="fColor" value="blue" aria-label="青" /><span class="swatch" aria-hidden="true"></span>青</label>
+              <label class="color-green"><input type="radio" name="fColor" value="green" aria-label="緑" /><span class="swatch" aria-hidden="true"></span>緑</label>
+              <label class="color-orange"><input type="radio" name="fColor" value="orange" aria-label="オレンジ" /><span class="swatch" aria-hidden="true"></span>オレンジ</label>
+            </div>
+          </fieldset>
           <div class="modal-actions">
             <button type="button" id="btnDelete" class="delete" hidden>予定削除</button>
             <button type="button" id="btnCancel">キャンセル</button>
@@ -1284,11 +1356,11 @@
           <li>この「デプロイ手順」を閉じて連携設定画面に戻り、A〜Dのエリアごとに各エリアの欄へそのエリア用のウェブアプリURLだけを入力して「設定を保存」を押してください。エリアごとに別のスプレッドシートを使えます（下のコードは各スプレッドシートのApps Scriptに同じものを貼ります）。各エリアの「表示タイトル」も連携設定画面で指定できます。タイトルを入力すると、メイン画面ではA〜Dの代わりにそのタイトルだけが表示されます（連携設定画面では、区別のためにエリアA〜Dの表示が残ります）。表示タイトルだけを変更したい場合は、URLはそのままで構いません。</li>
         </ol>
         <div class="approval-guide">
-          <p class="ag-title">すでに連携している方へ：終了時間の追加について</p>
-          <p>終了時間は、シートの末尾のF列（<strong>endTime</strong>）に入ります。シートの列を手作業で増やす必要はありません。今ある予定はF列が空欄＝終了時間なしとして、そのまま引き継がれます。見出しは最初の保存で自動的に6列になります。</p>
-          <p><strong>作業の順番：</strong>まず連携中の全エリアのApps Scriptを下の新しいコードに貼り替え、新しいバージョンで再デプロイしてください（「デプロイを管理」から既存デプロイのバージョンを上げればURLは変わりません）。その後にこのHTMLを使ってください。順番が逆だと、古いコードが終了時間を保存せず、消えてしまいます。</p>
-          <p>終了時間を入れ始めた後は、古いHTMLファイルで保存しないでください。古いHTMLで保存すると、終了時間の列が空欄で上書きされてしまいます。</p>
-          <p><strong>コードを貼り替えただけでは反映されません。</strong>貼り替えて保存した後、「デプロイを管理」→編集（鉛筆アイコン）→バージョンで「新しいバージョン」を選んで「デプロイ」を押してください。「新しいデプロイ」を作った場合はURLが新しくなるので、連携設定のウェブアプリURLも新しいものに入力し直してください。旧バージョンのまま終了時間を保存しようとすると、この画面に警告が出て「保存しました」とは表示されません。Apps Scriptを更新した後は、予定を開いて保存し直してください。</p>
+          <p class="ag-title">すでに連携している方へ：終了時間・文字色の追加について</p>
+          <p>終了時間はシートのF列（<strong>endTime</strong>）、文字色は末尾のG列（<strong>color</strong>）に入ります。シートの列を手作業で増やす必要はありません。今ある予定は、F列が空欄＝終了時間なし、G列が空欄＝黒（内容が「休み」の予定は赤）として、そのまま引き継がれます。見出しは最初の保存で自動的に7列になります。</p>
+          <p><strong>作業の順番：</strong>まず連携中の全エリアのApps Scriptを下の新しいコードに貼り替え、新しいバージョンで再デプロイしてください（「デプロイを管理」から既存デプロイのバージョンを上げればURLは変わりません）。その後にこのHTMLを使ってください。順番が逆だと、古いコードが終了時間と文字色を保存せず、消えてしまいます。</p>
+          <p>終了時間や文字色を入れ始めた後は、古いHTMLファイルで保存しないでください。古いHTMLで保存すると、終了時間と文字色の列が空欄で上書きされてしまいます。</p>
+          <p><strong>コードを貼り替えただけでは反映されません。</strong>貼り替えて保存した後、「デプロイを管理」→編集（鉛筆アイコン）→バージョンで「新しいバージョン」を選んで「デプロイ」を押してください。「新しいデプロイ」を作った場合はURLが新しくなるので、連携設定のウェブアプリURLも新しいものに入力し直してください。旧バージョンのまま終了時間や黒以外の文字色を保存しようとすると、この画面に警告が出て「保存しました」とは表示されません。Apps Scriptを更新した後は、予定を開いて保存し直してください。</p>
         </div>
         <div class="approval-guide">
           <p class="ag-title">初回デプロイ時のGoogle承認画面について</p>
@@ -1318,10 +1390,11 @@
       area: String(r[2]),
       time: fmtTime_(r[3]),
       title: String(r[4]),
-      endTime: fmtTime_(r[5])
+      endTime: fmtTime_(r[5]),
+      color: String(r[6] || "")
     });
   }
-  return jsonOut_({ ok: true, schemaVersion: 2, events: events });
+  return jsonOut_({ ok: true, schemaVersion: 3, events: events });
 }
 
 function doPost(e) {
@@ -1329,15 +1402,15 @@ function doPost(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) return jsonOut_({ ok: false, error: "スクリプトがスプレッドシートに紐づいていません。保存先のスプレッドシートから「拡張機能」→「Apps Script」を開いて貼り直してください。" });
   var sheet = getSheet_(ss, body.sheetName || "schedule");
-  var rows = [["id", "date", "area", "time", "title", "endTime"]];
+  var rows = [["id", "date", "area", "time", "title", "endTime", "color"]];
   (body.events || []).forEach(function (ev) {
-    rows.push([String(ev.id), String(ev.date), String(ev.area), String(ev.time || ""), String(ev.title || ""), String(ev.endTime || "")]);
+    rows.push([String(ev.id), String(ev.date), String(ev.area), String(ev.time || ""), String(ev.title || ""), String(ev.endTime || ""), String(ev.color || "")]);
   });
   sheet.clearContents();
-  var range = sheet.getRange(1, 1, rows.length, 6);
+  var range = sheet.getRange(1, 1, rows.length, 7);
   range.setNumberFormat("@");
   range.setValues(rows);
-  return jsonOut_({ ok: true, schemaVersion: 2, count: rows.length - 1 });
+  return jsonOut_({ ok: true, schemaVersion: 3, count: rows.length - 1 });
 }
 
 function getSheet_(ss, name) {
@@ -1490,7 +1563,7 @@ function jsonOut_(obj) {
       }
 
       /* ================= 予定データ ================= */
-      var events = {}; // id -> {id, date, area, time, endTime, title}
+      var events = {}; // id -> {id, date, area, time, endTime, title, color}
       // 現在の並び順（シートの行順・登録順）を覚えておくための番号。
       // 保存時に並び順を見直すのは操作した日だけで、操作していない日は
       // この番号の順（＝今の相対順序）のまま保存するために使う。
@@ -1504,7 +1577,7 @@ function jsonOut_(obj) {
           var arr = JSON.parse(raw || "[]");
           if (Array.isArray(arr)) {
             arr.forEach(function (e) {
-              if (e && e.id && e.date && e.area) { e.endTime = normalizeEndTime(e.endTime); events[e.id] = e; setEventOrder(e.id); }
+              if (e && e.id && e.date && e.area) { e.endTime = normalizeEndTime(e.endTime); e.color = eventColor(e); events[e.id] = e; setEventOrder(e.id); }
             });
           }
         } catch (err) { /* 壊れた保存領域は無視 */ }
@@ -1630,6 +1703,21 @@ function jsonOut_(obj) {
         if (!m) return "";
         return pad(+m[1]) + ":" + pad(+m[2]);
       }
+      // 文字色は black（黒）/ red（赤）/ blue（青）/ green（緑）/
+      // orange（オレンジ）の5色で、スプレッドシートでは末尾のG列
+      // （color）に入る。空欄や読めない値は標準の黒にする
+      // （既存データの引き継ぎ用。シートに「青」のように日本語で
+      // 書かれていても読み取る）。内容が「休み」の予定は、
+      // 保存値にかかわらず常に赤にする
+      function normalizeColor(v) {
+        var s = String(v || "").replace(/^\s+|\s+$/g, "");
+        var ja = { "黒": "black", "赤": "red", "青": "blue", "緑": "green", "オレンジ": "orange" };
+        if (ja[s]) return ja[s];
+        return ["black", "red", "blue", "green", "orange"].indexOf(s) >= 0 ? s : "black";
+      }
+      function eventColor(e) {
+        return isRestEvent(e) ? "red" : normalizeColor(e && e.color);
+      }
       // 一覧表示用の時間文字列。
       //   開始時刻と終了時刻の両方がある : 「9:00-10:30」（ハイフンでつなぐ）
       //   終了時刻がない／時間帯指定だけ : 開始表示だけ（ハイフンなし。
@@ -1679,11 +1767,20 @@ function jsonOut_(obj) {
       // 失敗したエリアのセル・失敗時のトースト・連携設定画面に表示して、
       // 「なぜ失敗したか」が画面で切り分けられるようにする。成功したら消す。
       var failReason = { A: null, B: null, C: null, D: null };
-      // Apps Scriptが終了時間に対応していない旧バージョンのエリア。
-      // 旧バージョンは終了時間を受け取っても黙って捨てて成功を返すため、
-      // 読み込み応答（endTime項目の有無）と保存後の読み戻しで検出し、
-      // 「保存しました」と誤って出さないようにする
+      // Apps Scriptが終了時間・文字色に対応していない旧バージョンのエリア。
+      // 旧バージョンは終了時間や文字色を受け取っても黙って捨てて成功を
+      // 返すため、読み込み応答（endTime・color項目の有無）と保存後の
+      // 読み戻しで検出し、「保存しました」と誤って出さないようにする
       var gasOutdated = { A: false, B: false, C: false, D: false };
+      // 判定できたApps Scriptの形式の版（1=終了時間なし、2=終了時間まで、
+      // 3=文字色まで）。判定できない時は null。終了時間まで対応した
+      // 版（2）では、文字色を使わない保存は今まで通り行えるようにする
+      var gasSchemaVersion = { A: null, B: null, C: null, D: null };
+      function outdatedStatusText(area) {
+        return gasSchemaVersion[area] === 2
+          ? "Apps Script旧バージョン（文字色が保存されません）"
+          : "Apps Script旧バージョン（終了時間・文字色が保存されません）";
+      }
       var rangeStart = null, rangeEnd = null;
       var todayKey = toKey(todayDate());
       var tomorrowKey = toKey(addDays(parseKey(todayKey), 1));
@@ -1895,6 +1992,7 @@ function jsonOut_(obj) {
         btn.type = "button";
         btn.className = "event";
         if (isRestEvent(e)) btn.classList.add("is-rest");
+        btn.classList.add("color-" + eventColor(e));
         btn.setAttribute("data-id", e.id);
         btn.title = "タップすると再編集できます";
         var timeLabel = formatEventTime(e);
@@ -2467,10 +2565,11 @@ function jsonOut_(obj) {
       // ただし内容が「休み」の予定は、複数エリアにあっても連動しない
       // （変更・削除はそのエリアの分だけに反映される）。
       function linkKey(e) {
-        // 終了時間も含める。既存の予定は終了時間なし同士で今まで通り
-        // 連動し、終了時間が違う予定同士は連動しない
+        // 終了時間と文字色も含める。既存の予定は終了時間なし・黒同士で
+        // 今まで通り連動し、終了時間や文字色が違う予定同士は連動しない
         var end = normalizeEndTime(e.endTime);
-        return e.time ? ("t:" + e.time + "\n" + end + "\n" + (e.title || "")) : ("n:" + end + "\n" + (e.title || ""));
+        var color = eventColor(e);
+        return e.time ? ("t:" + e.time + "\n" + end + "\n" + color + "\n" + (e.title || "")) : ("n:" + end + "\n" + color + "\n" + (e.title || ""));
       }
       // 予定eと連動している予定の一覧を、エリア順に返す（e自身を含む）。
       // 連動していない（そのエリアにしかない）場合は [e] だけを返す。
@@ -2632,6 +2731,41 @@ function jsonOut_(obj) {
       fPeriod.addEventListener("change", function () {
         selectedPeriod = fPeriod.value || "";
       });
+      // 文字色は「予定の内容」欄の下のラジオボタンで指定する（標準は黒）。
+      // 内容が「休み」の時は強制的に赤に固定し、他の色は選べない。
+      // 「休み」から別の内容に変えた時は、固定する前の色に戻す
+      // （最初から「休み」だった予定は赤のまま）
+      var colorPicker = document.getElementById("colorPicker");
+      var colorRadios = colorPicker.querySelectorAll('input[name="fColor"]');
+      var colorBeforeRest = null;
+      function selectedColor() {
+        for (var i = 0; i < colorRadios.length; i++) {
+          if (colorRadios[i].checked) return colorRadios[i].value;
+        }
+        return "black";
+      }
+      function setColor(c) {
+        var v = normalizeColor(c);
+        for (var i = 0; i < colorRadios.length; i++) {
+          colorRadios[i].checked = colorRadios[i].value === v;
+        }
+      }
+      function syncColorForTitle() {
+        var isRest = fTitle.value.replace(/^\s+|\s+$/g, "") === "休み";
+        if (isRest) {
+          if (colorBeforeRest === null) colorBeforeRest = selectedColor();
+          setColor("red");
+        } else if (colorBeforeRest !== null) {
+          setColor(colorBeforeRest);
+          colorBeforeRest = null;
+        }
+        for (var i = 0; i < colorRadios.length; i++) {
+          colorRadios[i].disabled = isRest && colorRadios[i].value !== "red";
+        }
+        if (isRest) colorPicker.classList.add("is-forced");
+        else colorPicker.classList.remove("is-forced");
+      }
+      fTitle.addEventListener("input", syncColorForTitle);
 
       function openModal() {
         backdrop.classList.remove("hidden");
@@ -2659,6 +2793,9 @@ function jsonOut_(obj) {
         fEndTime.value = "";
         setPeriod("");
         fTitle.value = "";
+        colorBeforeRest = null;
+        setColor("black");
+        syncColorForTitle();
         updateEditWarning();
         openModal();
         // フォーカスで画面がスクロールして上部の警告が画面外に
@@ -2689,8 +2826,8 @@ function jsonOut_(obj) {
           areaPickerLabel.textContent = "エリア";
           var failedNamesE = AREAS.filter(isLoadFailed).map(areaTitle);
           setAreaPickerHint(failedNamesE.length
-            ? "この予定が入っているエリアです。別のエリアを選ぶと、そのエリアへ移動します。読み込みに失敗したエリア（" + failedNamesE.join("、") + "）へは移動できません。"
-            : "この予定が入っているエリアです。別のエリアを選ぶと、そのエリアへ移動します。");
+            ? "読み込みに失敗したエリア（" + failedNamesE.join("、") + "）へは移動できません。"
+            : "");
           applyAreaTitles();
           setAreas([e.area]);
         }
@@ -2699,6 +2836,9 @@ function jsonOut_(obj) {
         fEndTime.value = normalizeEndTime(e.endTime);
         setPeriod(splitTime.period);
         fTitle.value = e.title || "";
+        colorBeforeRest = null;
+        setColor(eventColor(e));
+        syncColorForTitle();
         updateEditWarning();
         openModal();
         // フォーカスで画面がスクロールして上部の警告が画面外に
@@ -2743,6 +2883,8 @@ function jsonOut_(obj) {
         var time = buildTimeValue(selectedPeriod, fTime.value || "");
         // 終了時間は時刻のみ。空欄なら終了時間なし
         var endTime = fEndTime.value || "";
+        // 文字色はラジオボタンの指定（標準は黒）。「休み」は強制的に赤
+        var color = title === "休み" ? "red" : selectedColor();
         // 操作したエリアと日付の組み合わせ。保存時に並び順を見直すのは
         // この日だけで、それ以外の日は今の相対順序のまま保存する
         var touchedAreas = {}; // area -> { date: true }
@@ -2766,6 +2908,7 @@ function jsonOut_(obj) {
               g.time = time;
               g.endTime = endTime;
               g.title = title;
+              g.color = color;
             });
           } else {
             // 編集：その予定を、選ばれたエリア（1つ）で更新する。
@@ -2777,12 +2920,13 @@ function jsonOut_(obj) {
             curEv.time = time;
             curEv.endTime = endTime;
             curEv.title = title;
+            curEv.color = color;
           }
         } else {
           // 追加：選ばれたエリアすべてに、同じ予定を1件ずつ追加する
           targets.forEach(function (a) {
             var id = newId();
-            events[id] = { id: id, date: date, area: a, time: time, endTime: endTime, title: title };
+            events[id] = { id: id, date: date, area: a, time: time, endTime: endTime, title: title, color: color };
             setEventOrder(id);
             touch(a, date);
           });
@@ -2933,7 +3077,7 @@ function jsonOut_(obj) {
       function refreshIdleStatuses() {
         AREAS.forEach(function (a) {
           if (isLoadFailed(a)) { areaStatus[a] = "読み込み失敗"; return; }
-          if (gasOutdated[a]) { areaStatus[a] = "Apps Script旧バージョン（終了時間が保存されません）"; return; }
+          if (gasOutdated[a]) { areaStatus[a] = outdatedStatusText(a); return; }
           // 保存失敗の直近表示は消さない
           if (areaStatus[a] && (areaStatus[a].indexOf("保存失敗") >= 0)) return;
           areaStatus[a] = gasConfigs[a] ? "連携中" : "未連携";
@@ -3004,7 +3148,7 @@ function jsonOut_(obj) {
           return { short: "Apps Script側のエラー", detail: "Apps Script側でエラーが発生しました" + (extra ? "：" + extra : "") + "。貼ったコードが最新か、コードを保存先のスプレッドシートから開いたApps Scriptに貼っているか確認してください。" };
         }
         if (type === "outdated") {
-          return { code: "outdated", short: "Apps Scriptが旧バージョン", detail: "Apps Scriptが終了時間に対応していない旧バージョンのため、終了時間はスプレッドシートに保存されていません。コードを貼り替えただけでは反映されません。保存先のスプレッドシートで「拡張機能」→「Apps Script」を開き、新しいコードを貼り替えて保存した後、「デプロイを管理」→編集（鉛筆アイコン）→バージョンで「新しいバージョン」を選んで「デプロイ」を押してください。「新しいデプロイ」を作った場合はURLが新しくなるので、連携設定のウェブアプリURLも新しいものに入力し直してください。更新が終わったら、この予定を開いて保存し直してください。" };
+          return { code: "outdated", short: "Apps Scriptが旧バージョン", detail: "Apps Scriptが" + (extra || "終了時間と文字色") + "に対応していない旧バージョンのため、" + (extra || "終了時間と文字色") + "はスプレッドシートに保存されていません。コードを貼り替えただけでは反映されません。保存先のスプレッドシートで「拡張機能」→「Apps Script」を開き、新しいコードを貼り替えて保存した後、「デプロイを管理」→編集（鉛筆アイコン）→バージョンで「新しいバージョン」を選んで「デプロイ」を押してください。「新しいデプロイ」を作った場合はURLが新しくなるので、連携設定のウェブアプリURLも新しいものに入力し直してください。更新が終わったら、この予定を開いて保存し直してください。" };
         }
         if (type === "shape") {
           return { short: "応答の形式が想定と違う", detail: "返ってきたデータの形式が想定と違いました。Apps Scriptに貼ったコードが、このページの最新版コードか確認してください。" };
@@ -3032,31 +3176,41 @@ function jsonOut_(obj) {
         if (err && (err.name === "TypeError" || err instanceof TypeError)) return gasFailReason("network");
         return gasFailReason("unknown", err && err.message ? err.message : "");
       }
-      // 終了時間対応版のApps Scriptは、終了時間なしの予定でも
-      // endTime: "" を返す。旧バージョンは endTime 項目自体を返さないので、
-      // 予定が1件以上あって全件に項目が無ければ旧バージョンと判定できる
-      // （予定が0件の時は判定できないため、保存後の読み戻しで確認する）
-      function isOutdatedGasResponse(j) {
-        if (!j) return false;
-        if (j.schemaVersion >= 2) return false;
+      // Apps Scriptの形式の版を読み込み応答から判定する。
+      //   3: 文字色まで（color項目／schemaVersion 3）
+      //   2: 終了時間まで（endTime項目／schemaVersion 2）
+      //   1: それ以前（項目自体が返らない）
+      // 予定が0件で版も返らない旧バージョンは判定できない（null）ため、
+      // その場合は保存後の読み戻しで確認する
+      function detectGasSchema(j) {
+        if (!j) return null;
+        if (j.schemaVersion >= 3) return 3;
+        if (j.schemaVersion === 2) return 2;
         var evs = Array.isArray(j.events) ? j.events.filter(function (e) { return e && e.id; }) : [];
-        return evs.length > 0 && evs.every(function (e) {
-          return !Object.prototype.hasOwnProperty.call(e, "endTime");
-        });
+        if (!evs.length) return null;
+        if (evs.every(function (e) { return Object.prototype.hasOwnProperty.call(e, "color"); })) return 3;
+        if (evs.every(function (e) { return Object.prototype.hasOwnProperty.call(e, "endTime"); })) return 2;
+        return 1;
       }
-      function markGasOutdated(area, outdated) {
+      function outdatedFeatureLabel(schema) {
+        return schema === 2 ? "文字色" : "終了時間と文字色";
+      }
+      function markGasOutdated(area, outdated, schema) {
+        if (schema !== undefined && schema !== null) gasSchemaVersion[area] = schema;
         gasOutdated[area] = !!outdated;
-        if (outdated) failReason[area] = gasFailReason("outdated");
+        if (outdated) failReason[area] = gasFailReason("outdated", outdatedFeatureLabel(gasSchemaVersion[area]));
       }
-      // 保存直後にシートを読み戻し、送った終了時間が実際に残っているか
-      // 確認する。旧バージョンのApps Scriptは終了時間を黙って捨てて
-      // 成功を返すため、この確認が無いと「保存しました」と誤って出てしまう。
+      // 保存直後にシートを読み戻し、送った終了時間と文字色が実際に
+      // 残っているか確認する。旧バージョンのApps Scriptは終了時間や
+      // 文字色を黙って捨てて成功を返すため、この確認が無いと
+      // 「保存しました」と誤って出てしまう。
       // 戻り値：true=確認できた／null=確認用の読み込み自体が失敗（保存は
-      // 成功しているので失敗扱いにしない）。終了時間が残っていなければ
+      // 成功しているので失敗扱いにしない）。残っていなければ
       // 旧バージョンの理由を throw する
-      function verifyEndTimesSaved(area, sentEndTimes) {
-        var ids = Object.keys(sentEndTimes);
-        if (!ids.length) return Promise.resolve(true);
+      function verifySavedFields(area, sentEndTimes, sentColors) {
+        var endIds = Object.keys(sentEndTimes);
+        var colorIds = Object.keys(sentColors);
+        if (!endIds.length && !colorIds.length) return Promise.resolve(true);
         return fetch(gasUrlWithParams(area))
           .then(function (res) {
             return res.text().then(function (txt) { return { status: res.status, ok: res.ok, txt: txt }; });
@@ -3065,24 +3219,35 @@ function jsonOut_(obj) {
             var j = null;
             try { j = parseGasResponse(r.status, r.ok, r.txt); } catch (err) { return null; }
             if (!Array.isArray(j.events)) return null;
-            if (isOutdatedGasResponse(j)) {
-              markGasOutdated(area, true);
-              throw { reason: gasFailReason("outdated") };
-            }
+            var schema = detectGasSchema(j);
             var byId = {};
             j.events.forEach(function (e) { if (e && e.id) byId[String(e.id)] = e; });
-            for (var i = 0; i < ids.length; i++) {
-              var id = ids[i];
+            var i, id, local, back;
+            for (i = 0; i < endIds.length; i++) {
+              id = endIds[i];
               // 保存中に変更・削除された予定は、次の保存で確認する
-              var local = events[id];
+              local = events[id];
               if (!local || normalizeEndTime(local.endTime) !== sentEndTimes[id]) continue;
-              var back = byId[id];
+              back = byId[id];
               if (!back || normalizeEndTime(back.endTime) !== sentEndTimes[id]) {
-                markGasOutdated(area, true);
-                throw { reason: gasFailReason("outdated") };
+                markGasOutdated(area, true, schema === null ? 1 : schema);
+                throw { reason: gasFailReason("outdated", outdatedFeatureLabel(gasSchemaVersion[area])) };
               }
             }
-            markGasOutdated(area, false);
+            for (i = 0; i < colorIds.length; i++) {
+              id = colorIds[i];
+              local = events[id];
+              if (!local || eventColor(local) !== sentColors[id]) continue;
+              back = byId[id];
+              if (!back || normalizeColor(back.color) !== sentColors[id]) {
+                markGasOutdated(area, true, schema === null ? 2 : schema);
+                throw { reason: gasFailReason("outdated", outdatedFeatureLabel(gasSchemaVersion[area])) };
+              }
+            }
+            // 確認できた項目に対応する版までは、対応済みとみなす
+            if (colorIds.length) schema = 3;
+            else if (schema === null && endIds.length) schema = 2;
+            markGasOutdated(area, schema !== null && schema < 3, schema);
             return true;
           })
           .catch(function (err) {
@@ -3092,7 +3257,7 @@ function jsonOut_(obj) {
       }
       function loadFromGas(area, done, preserveLocalWhenEmpty) {
         var cfg = gasConfigs[area];
-        if (!cfg) { loadFailed[area] = false; gasOutdated[area] = false; failReason[area] = null; if (done) done(false, 0); return; }
+        if (!cfg) { loadFailed[area] = false; gasOutdated[area] = false; gasSchemaVersion[area] = null; failReason[area] = null; if (done) done(false, 0); return; }
         setAreaStatus(area, "読み込み中…");
         fetch(gasUrlWithParams(area))
           .then(function (res) {
@@ -3102,8 +3267,9 @@ function jsonOut_(obj) {
             var j = parseGasResponse(r.status, r.ok, r.txt);
             if (!Array.isArray(j.events)) throw { reason: gasFailReason("shape") };
             loadFailed[area] = false;
-            var outdated = isOutdatedGasResponse(j);
-            markGasOutdated(area, outdated);
+            var schema = detectGasSchema(j);
+            var outdated = schema !== null && schema < 3;
+            markGasOutdated(area, outdated, schema);
             if (!outdated) failReason[area] = null;
             // シートはエリアごとに専用なので、シート内の行はすべて
             // そのエリアの予定として読み込む（設定を入れ替えた直後や
@@ -3122,15 +3288,16 @@ function jsonOut_(obj) {
                 events[String(e.id)] = {
                   id: String(e.id), date: String(e.date), area: area,
                   time: e.time ? String(e.time) : "", endTime: normalizeEndTime(e.endTime),
-                  title: e.title ? String(e.title) : ""
+                  title: e.title ? String(e.title) : "",
+                  color: eventColor({ title: e.title ? String(e.title) : "", color: e.color })
                 };
                 setEventOrder(String(e.id));
               });
               if (rangeStart && rangeEnd) renderRange(rangeStart, rangeEnd);
             }
             if (outdated) {
-              setAreaStatus(area, "Apps Script旧バージョン（終了時間が保存されません）");
-              showErrorToast(areaTitle(area) + "のApps Scriptが旧バージョンのため、終了時間は保存されません：" + failReason[area].detail);
+              setAreaStatus(area, outdatedStatusText(area));
+              showErrorToast(areaTitle(area) + "のApps Scriptが旧バージョンのため、" + outdatedFeatureLabel(gasSchemaVersion[area]) + "は保存されません：" + failReason[area].detail);
             } else {
               setAreaStatus(area, "連携中");
             }
@@ -3195,11 +3362,24 @@ function jsonOut_(obj) {
           var et = normalizeEndTime(e.endTime);
           if (et) sentEndTimes[e.id] = et;
         });
-        if (gasOutdated[area] && Object.keys(sentEndTimes).length) {
+        // 送信する黒以外の文字色の控え。「休み」の赤は内容から決まるため、
+        // 旧バージョンで保存できなくても表示は赤いバッジのままになる。
+        // そのため確認・保存停止の対象にはしない（Apps Script更新後の
+        // 保存で赤が書き込まれる）
+        var sentColors = {};
+        sortedEvents.forEach(function (e) {
+          var c = eventColor(e);
+          if (c !== "black" && !isRestEvent(e)) sentColors[e.id] = c;
+        });
+        // 今回の保存に必要なApps Scriptの形式の版。文字色があれば3、
+        // 終了時間だけなら2、どちらも無ければ旧バージョンでも保存できる
+        var needsSchema = Object.keys(sentColors).length ? 3
+          : (Object.keys(sentEndTimes).length ? 2 : 1);
+        if (gasSchemaVersion[area] !== null && gasSchemaVersion[area] < needsSchema) {
           // 旧バージョンと判定済みでも、Apps Scriptを更新した直後かも
           // しれないので、送る前に一度だけ読み込み応答で再確認する
           // （手元の予定は上書きしない）。まだ旧バージョンなら、
-          // 終了時間が黙って消える保存はせず、理由を表示して止める
+          // 終了時間や文字色が黙って消える保存はせず、理由を表示して止める
           fetch(gasUrlWithParams(area))
             .then(function (res) {
               return res.text().then(function (txt) { return { status: res.status, ok: res.ok, txt: txt }; });
@@ -3208,25 +3388,23 @@ function jsonOut_(obj) {
               var j = null;
               try { j = parseGasResponse(r.status, r.ok, r.txt); } catch (err) { j = null; }
               syncSaving[area] = false;
-              if (j && Array.isArray(j.events) && !isOutdatedGasResponse(j) &&
-                  (j.schemaVersion >= 2 || j.events.some(function (e) {
-                    return e && Object.prototype.hasOwnProperty.call(e, "endTime");
-                  }))) {
-                markGasOutdated(area, false);
-                failReason[area] = null;
+              var schema = j && Array.isArray(j.events) ? detectGasSchema(j) : null;
+              if (schema !== null && schema >= needsSchema) {
+                markGasOutdated(area, schema < 3, schema);
+                if (!gasOutdated[area]) failReason[area] = null;
                 saveToGas(area); // 更新済みだったので、そのまま保存し直す
                 return;
               }
-              failReason[area] = gasFailReason("outdated");
-              setAreaStatus(area, "Apps Script旧バージョン（終了時間が保存されません）");
-              showErrorToast(areaTitle(area) + "の終了時間は保存されていません：" + failReason[area].detail);
+              failReason[area] = gasFailReason("outdated", outdatedFeatureLabel(gasSchemaVersion[area]));
+              setAreaStatus(area, outdatedStatusText(area));
+              showErrorToast(areaTitle(area) + "の" + outdatedFeatureLabel(gasSchemaVersion[area]) + "は保存されていません：" + failReason[area].detail);
               if (syncPending[area]) { syncPending[area] = false; saveToGas(area); }
             })
             .catch(function () {
               syncSaving[area] = false;
-              failReason[area] = gasFailReason("outdated");
-              setAreaStatus(area, "Apps Script旧バージョン（終了時間が保存されません）");
-              showErrorToast(areaTitle(area) + "の終了時間は保存されていません：" + failReason[area].detail);
+              failReason[area] = gasFailReason("outdated", outdatedFeatureLabel(gasSchemaVersion[area]));
+              setAreaStatus(area, outdatedStatusText(area));
+              showErrorToast(areaTitle(area) + "の" + outdatedFeatureLabel(gasSchemaVersion[area]) + "は保存されていません：" + failReason[area].detail);
             });
           return;
         }
@@ -3246,10 +3424,11 @@ function jsonOut_(obj) {
             // 成功応答（ok:true）でなければ、理由つきで失敗として扱う。
             // 以前は認証画面などが返っても「保存済み」と出ることがあった
             parseGasResponse(r.status, r.ok, r.txt);
-            // 終了時間を送った場合は、シートを読み戻して実際に残って
-            // いるか確認してから「保存しました」と出す（旧バージョンの
-            // Apps Scriptは終了時間を黙って捨てて成功を返すため）
-            return verifyEndTimesSaved(area, sentEndTimes).then(function (verified) {
+            // 終了時間や黒以外の文字色を送った場合は、シートを読み戻して
+            // 実際に残っているか確認してから「保存しました」と出す
+            // （旧バージョンのApps Scriptは終了時間や文字色を黙って
+            // 捨てて成功を返すため）
+            return verifySavedFields(area, sentEndTimes, sentColors).then(function (verified) {
               // 保存できたので、今回見直した日の分だけ「見直し待ち」を消す
               // （保存中に新しく操作した日は残り、次の保存で見直される。
               // 保存に失敗した場合はここを通らず、次回の保存に持ち越される）
@@ -3260,7 +3439,8 @@ function jsonOut_(obj) {
               if (!isLoadFailed(area) && !gasOutdated[area]) failReason[area] = null;
               var n = new Date();
               // 保存済みアイコンは出さず、連携中（青い雲）に戻す
-              setAreaStatus(area, "連携中");
+              // （旧バージョンのままのエリアは、警告アイコンのままにする）
+              setAreaStatus(area, gasOutdated[area] ? outdatedStatusText(area) : "連携中");
               showSaveToast("保存しました（" + areaTitle(area) + " のスプレッドシートに保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()) + "）" +
                 (verified === null ? "※保存後の確認はできませんでした" : ""));
             });
@@ -3268,7 +3448,7 @@ function jsonOut_(obj) {
           .catch(function (err) {
             failReason[area] = reasonFromCatch(err);
             setAreaStatus(area, gasOutdated[area]
-              ? "Apps Script旧バージョン（終了時間が保存されません）"
+              ? outdatedStatusText(area)
               : "保存失敗");
             showErrorToast(areaTitle(area) + "の保存に失敗しました：" + failReason[area].detail);
           })
@@ -3393,12 +3573,14 @@ function jsonOut_(obj) {
           });
           var oldLoadFailed = { A: loadFailed.A, B: loadFailed.B, C: loadFailed.C, D: loadFailed.D };
           var oldGasOutdated = { A: gasOutdated.A, B: gasOutdated.B, C: gasOutdated.C, D: gasOutdated.D };
+          var oldGasSchemaVersion = { A: gasSchemaVersion.A, B: gasSchemaVersion.B, C: gasSchemaVersion.C, D: gasSchemaVersion.D };
           var oldFailReason = { A: failReason.A, B: failReason.B, C: failReason.C, D: failReason.D };
           var oldAreaStatus = { A: areaStatus.A, B: areaStatus.B, C: areaStatus.C, D: areaStatus.D };
           AREAS.forEach(function (a) {
             var src = pendingAreaSource[a];
             loadFailed[a] = oldLoadFailed[src];
             gasOutdated[a] = oldGasOutdated[src];
+            gasSchemaVersion[a] = oldGasSchemaVersion[src];
             failReason[a] = oldFailReason[src];
             areaStatus[a] = oldAreaStatus[src];
           });
@@ -3422,6 +3604,7 @@ function jsonOut_(obj) {
             gasConfigs[p.area] = null;
             loadFailed[p.area] = false; // 未連携に戻したら予定を再び表示する
             gasOutdated[p.area] = false;
+            gasSchemaVersion[p.area] = null;
             failReason[p.area] = null;
           }
         }
@@ -3436,6 +3619,7 @@ function jsonOut_(obj) {
         // シートが空なら今のそのエリアの予定をそのままシートへ書き込む
         changed.forEach(function (area) {
           gasOutdated[area] = false; // 新しいURL先が旧バージョンかは読み込みで判定し直す
+          gasSchemaVersion[area] = null;
           loadFromGas(area, function (ok, count) {
             if (ok && count === 0) saveToGas(area);
           }, true);
@@ -3486,6 +3670,7 @@ function jsonOut_(obj) {
         gasConfigs[area] = null;
         loadFailed[area] = false;
         gasOutdated[area] = false;
+        gasSchemaVersion[area] = null;
         failReason[area] = null;
         persistGasConfigs();
         if (rangeStart && rangeEnd) renderRange(rangeStart, rangeEnd);
