@@ -1145,6 +1145,10 @@
             </div>
           </div>
           <div class="field">
+            <label for="fEndTime">終了時間</label>
+            <input type="time" id="fEndTime" />
+          </div>
+          <div class="field">
             <label for="fTitle">予定の内容</label>
             <input type="text" id="fTitle" placeholder="例：読み聞かせ" autocomplete="off" />
           </div>
@@ -1252,6 +1256,12 @@
           <li>この「デプロイ手順」を閉じて連携設定画面に戻り、A〜Dのエリアごとに各エリアの欄へそのエリア用のウェブアプリURLだけを入力して「設定を保存」を押してください。エリアごとに別のスプレッドシートを使えます（下のコードは各スプレッドシートのApps Scriptに同じものを貼ります）。各エリアの「表示タイトル」も連携設定画面で指定できます。タイトルを入力すると、メイン画面ではA〜Dの代わりにそのタイトルだけが表示されます（連携設定画面では、区別のためにエリアA〜Dの表示が残ります）。表示タイトルだけを変更したい場合は、URLはそのままで構いません。</li>
         </ol>
         <div class="approval-guide">
+          <p class="ag-title">すでに連携している方へ：終了時間の追加について</p>
+          <p>終了時間は、シートの末尾のF列（<strong>endTime</strong>）に入ります。シートの列を手作業で増やす必要はありません。今ある予定はF列が空欄＝終了時間なしとして、そのまま引き継がれます。見出しは最初の保存で自動的に6列になります。</p>
+          <p><strong>作業の順番：</strong>まず連携中の全エリアのApps Scriptを下の新しいコードに貼り替え、新しいバージョンで再デプロイしてください（「デプロイを管理」から既存デプロイのバージョンを上げればURLは変わりません）。その後にこのHTMLを使ってください。順番が逆だと、古いコードが終了時間を保存せず、消えてしまいます。</p>
+          <p>終了時間を入れ始めた後は、古いHTMLファイルで保存しないでください。古いHTMLで保存すると、終了時間の列が空欄で上書きされてしまいます。</p>
+        </div>
+        <div class="approval-guide">
           <p class="ag-title">初回デプロイ時のGoogle承認画面について</p>
           <p>Apps Scriptを初めてデプロイすると、Googleの承認画面で<strong>「このアプリはGoogleで確認されていません」</strong>と表示されることがあります。これは自分で作ったApps Scriptでは通常出る表示です。慌てず、次の順に進めてください。</p>
           <ol>
@@ -1278,7 +1288,8 @@
       date: fmtDate_(r[1]),
       area: String(r[2]),
       time: fmtTime_(r[3]),
-      title: String(r[4])
+      title: String(r[4]),
+      endTime: fmtTime_(r[5])
     });
   }
   return jsonOut_({ ok: true, events: events });
@@ -1289,12 +1300,12 @@ function doPost(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) return jsonOut_({ ok: false, error: "スクリプトがスプレッドシートに紐づいていません。保存先のスプレッドシートから「拡張機能」→「Apps Script」を開いて貼り直してください。" });
   var sheet = getSheet_(ss, body.sheetName || "schedule");
-  var rows = [["id", "date", "area", "time", "title"]];
+  var rows = [["id", "date", "area", "time", "title", "endTime"]];
   (body.events || []).forEach(function (ev) {
-    rows.push([String(ev.id), String(ev.date), String(ev.area), String(ev.time || ""), String(ev.title || "")]);
+    rows.push([String(ev.id), String(ev.date), String(ev.area), String(ev.time || ""), String(ev.title || ""), String(ev.endTime || "")]);
   });
   sheet.clearContents();
-  var range = sheet.getRange(1, 1, rows.length, 5);
+  var range = sheet.getRange(1, 1, rows.length, 6);
   range.setNumberFormat("@");
   range.setValues(rows);
   return jsonOut_({ ok: true, count: rows.length - 1 });
@@ -1314,6 +1325,7 @@ function fmtDate_(v) {
 }
 
 function fmtTime_(v) {
+  if (v === null || v === undefined || v === "") return "";
   if (Object.prototype.toString.call(v) === "[object Date]") {
     return Utilities.formatDate(v, Session.getScriptTimeZone(), "HH:mm");
   }
@@ -1449,7 +1461,7 @@ function jsonOut_(obj) {
       }
 
       /* ================= 予定データ ================= */
-      var events = {}; // id -> {id, date, area, time, title}
+      var events = {}; // id -> {id, date, area, time, endTime, title}
       // 現在の並び順（シートの行順・登録順）を覚えておくための番号。
       // 保存時に並び順を見直すのは操作した日だけで、操作していない日は
       // この番号の順（＝今の相対順序）のまま保存するために使う。
@@ -1463,7 +1475,7 @@ function jsonOut_(obj) {
           var arr = JSON.parse(raw || "[]");
           if (Array.isArray(arr)) {
             arr.forEach(function (e) {
-              if (e && e.id && e.date && e.area) { events[e.id] = e; setEventOrder(e.id); }
+              if (e && e.id && e.date && e.area) { e.endTime = normalizeEndTime(e.endTime); events[e.id] = e; setEventOrder(e.id); }
             });
           }
         } catch (err) { /* 壊れた保存領域は無視 */ }
@@ -1478,7 +1490,10 @@ function jsonOut_(obj) {
       // 開始時間は "09:30" のような時刻のほか、"朝" "AM" "PM" "夕方" "夜"
       // という時間帯だけでも、"朝 09:00" "PM 2:30" のように時間帯と
       // 時刻を組み合わせても指定できる。保存形式はこの文字列1本で、
-      // スプレッドシートの time 列にもそのまま入る（GAS側の変更は不要）。
+      // スプレッドシートの time 列にもそのまま入る。
+      // 終了時間（endTime）は時刻のみ（"10:30" の24時間表記）で、
+      // スプレッドシートでは末尾のF列に入る。空欄は終了時間なしで、
+      // 既存の予定（F列が無い／空欄）はそのまま引き継がれる。
       var PERIODS = ["朝", "AM", "PM", "夕方", "夜"];
       // 1日の予定の並び順は次のとおり（上から）：
       //   (1)「指定なし」(2)「朝」(3)「AM」(4)午前の開始時間
@@ -1544,6 +1559,13 @@ function jsonOut_(obj) {
         var sa = a.time || "", sb = b.time || "";
         if (sa < sb) return -1;
         if (sa > sb) return 1;
+        // 開始時間が同じもの同士は、終了時間の早い順（終了時間なしは後ろ）
+        var ea = normalizeEndTime(a.endTime), eb = normalizeEndTime(b.endTime);
+        if (ea !== eb) {
+          if (!ea) return 1;
+          if (!eb) return -1;
+          return ea < eb ? -1 : 1;
+        }
         return 0;
       }
       // 時間帯と時刻（input[type=time] の24時間表記の値）から保存用文字列を作る
@@ -1570,6 +1592,23 @@ function jsonOut_(obj) {
           return { period: p.period, clock: pad(h) + ":" + parts[1] };
         }
         return { period: p.period, clock: p.clock };
+      }
+      // 終了時間を "HH:mm" にそろえる。空欄や時刻として読めない値は
+      // 「終了時間なし」（空文字）にする（既存データの引き継ぎ用）
+      function normalizeEndTime(str) {
+        if (!str) return "";
+        var m = String(str).match(/(\d{1,2}):(\d{2})/);
+        if (!m) return "";
+        return pad(+m[1]) + ":" + pad(+m[2]);
+      }
+      // 一覧表示用の時間文字列。開始と終了があれば「09:30〜10:30」、
+      // 終了だけなら「〜10:30」、開始だけなら開始時間そのまま
+      function formatEventTime(e) {
+        var start = e.time || "";
+        var end = normalizeEndTime(e.endTime);
+        if (start && end) return start + "〜" + end;
+        if (end) return "〜" + end;
+        return start;
       }
       function eventsFor(dateKey, area) {
         var list = [];
@@ -1634,13 +1673,13 @@ function jsonOut_(obj) {
           if (isLoadFailed(a)) return; // 失敗したエリアの予定は表示しない
           eventsFor(dateKey, a).forEach(function (e) { all.push(e); });
         });
-        // 点線のグループ分けと同じキー（日時と内容の両方が同じ）で
+        // 点線のグループ分けと同じキー（開始・終了時間と内容の両方が同じ）で
         // 予定をまとめる。「休み」は連動しないのでまとめない
         // （1件ごとのユニットとして置く）。
         var byKey = {};
         all.forEach(function (e) {
           if (isRestEvent(e)) return;
-          var k = e.time ? ("t:" + e.time + "\n" + (e.title || "")) : ("n:" + (e.title || ""));
+          var k = linkKey(e);
           if (!byKey[k]) byKey[k] = [];
           byKey[k].push(e);
         });
@@ -1818,11 +1857,12 @@ function jsonOut_(obj) {
         if (isRestEvent(e)) btn.classList.add("is-rest");
         btn.setAttribute("data-id", e.id);
         btn.title = "タップすると再編集できます";
-        btn.setAttribute("aria-label", (e.time ? e.time + " " : "") + (e.title || "") + "（タップで再編集）");
-        if (e.time) {
+        var timeLabel = formatEventTime(e);
+        btn.setAttribute("aria-label", (timeLabel ? timeLabel + " " : "") + (e.title || "") + "（タップで再編集）");
+        if (timeLabel) {
           var t = document.createElement("span");
           t.className = "time";
-          t.textContent = e.time;
+          t.textContent = timeLabel;
           btn.appendChild(t);
         }
         var title = document.createElement("span");
@@ -1890,7 +1930,7 @@ function jsonOut_(obj) {
         for (var id in events) {
           var e = events[id];
           if (isLoadFailed(e.area) || isRestEvent(e)) continue;
-          var k = e.time ? ("t:" + e.time + "\n" + (e.title || "")) : ("n:" + (e.title || ""));
+          var k = linkKey(e);
           if (!byDate[e.date]) byDate[e.date] = {};
           if (!byDate[e.date][k]) byDate[e.date][k] = [];
           byDate[e.date][k].push(e);
@@ -2379,7 +2419,7 @@ function jsonOut_(obj) {
       });
 
       /* ================= 連動している予定（同じ日時・内容） ================= */
-      // 点線でつながる予定と同じ条件（同じ日付で、開始時間と内容の両方が
+      // 点線でつながる予定と同じ条件（同じ日付で、開始・終了時間と内容の両方が
       // 同じ）で、複数エリアにまたがる予定同士を「連動」とみなす。
       // 開始時間が未設定の予定同士は、内容が同じものだけを連動とする。
       // 連動している予定は、1つを変更すると他のエリアの分も一緒に変わり、
@@ -2387,7 +2427,10 @@ function jsonOut_(obj) {
       // ただし内容が「休み」の予定は、複数エリアにあっても連動しない
       // （変更・削除はそのエリアの分だけに反映される）。
       function linkKey(e) {
-        return e.time ? ("t:" + e.time + "\n" + (e.title || "")) : ("n:" + (e.title || ""));
+        // 終了時間も含める。既存の予定は終了時間なし同士で今まで通り
+        // 連動し、終了時間が違う予定同士は連動しない
+        var end = normalizeEndTime(e.endTime);
+        return e.time ? ("t:" + e.time + "\n" + end + "\n" + (e.title || "")) : ("n:" + end + "\n" + (e.title || ""));
       }
       // 予定eと連動している予定の一覧を、エリア順に返す（e自身を含む）。
       // 連動していない（そのエリアにしかない）場合は [e] だけを返す。
@@ -2414,6 +2457,7 @@ function jsonOut_(obj) {
       var form = document.getElementById("eventForm");
       var fDate = document.getElementById("fDate");
       var fTime = document.getElementById("fTime");
+      var fEndTime = document.getElementById("fEndTime");
       var fTitle = document.getElementById("fTitle");
       var btnDelete = document.getElementById("btnDelete");
       var modalTitle = document.getElementById("modalTitle");
@@ -2567,6 +2611,7 @@ function jsonOut_(obj) {
         var av = availableAreas();
         setAreas(av.length ? [av[0]] : []);
         fTime.value = "";
+        fEndTime.value = "";
         setPeriod("");
         fTitle.value = "";
         updateEditWarning();
@@ -2604,6 +2649,7 @@ function jsonOut_(obj) {
         }
         var splitTime = splitTimeValue(e.time || "");
         fTime.value = splitTime.clock;
+        fEndTime.value = normalizeEndTime(e.endTime);
         setPeriod(splitTime.period);
         fTitle.value = e.title || "";
         updateEditWarning();
@@ -2646,6 +2692,8 @@ function jsonOut_(obj) {
         }
         // 開始時間は、時刻と時間帯（朝・AM・PM・夕方・夜）を組み合わせて保存する
         var time = buildTimeValue(selectedPeriod, fTime.value || "");
+        // 終了時間は時刻のみ。空欄なら終了時間なし
+        var endTime = fEndTime.value || "";
         // 操作したエリアと日付の組み合わせ。保存時に並び順を見直すのは
         // この日だけで、それ以外の日は今の相対順序のまま保存する
         var touchedAreas = {}; // area -> { date: true }
@@ -2667,6 +2715,7 @@ function jsonOut_(obj) {
               touch(g.area, date);
               g.date = date;
               g.time = time;
+              g.endTime = endTime;
               g.title = title;
             });
           } else {
@@ -2677,13 +2726,14 @@ function jsonOut_(obj) {
             curEv.date = date;
             curEv.area = targets[0];
             curEv.time = time;
+            curEv.endTime = endTime;
             curEv.title = title;
           }
         } else {
           // 追加：選ばれたエリアすべてに、同じ予定を1件ずつ追加する
           targets.forEach(function (a) {
             var id = newId();
-            events[id] = { id: id, date: date, area: a, time: time, title: title };
+            events[id] = { id: id, date: date, area: a, time: time, endTime: endTime, title: title };
             setEventOrder(id);
             touch(a, date);
           });
@@ -2944,7 +2994,8 @@ function jsonOut_(obj) {
               loaded.forEach(function (e) {
                 events[String(e.id)] = {
                   id: String(e.id), date: String(e.date), area: area,
-                  time: e.time ? String(e.time) : "", title: e.title ? String(e.title) : ""
+                  time: e.time ? String(e.time) : "", endTime: normalizeEndTime(e.endTime),
+                  title: e.title ? String(e.title) : ""
                 };
                 setEventOrder(String(e.id));
               });
