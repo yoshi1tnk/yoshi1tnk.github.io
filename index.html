@@ -492,7 +492,7 @@
       .load-failed-msg {
         padding: 5px 2px;
         color: #b00020;
-        font-size: 16px;
+        font-size: 14px;
         font-weight: 700;
         line-height: 1.5;
       }
@@ -500,7 +500,7 @@
          詳しい理由は連携設定画面の各エリア欄と、失敗時のトーストで見せる */
       .load-failed-why {
         display: block;
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 400;
         line-height: 1.5;
       }
@@ -511,9 +511,19 @@
         position: fixed;
         left: 50%;
         transform: translateX(-50%);
-        bottom: calc(92px + max(env(safe-area-inset-bottom, 0px), 0px));
+        bottom: calc(92px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         z-index: 60;
         max-width: min(92vw, 520px);
+        /* 連携失敗の警告は理由文が長く、下端固定のままでは上へ伸びて
+           上の方が画面外へ出てしまう。高さを画面内に収まる分までに
+           制限し、収まらない分はトーストの中でスクロールして読める
+           ようにする（上端には画面端との余白を必ず残す） */
+        max-height: calc(100vh - 92px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) - env(safe-area-inset-top, 0px) - 16px);
+        max-height: calc(100dvh - 92px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) - env(safe-area-inset-top, 0px) - 16px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        overflow-wrap: anywhere;
         background: #14532d;
         color: #fff;
         font-size: 17px;
@@ -525,8 +535,19 @@
         text-align: center;
       }
       #saveToast.hidden { display: none; }
-      /* 失敗理由を知らせるトーストは赤背景にする */
-      #saveToast.error { background: #8f1010; }
+      /* 失敗理由を知らせるトーストは赤背景にする。長い理由文が
+         できるだけ画面内に収まるよう、文字は少し小さく左寄せにする */
+      #saveToast.error {
+        background: #8f1010;
+        /* 幅を指定しないと左50%から右端までの半分ほどの幅に縮み、
+           長い警告文が縦に伸びて上端が画面外へ出てしまう。
+           警告時は画面幅いっぱい（最大520px）まで広げる */
+        width: min(92vw, 520px);
+        /* 警告文は長くても画面内に収まるよう、小さめの文字にする */
+        font-size: 13px;
+        line-height: 1.55;
+        text-align: left;
+      }
 
       /* ---------- 同じ日時の予定をつなぐ点線 ---------- */
       /* 点線は予定の文字列の最後から、次の予定の文字列の手前にある
@@ -594,7 +615,11 @@
         color: var(--ink);
         width: 100%;
         max-width: 520px;
+        /* vhはスマホのブラウザバーが出ている間、実際に見える高さより
+           大きくなることがあり、下寄せの枠の上の方が画面外へ出る。
+           見えている高さに追随するdvhで上限を決める */
         max-height: 92vh;
+        max-height: 92dvh;
         overflow-y: auto;
         border-radius: 16px 16px 0 0;
         padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
@@ -795,7 +820,7 @@
         border-radius: 10px;
         padding: 10px 12px;
         margin: 0 0 12px;
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 700;
         line-height: 1.55;
       }
@@ -958,18 +983,21 @@
         border-radius: 10px;
         padding: 12px 14px;
         margin: 14px 0 0;
-        font-size: 16px;
+        /* 警告へスクロールした時、上端が枠の縁に張り付かないようにする */
+        scroll-margin-top: 12px;
+        /* 警告文は小さめの文字にして、画面内に収まりやすくする */
+        font-size: 14px;
         font-weight: 700;
-        line-height: 1.6;
+        line-height: 1.55;
         white-space: pre-line;
       }
       .settings-warning.hidden { display: none; }
       /* 連携設定の各エリア欄に出す、そのエリアの現在の状態と直近の失敗理由 */
       .cfg-area-status {
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 400;
         color: var(--sub);
-        line-height: 1.6;
+        line-height: 1.55;
         margin: 0 0 10px;
       }
       .cfg-area-status.error { color: #b00020; font-weight: 700; }
@@ -2605,7 +2633,12 @@ function jsonOut_(obj) {
         selectedPeriod = fPeriod.value || "";
       });
 
-      function openModal() { backdrop.classList.remove("hidden"); }
+      function openModal() {
+        backdrop.classList.remove("hidden");
+        // 前回のスクロール位置が残ると、画面上部の警告が画面外に
+        // なってしまうため、開くたびに先頭に戻す
+        document.getElementById("modal").scrollTop = 0;
+      }
       function closeModal() { backdrop.classList.add("hidden"); editingId = null; pickerLocked = false; }
       function openAdd() {
         editingId = null;
@@ -2628,7 +2661,9 @@ function jsonOut_(obj) {
         fTitle.value = "";
         updateEditWarning();
         openModal();
-        fTitle.focus();
+        // フォーカスで画面がスクロールして上部の警告が画面外に
+        // ならないよう、スクロールさせずにフォーカスする
+        fTitle.focus({ preventScroll: true });
       }
       function openEdit(id) {
         var e = events[id];
@@ -2666,7 +2701,9 @@ function jsonOut_(obj) {
         fTitle.value = e.title || "";
         updateEditWarning();
         openModal();
-        fTitle.focus();
+        // フォーカスで画面がスクロールして上部の警告が画面外に
+        // ならないよう、スクロールさせずにフォーカスする
+        fTitle.focus({ preventScroll: true });
       }
       document.getElementById("fab").addEventListener("click", openAdd);
       document.getElementById("btnCancel").addEventListener("click", closeModal);
@@ -2920,22 +2957,36 @@ function jsonOut_(obj) {
       // シートが空なら今この画面にあるそのエリアの予定を消さずに残す（初回連携用）
       var saveToastEl = document.getElementById("saveToast");
       var saveToastTimer = null;
+      function hideSaveToast() {
+        if (!saveToastEl) return;
+        saveToastEl.classList.add("hidden");
+        if (saveToastTimer) { clearTimeout(saveToastTimer); saveToastTimer = null; }
+      }
+      // トーストをタップ／クリックしたらすぐ閉じられるようにする
+      // （長い警告を読み終えた時や、後ろの予定を見たい時用。
+      // スクロール操作ではクリックにならないので誤って閉じない）
+      if (saveToastEl) saveToastEl.addEventListener("click", hideSaveToast);
       function showSaveToast(msg) {
         if (!saveToastEl) return;
         saveToastEl.textContent = msg;
         saveToastEl.classList.remove("error");
         saveToastEl.classList.remove("hidden");
+        // 前回の表示でスクロールしていた位置が残らないよう先頭に戻す
+        saveToastEl.scrollTop = 0;
         if (saveToastTimer) clearTimeout(saveToastTimer);
-        saveToastTimer = setTimeout(function () { saveToastEl.classList.add("hidden"); }, 4500);
+        saveToastTimer = setTimeout(hideSaveToast, 4500);
       }
-      // 失敗理由を知らせるトースト（赤背景）。理由文が長いので長めに表示する
+      // 失敗理由を知らせるトースト（赤背景）。理由文が長く、画面に
+      // 収まらない時はトースト内スクロールで読むため、表示時間は
+      // 長めに取る（読み終えたらタップで閉じられる）
       function showErrorToast(msg) {
         if (!saveToastEl) return;
         saveToastEl.textContent = msg;
         saveToastEl.classList.add("error");
         saveToastEl.classList.remove("hidden");
+        saveToastEl.scrollTop = 0;
         if (saveToastTimer) clearTimeout(saveToastTimer);
-        saveToastTimer = setTimeout(function () { saveToastEl.classList.add("hidden"); }, 10000);
+        saveToastTimer = setTimeout(hideSaveToast, 20000);
       }
       // GAS通信の失敗を、原因を切り分けられる文言に振り分ける。
       // 以前はどの失敗も一律「読み込みに失敗しました」になり、原因が分からなかった。
@@ -3246,7 +3297,10 @@ function jsonOut_(obj) {
         if (!settingsWarningEl) return;
         settingsWarningEl.textContent = msg;
         settingsWarningEl.classList.remove("hidden");
-        settingsWarningEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        // 警告が枠より長くても、まず警告の先頭（上の方）が見える
+        // 位置へスクロールする（"nearest"だと下端合わせになり、
+        // 上の方が画面外に残ることがある）
+        settingsWarningEl.scrollIntoView({ block: "start", behavior: "smooth" });
       }
       function openSettings() {
         hideSettingsWarning();
@@ -3276,6 +3330,9 @@ function jsonOut_(obj) {
           }
         }
         settingsBackdrop.classList.remove("hidden");
+        // 前回開いた時のスクロール位置が残っていると、上のエリアの
+        // 状態・失敗理由が画面外になってしまうため、先頭に戻す
+        document.getElementById("settings-modal").scrollTop = 0;
       }
       function closeSettings() { settingsBackdrop.classList.add("hidden"); }
       document.getElementById("btnSettings").addEventListener("click", openSettings);
