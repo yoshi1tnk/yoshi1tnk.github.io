@@ -632,7 +632,7 @@
         font-size: 16px;
         margin-bottom: 7px;
       }
-      .field input[type="date"], .field input[type="time"], .field input[type="text"], .field input[type="url"] {
+      .field input[type="date"], .field input[type="time"], .field input[type="text"], .field input[type="url"], .field select {
         width: 100%;
         min-height: 52px;
         padding: 10px 12px;
@@ -693,33 +693,12 @@
         color: #fff;
         opacity: 1;
       }
-      /* ---------- 開始時間の時間帯ピッカー ---------- */
-      /* 「時間帯」の見出しは出さず、開始時間の枠のすぐ下に
-         6種類のボタンを横1列に並べる。「指定なし」だけ文字数が多いので
-         少し広くして、スマホの縦画面でも文字が収まるようにする */
-      .period-picker { display: flex; gap: 8px; flex-wrap: nowrap; margin-top: 6px; }
-      .period-picker button {
-        flex: 1 1 0;
-        min-width: 0;
-        min-height: 52px;
-        padding: 8px 2px;
-        border: 2px solid var(--ink);
-        border-radius: 8px;
-        font-weight: 700;
-        font-size: 18px;
-        line-height: 1.35;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: clip;
-        background: #fff;
-        color: var(--ink);
-      }
-      .period-picker button[data-period=""] { flex-grow: 1.6; }
-      .period-picker button.selected {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: #fff;
-      }
+      /* ---------- 開始時間（時間帯プルダウン＋時間入力） ---------- */
+      /* 時間帯はプルダウンメニューで指定し、開始時間の欄では
+         時間帯のプルダウン（左）と時間入力枠（右）を横に並べる */
+      .time-row { display: flex; gap: 8px; }
+      .time-row select { flex: 0 1 42%; min-width: 0; }
+      .time-row input[type="time"] { flex: 1 1 0; min-width: 0; }
       .picker-hint {
         font-size: 15px;
         font-weight: 600;
@@ -786,20 +765,25 @@
         padding: 0;
       }
       #modal .area-picker { gap: 6px; }
-      #modal .period-picker { gap: 4px; }
       #modal .area-picker button {
         flex: 1 1 0;
         min-height: 42px;
         padding: 6px 4px;
         font-size: 15px;
       }
-      #modal .period-picker button {
-        flex: 1 1 0;
-        min-height: 42px;
-        padding: 6px 2px;
-        font-size: 14px;
+      /* 時間帯プルダウンは、日付・時刻の入力欄と同じ幅・高さの枠にし、
+         プルダウンであることが分かるよう既定の矢印表示は残す */
+      #modal .time-row { gap: 6px; }
+      #modal .field select {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        height: 44px;
+        min-height: 44px;
+        padding: 7px 10px;
+        font-size: 16px;
       }
-      #modal .period-picker button[data-period=""] { flex-grow: 1.6; }
       #modal .picker-hint { font-size: 13px; margin-top: 5px; line-height: 1.45; }
       #modal .picker-hint.hidden { display: none; }
       /* 読み込み失敗中のエリアがある時の警告（変更画面）。
@@ -1148,14 +1132,16 @@
           </div>
           <div class="field">
             <label for="fTime">開始時間</label>
-            <input type="time" id="fTime" />
-            <div class="period-picker" id="periodPicker" role="group" aria-label="時間帯">
-              <button type="button" data-period="" class="selected" aria-pressed="true">指定なし</button>
-              <button type="button" data-period="朝" aria-pressed="false">朝</button>
-              <button type="button" data-period="AM" aria-pressed="false">AM</button>
-              <button type="button" data-period="PM" aria-pressed="false">PM</button>
-              <button type="button" data-period="夕方" aria-pressed="false">夕方</button>
-              <button type="button" data-period="夜" aria-pressed="false">夜</button>
+            <div class="time-row">
+              <select id="fPeriod" aria-label="時間帯">
+                <option value="" selected>指定なし</option>
+                <option value="朝">朝</option>
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+                <option value="夕方">夕方</option>
+                <option value="夜">夜</option>
+              </select>
+              <input type="time" id="fTime" />
             </div>
           </div>
           <div class="field">
@@ -2546,28 +2532,21 @@ function jsonOut_(obj) {
         }
         renderPickerSelection();
       });
-      // 時間帯ピッカー：1つだけ選べる（「指定なし」で時間帯なしに戻る）。
+      // 時間帯はプルダウンメニューで指定する（「指定なし」で時間帯なし）。
       // 時刻と組み合わせることも、時間帯だけを指定することもできる。
-      var periodPicker = document.getElementById("periodPicker");
+      var fPeriod = document.getElementById("fPeriod");
       var selectedPeriod = "";
-      function renderPeriodSelection() {
-        var btns = periodPicker.querySelectorAll("button[data-period]");
-        for (var i = 0; i < btns.length; i++) {
-          var on = btns[i].getAttribute("data-period") === selectedPeriod;
-          if (on) btns[i].classList.add("selected");
-          else btns[i].classList.remove("selected");
-          btns[i].setAttribute("aria-pressed", on ? "true" : "false");
-        }
-      }
       function setPeriod(p) {
         selectedPeriod = p || "";
-        renderPeriodSelection();
+        fPeriod.value = selectedPeriod;
+        // プルダウンにない値が来た時は「指定なし」に戻す
+        if (fPeriod.value !== selectedPeriod) {
+          selectedPeriod = "";
+          fPeriod.value = "";
+        }
       }
-      periodPicker.addEventListener("click", function (ev) {
-        var btn = ev.target;
-        while (btn && btn !== periodPicker && !btn.hasAttribute("data-period")) btn = btn.parentNode;
-        if (!btn || !btn.hasAttribute("data-period")) return;
-        setPeriod(btn.getAttribute("data-period"));
+      fPeriod.addEventListener("change", function () {
+        selectedPeriod = fPeriod.value || "";
       });
 
       function openModal() { backdrop.classList.remove("hidden"); }
