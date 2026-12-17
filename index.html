@@ -1260,6 +1260,7 @@
           <p>終了時間は、シートの末尾のF列（<strong>endTime</strong>）に入ります。シートの列を手作業で増やす必要はありません。今ある予定はF列が空欄＝終了時間なしとして、そのまま引き継がれます。見出しは最初の保存で自動的に6列になります。</p>
           <p><strong>作業の順番：</strong>まず連携中の全エリアのApps Scriptを下の新しいコードに貼り替え、新しいバージョンで再デプロイしてください（「デプロイを管理」から既存デプロイのバージョンを上げればURLは変わりません）。その後にこのHTMLを使ってください。順番が逆だと、古いコードが終了時間を保存せず、消えてしまいます。</p>
           <p>終了時間を入れ始めた後は、古いHTMLファイルで保存しないでください。古いHTMLで保存すると、終了時間の列が空欄で上書きされてしまいます。</p>
+          <p><strong>コードを貼り替えただけでは反映されません。</strong>貼り替えて保存した後、「デプロイを管理」→編集（鉛筆アイコン）→バージョンで「新しいバージョン」を選んで「デプロイ」を押してください。「新しいデプロイ」を作った場合はURLが新しくなるので、連携設定のウェブアプリURLも新しいものに入力し直してください。旧バージョンのまま終了時間を保存しようとすると、この画面に警告が出て「保存しました」とは表示されません。Apps Scriptを更新した後は、予定を開いて保存し直してください。</p>
         </div>
         <div class="approval-guide">
           <p class="ag-title">初回デプロイ時のGoogle承認画面について</p>
@@ -1292,7 +1293,7 @@
       endTime: fmtTime_(r[5])
     });
   }
-  return jsonOut_({ ok: true, events: events });
+  return jsonOut_({ ok: true, schemaVersion: 2, events: events });
 }
 
 function doPost(e) {
@@ -1308,7 +1309,7 @@ function doPost(e) {
   var range = sheet.getRange(1, 1, rows.length, 6);
   range.setNumberFormat("@");
   range.setValues(rows);
-  return jsonOut_({ ok: true, count: rows.length - 1 });
+  return jsonOut_({ ok: true, schemaVersion: 2, count: rows.length - 1 });
 }
 
 function getSheet_(ss, name) {
@@ -1650,6 +1651,11 @@ function jsonOut_(obj) {
       // 失敗したエリアのセル・失敗時のトースト・連携設定画面に表示して、
       // 「なぜ失敗したか」が画面で切り分けられるようにする。成功したら消す。
       var failReason = { A: null, B: null, C: null, D: null };
+      // Apps Scriptが終了時間に対応していない旧バージョンのエリア。
+      // 旧バージョンは終了時間を受け取っても黙って捨てて成功を返すため、
+      // 読み込み応答（endTime項目の有無）と保存後の読み戻しで検出し、
+      // 「保存しました」と誤って出さないようにする
+      var gasOutdated = { A: false, B: false, C: false, D: false };
       var rangeStart = null, rangeEnd = null;
       var todayKey = toKey(todayDate());
       var tomorrowKey = toKey(addDays(parseKey(todayKey), 1));
@@ -2865,7 +2871,7 @@ function jsonOut_(obj) {
       };
       function statusIconKind(msg) {
         if (!msg) return "unlinked";
-        if (msg.indexOf("失敗") >= 0) return "error";
+        if (msg.indexOf("失敗") >= 0 || msg.indexOf("旧バージョン") >= 0) return "error";
         // 「連携中」も「中」を含むため、読み込み中・保存中より先に判定する
         if (msg.indexOf("連携中") >= 0) return "linked";
         if (msg.indexOf("中") >= 0) return "busy"; // 読み込み中…／保存中…
@@ -2890,6 +2896,7 @@ function jsonOut_(obj) {
       function refreshIdleStatuses() {
         AREAS.forEach(function (a) {
           if (isLoadFailed(a)) { areaStatus[a] = "読み込み失敗"; return; }
+          if (gasOutdated[a]) { areaStatus[a] = "Apps Script旧バージョン（終了時間が保存されません）"; return; }
           // 保存失敗の直近表示は消さない
           if (areaStatus[a] && (areaStatus[a].indexOf("保存失敗") >= 0)) return;
           areaStatus[a] = gasConfigs[a] ? "連携中" : "未連携";
@@ -2945,6 +2952,9 @@ function jsonOut_(obj) {
         if (type === "gas") {
           return { short: "Apps Script側のエラー", detail: "Apps Script側でエラーが発生しました" + (extra ? "：" + extra : "") + "。貼ったコードが最新か、コードを保存先のスプレッドシートから開いたApps Scriptに貼っているか確認してください。" };
         }
+        if (type === "outdated") {
+          return { code: "outdated", short: "Apps Scriptが旧バージョン", detail: "Apps Scriptが終了時間に対応していない旧バージョンのため、終了時間はスプレッドシートに保存されていません。コードを貼り替えただけでは反映されません。保存先のスプレッドシートで「拡張機能」→「Apps Script」を開き、新しいコードを貼り替えて保存した後、「デプロイを管理」→編集（鉛筆アイコン）→バージョンで「新しいバージョン」を選んで「デプロイ」を押してください。「新しいデプロイ」を作った場合はURLが新しくなるので、連携設定のウェブアプリURLも新しいものに入力し直してください。更新が終わったら、この予定を開いて保存し直してください。" };
+        }
         if (type === "shape") {
           return { short: "応答の形式が想定と違う", detail: "返ってきたデータの形式が想定と違いました。Apps Scriptに貼ったコードが、このページの最新版コードか確認してください。" };
         }
@@ -2971,9 +2981,67 @@ function jsonOut_(obj) {
         if (err && (err.name === "TypeError" || err instanceof TypeError)) return gasFailReason("network");
         return gasFailReason("unknown", err && err.message ? err.message : "");
       }
+      // 終了時間対応版のApps Scriptは、終了時間なしの予定でも
+      // endTime: "" を返す。旧バージョンは endTime 項目自体を返さないので、
+      // 予定が1件以上あって全件に項目が無ければ旧バージョンと判定できる
+      // （予定が0件の時は判定できないため、保存後の読み戻しで確認する）
+      function isOutdatedGasResponse(j) {
+        if (!j) return false;
+        if (j.schemaVersion >= 2) return false;
+        var evs = Array.isArray(j.events) ? j.events.filter(function (e) { return e && e.id; }) : [];
+        return evs.length > 0 && evs.every(function (e) {
+          return !Object.prototype.hasOwnProperty.call(e, "endTime");
+        });
+      }
+      function markGasOutdated(area, outdated) {
+        gasOutdated[area] = !!outdated;
+        if (outdated) failReason[area] = gasFailReason("outdated");
+      }
+      // 保存直後にシートを読み戻し、送った終了時間が実際に残っているか
+      // 確認する。旧バージョンのApps Scriptは終了時間を黙って捨てて
+      // 成功を返すため、この確認が無いと「保存しました」と誤って出てしまう。
+      // 戻り値：true=確認できた／null=確認用の読み込み自体が失敗（保存は
+      // 成功しているので失敗扱いにしない）。終了時間が残っていなければ
+      // 旧バージョンの理由を throw する
+      function verifyEndTimesSaved(area, sentEndTimes) {
+        var ids = Object.keys(sentEndTimes);
+        if (!ids.length) return Promise.resolve(true);
+        return fetch(gasUrlWithParams(area))
+          .then(function (res) {
+            return res.text().then(function (txt) { return { status: res.status, ok: res.ok, txt: txt }; });
+          })
+          .then(function (r) {
+            var j = null;
+            try { j = parseGasResponse(r.status, r.ok, r.txt); } catch (err) { return null; }
+            if (!Array.isArray(j.events)) return null;
+            if (isOutdatedGasResponse(j)) {
+              markGasOutdated(area, true);
+              throw { reason: gasFailReason("outdated") };
+            }
+            var byId = {};
+            j.events.forEach(function (e) { if (e && e.id) byId[String(e.id)] = e; });
+            for (var i = 0; i < ids.length; i++) {
+              var id = ids[i];
+              // 保存中に変更・削除された予定は、次の保存で確認する
+              var local = events[id];
+              if (!local || normalizeEndTime(local.endTime) !== sentEndTimes[id]) continue;
+              var back = byId[id];
+              if (!back || normalizeEndTime(back.endTime) !== sentEndTimes[id]) {
+                markGasOutdated(area, true);
+                throw { reason: gasFailReason("outdated") };
+              }
+            }
+            markGasOutdated(area, false);
+            return true;
+          })
+          .catch(function (err) {
+            if (err && err.reason && err.reason.code === "outdated") throw err;
+            return null;
+          });
+      }
       function loadFromGas(area, done, preserveLocalWhenEmpty) {
         var cfg = gasConfigs[area];
-        if (!cfg) { loadFailed[area] = false; failReason[area] = null; if (done) done(false, 0); return; }
+        if (!cfg) { loadFailed[area] = false; gasOutdated[area] = false; failReason[area] = null; if (done) done(false, 0); return; }
         setAreaStatus(area, "読み込み中…");
         fetch(gasUrlWithParams(area))
           .then(function (res) {
@@ -2983,7 +3051,9 @@ function jsonOut_(obj) {
             var j = parseGasResponse(r.status, r.ok, r.txt);
             if (!Array.isArray(j.events)) throw { reason: gasFailReason("shape") };
             loadFailed[area] = false;
-            failReason[area] = null;
+            var outdated = isOutdatedGasResponse(j);
+            markGasOutdated(area, outdated);
+            if (!outdated) failReason[area] = null;
             // シートはエリアごとに専用なので、シート内の行はすべて
             // そのエリアの予定として読み込む（設定を入れ替えた直後や
             // シートをコピーした直後は area 列が前のエリアのままの
@@ -3007,7 +3077,12 @@ function jsonOut_(obj) {
               });
               if (rangeStart && rangeEnd) renderRange(rangeStart, rangeEnd);
             }
-            setAreaStatus(area, "連携中");
+            if (outdated) {
+              setAreaStatus(area, "Apps Script旧バージョン（終了時間が保存されません）");
+              showErrorToast(areaTitle(area) + "のApps Scriptが旧バージョンのため、終了時間は保存されません：" + failReason[area].detail);
+            } else {
+              setAreaStatus(area, "連携中");
+            }
             if (typeof renderPickerSelection === "function") renderPickerSelection();
             if (done) done(true, loaded.length);
           })
@@ -3062,6 +3137,48 @@ function jsonOut_(obj) {
           return eventOrder[e.id];
         }).sort(function (x, y) { return x - y; });
         sortedEvents.forEach(function (e, i) { eventOrder[e.id] = seqs[i]; });
+        // 送信する終了時間の控え（sortedEventsは手元の予定そのものなので、
+        // 保存中に編集されても送った値で読み戻し確認できるよう写し取る）
+        var sentEndTimes = {};
+        sortedEvents.forEach(function (e) {
+          var et = normalizeEndTime(e.endTime);
+          if (et) sentEndTimes[e.id] = et;
+        });
+        if (gasOutdated[area] && Object.keys(sentEndTimes).length) {
+          // 旧バージョンと判定済みでも、Apps Scriptを更新した直後かも
+          // しれないので、送る前に一度だけ読み込み応答で再確認する
+          // （手元の予定は上書きしない）。まだ旧バージョンなら、
+          // 終了時間が黙って消える保存はせず、理由を表示して止める
+          fetch(gasUrlWithParams(area))
+            .then(function (res) {
+              return res.text().then(function (txt) { return { status: res.status, ok: res.ok, txt: txt }; });
+            })
+            .then(function (r) {
+              var j = null;
+              try { j = parseGasResponse(r.status, r.ok, r.txt); } catch (err) { j = null; }
+              syncSaving[area] = false;
+              if (j && Array.isArray(j.events) && !isOutdatedGasResponse(j) &&
+                  (j.schemaVersion >= 2 || j.events.some(function (e) {
+                    return e && Object.prototype.hasOwnProperty.call(e, "endTime");
+                  }))) {
+                markGasOutdated(area, false);
+                failReason[area] = null;
+                saveToGas(area); // 更新済みだったので、そのまま保存し直す
+                return;
+              }
+              failReason[area] = gasFailReason("outdated");
+              setAreaStatus(area, "Apps Script旧バージョン（終了時間が保存されません）");
+              showErrorToast(areaTitle(area) + "の終了時間は保存されていません：" + failReason[area].detail);
+              if (syncPending[area]) { syncPending[area] = false; saveToGas(area); }
+            })
+            .catch(function () {
+              syncSaving[area] = false;
+              failReason[area] = gasFailReason("outdated");
+              setAreaStatus(area, "Apps Script旧バージョン（終了時間が保存されません）");
+              showErrorToast(areaTitle(area) + "の終了時間は保存されていません：" + failReason[area].detail);
+            });
+          return;
+        }
         var payload = JSON.stringify({
           sheetName: cfg.sheetName || "schedule",
           events: sortedEvents
@@ -3078,22 +3195,30 @@ function jsonOut_(obj) {
             // 成功応答（ok:true）でなければ、理由つきで失敗として扱う。
             // 以前は認証画面などが返っても「保存済み」と出ることがあった
             parseGasResponse(r.status, r.ok, r.txt);
-            // 保存できたので、今回見直した日の分だけ「見直し待ち」を消す
-            // （保存中に新しく操作した日は残り、次の保存で見直される。
-            // 保存に失敗した場合はここを通らず、次回の保存に持ち越される）
-            for (var rd2 in resortSnapshot) {
-              pendingResortDates[area][rd2] = (pendingResortDates[area][rd2] || 0) - resortSnapshot[rd2];
-              if (pendingResortDates[area][rd2] <= 0) delete pendingResortDates[area][rd2];
-            }
-            if (!isLoadFailed(area)) failReason[area] = null;
-            var n = new Date();
-            // 保存済みアイコンは出さず、連携中（青い雲）に戻す
-            setAreaStatus(area, "連携中");
-            showSaveToast("保存しました（" + areaTitle(area) + " のスプレッドシートに保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()) + "）");
+            // 終了時間を送った場合は、シートを読み戻して実際に残って
+            // いるか確認してから「保存しました」と出す（旧バージョンの
+            // Apps Scriptは終了時間を黙って捨てて成功を返すため）
+            return verifyEndTimesSaved(area, sentEndTimes).then(function (verified) {
+              // 保存できたので、今回見直した日の分だけ「見直し待ち」を消す
+              // （保存中に新しく操作した日は残り、次の保存で見直される。
+              // 保存に失敗した場合はここを通らず、次回の保存に持ち越される）
+              for (var rd2 in resortSnapshot) {
+                pendingResortDates[area][rd2] = (pendingResortDates[area][rd2] || 0) - resortSnapshot[rd2];
+                if (pendingResortDates[area][rd2] <= 0) delete pendingResortDates[area][rd2];
+              }
+              if (!isLoadFailed(area) && !gasOutdated[area]) failReason[area] = null;
+              var n = new Date();
+              // 保存済みアイコンは出さず、連携中（青い雲）に戻す
+              setAreaStatus(area, "連携中");
+              showSaveToast("保存しました（" + areaTitle(area) + " のスプレッドシートに保存済み " + pad(n.getHours()) + ":" + pad(n.getMinutes()) + "）" +
+                (verified === null ? "※保存後の確認はできませんでした" : ""));
+            });
           })
           .catch(function (err) {
             failReason[area] = reasonFromCatch(err);
-            setAreaStatus(area, "保存失敗");
+            setAreaStatus(area, gasOutdated[area]
+              ? "Apps Script旧バージョン（終了時間が保存されません）"
+              : "保存失敗");
             showErrorToast(areaTitle(area) + "の保存に失敗しました：" + failReason[area].detail);
           })
           .then(function () {
@@ -3210,11 +3335,13 @@ function jsonOut_(obj) {
             if (dest) events[id].area = dest;
           });
           var oldLoadFailed = { A: loadFailed.A, B: loadFailed.B, C: loadFailed.C, D: loadFailed.D };
+          var oldGasOutdated = { A: gasOutdated.A, B: gasOutdated.B, C: gasOutdated.C, D: gasOutdated.D };
           var oldFailReason = { A: failReason.A, B: failReason.B, C: failReason.C, D: failReason.D };
           var oldAreaStatus = { A: areaStatus.A, B: areaStatus.B, C: areaStatus.C, D: areaStatus.D };
           AREAS.forEach(function (a) {
             var src = pendingAreaSource[a];
             loadFailed[a] = oldLoadFailed[src];
+            gasOutdated[a] = oldGasOutdated[src];
             failReason[a] = oldFailReason[src];
             areaStatus[a] = oldAreaStatus[src];
           });
@@ -3237,6 +3364,7 @@ function jsonOut_(obj) {
           } else {
             gasConfigs[p.area] = null;
             loadFailed[p.area] = false; // 未連携に戻したら予定を再び表示する
+            gasOutdated[p.area] = false;
             failReason[p.area] = null;
           }
         }
@@ -3250,6 +3378,7 @@ function jsonOut_(obj) {
         // 新しく設定した（または変えた）エリアは、まずシート側を読み込み、
         // シートが空なら今のそのエリアの予定をそのままシートへ書き込む
         changed.forEach(function (area) {
+          gasOutdated[area] = false; // 新しいURL先が旧バージョンかは読み込みで判定し直す
           loadFromGas(area, function (ok, count) {
             if (ok && count === 0) saveToGas(area);
           }, true);
@@ -3299,6 +3428,7 @@ function jsonOut_(obj) {
         var area = btn.getAttribute("data-unlink");
         gasConfigs[area] = null;
         loadFailed[area] = false;
+        gasOutdated[area] = false;
         failReason[area] = null;
         persistGasConfigs();
         if (rangeStart && rangeEnd) renderRange(rangeStart, rangeEnd);
