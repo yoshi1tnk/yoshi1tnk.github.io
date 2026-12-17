@@ -366,11 +366,18 @@
       .day-weather {
         flex: 0 0 auto;
         display: inline-flex;
+        align-items: center;
+        justify-content: center;
         position: relative;
         width: 26px;
         height: 26px;
         margin-left: auto;
         cursor: pointer;
+        /* 提示した9種類の絵文字アイコンをそのまま出す */
+        font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+        font-size: 24px;
+        line-height: 1;
+        text-decoration: none;
         -webkit-tap-highlight-color: transparent;
       }
       /* 見た目は変えずに、タッチできる範囲だけ少し広げる */
@@ -384,7 +391,6 @@
         outline-offset: 2px;
         border-radius: 6px;
       }
-      .day-weather svg { display: block; width: 26px; height: 26px; }
       .holiday-name {
         display: block;
         font-size: 13px;
@@ -1745,7 +1751,7 @@ function jsonOut_(obj) {
           wx.href = weatherLinkUrl;
           wx.target = "_blank";
           wx.rel = "noopener noreferrer";
-          wx.innerHTML = WEATHER_ICONS[wxData.kind];
+          wx.textContent = WEATHER_ICONS[wxData.kind];
           var wxHeading = key === todayKey ? "今日の天気" :
             key === tomorrowKey ? "明日の天気予報" : "明後日の天気予報";
           var wxLabel = wxHeading + "：" + wxData.label +
@@ -3319,16 +3325,17 @@ function jsonOut_(obj) {
       // アイコンをクリック／タッチすると、同じく接続元から推定した
       // 都道府県のYahoo!天気のページを新しいタブで開く。
       // 取得に失敗した時や、天気の種類が判定できない日は表示しない。
+      // 天気アイコンは提示した9種類の絵文字をそのまま使う
       var WEATHER_ICONS = {
-        sunny: '<svg viewBox="0 0 24 24" fill="none" stroke="#e08a00" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="#ffd34d"></circle><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"></path></svg>',
-        partly: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g stroke="#e08a00" stroke-width="2"><circle cx="7.5" cy="7.5" r="3" fill="#ffd34d"></circle><path d="M7.5 1.8v1.8M1.8 7.5h1.8M3.4 3.4l1.3 1.3M11.6 3.4l-1.3 1.3"></path></g><path transform="translate(5 7) scale(0.72)" d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" fill="#e8eef5" stroke="#7d8ea3" stroke-width="2.6"></path></svg>',
-        cloudy: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" fill="#dbe4ee" stroke="#7d8ea3" stroke-width="2"></path></svg>',
-        rain: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" fill="#dbe4ee" stroke="#7d8ea3" stroke-width="2"></path><path d="M8 14.5v5M12 16.5v5M16 14.5v5" stroke="#2b7cd3" stroke-width="2.2"></path></svg>',
-        snow: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" fill="#e8eef5" stroke="#7d8ea3" stroke-width="2"></path><path d="M8 15.5h.01M12 17.5h.01M16 15.5h.01M10 20.5h.01M14 20.5h.01" stroke="#4aa3d8" stroke-width="3.2"></path></svg>',
-        sleet: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" fill="#dbe4ee" stroke="#7d8ea3" stroke-width="2"></path><path d="M8 14.5v5M16 14.5v5" stroke="#2b7cd3" stroke-width="2.2"></path><path d="M12 16.5h.01M12 20.5h.01" stroke="#4aa3d8" stroke-width="3.2"></path></svg>',
-        thunder: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973" fill="#dbe4ee" stroke="#7d8ea3" stroke-width="2"></path><polygon points="13,11.5 9.5,17 12.4,17 10.4,21.8 15.8,15.8 12.9,15.8" fill="#ffd34d" stroke="#d97706" stroke-width="1.6"></polygon></svg>',
-        fog: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" fill="#e8eef5" stroke="#7d8ea3" stroke-width="2"></path><path d="M5 19h14M7.5 22h9" stroke="#8a97a5" stroke-width="2.2"></path></svg>',
-        typhoon: '<svg viewBox="0 0 24 24" fill="none" stroke="#0e7c86" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 3.5a8.5 8.5 0 0 1 7.4 4.3"></path><path d="M12 3.5a8.5 8.5 0 0 1 7.4 4.3" transform="rotate(120 12 12)"></path><path d="M12 3.5a8.5 8.5 0 0 1 7.4 4.3" transform="rotate(240 12 12)"></path><path d="M12 8.2a3.8 3.8 0 0 1 3.3 1.9"></path><path d="M12 8.2a3.8 3.8 0 0 1 3.3 1.9" transform="rotate(120 12 12)"></path><path d="M12 8.2a3.8 3.8 0 0 1 3.3 1.9" transform="rotate(240 12 12)"></path><circle cx="12" cy="12" r="1.8" fill="#0e7c86" stroke="none"></circle></svg>'
+        sunny: "☀️", // 晴れ
+        partly: "🌤️", // 晴れ時々曇り
+        cloudy: "☁️", // 曇り
+        rain: "🌧️", // 雨
+        snow: "❄️", // 雪
+        sleet: "🌨️", // みぞれ
+        thunder: "⛈️", // 雷雨
+        fog: "🌫️", // 霧
+        typhoon: "🌀" // 暴風雨
       };
       var WEATHER_LABELS = {
         sunny: "晴れ", partly: "晴れ時々曇り", cloudy: "曇り", rain: "雨",
@@ -3357,8 +3364,13 @@ function jsonOut_(obj) {
         return kind;
       }
       // 予報の1日分から、その日を代表する天気の種類を決める。
-      // 日中（6時〜18時）の3時間ごとの予報のうち一番多い種類にし、
-      // 同数の時は雨や雪など注意が要る天気を優先する。
+      // 「晴れ時々雨」のように遷移表現の中に雨が含まれている時は
+      // 雨のアイコン、「曇り時々雪」のように雪が含まれている時は
+      // 雪のアイコンにする。つまり1日全体の3時間ごとの予報に
+      // 雨や雪（暴風雨・雷雨・みぞれを含む）が少しでもあれば、
+      // 夜間・早朝だけの場合も含めて一番多い天気よりも優先する。
+      // 雨も雪も無い日は、日中（6時〜18時）で一番多い種類にし、
+      // 同数の時は注意が要る天気を優先する。
       // 日中の予報が判定できない時は、1日全体から同じように決める。
       // どれも判定できなければ null（その日はアイコンを出さない）。
       function forecastKindOf(day) {
@@ -3368,19 +3380,31 @@ function jsonOut_(obj) {
           return t >= 600 && t <= 1800;
         });
         var priority = ["typhoon", "thunder", "snow", "sleet", "rain", "fog", "cloudy", "partly", "sunny"];
-        function dominant(list) {
-          var counts = {};
+        function kindsOf(list) {
+          var kinds = [];
           list.forEach(function (h) {
             var kind = weatherKindOf(parseInt(h.weatherCode, 10), parseFloat(h.windspeedKmph) || 0);
-            if (kind) counts[kind] = (counts[kind] || 0) + 1;
+            if (kind) kinds.push(kind);
           });
-          var best = null;
-          priority.forEach(function (kind) {
-            if (counts[kind] && (!best || counts[kind] > counts[best])) best = kind;
-          });
-          return best;
+          return kinds;
         }
-        return dominant(daytime) || dominant(hourly);
+        var allKinds = kindsOf(hourly);
+        if (!allKinds.length) return null;
+        // 雨・雪を含む遷移表現は、雨・雪のアイコンで出す
+        // （夜間・早朝だけ雨や雪になる場合も含む）
+        var precipPriority = ["typhoon", "thunder", "snow", "sleet", "rain"];
+        for (var i = 0; i < precipPriority.length; i++) {
+          if (allKinds.indexOf(precipPriority[i]) >= 0) return precipPriority[i];
+        }
+        var kinds = kindsOf(daytime);
+        if (!kinds.length) kinds = allKinds;
+        var counts = {};
+        kinds.forEach(function (kind) { counts[kind] = (counts[kind] || 0) + 1; });
+        var best = null;
+        priority.forEach(function (kind) {
+          if (counts[kind] && (!best || counts[kind] > counts[best])) best = kind;
+        });
+        return best;
       }
       // wttr.in が接続元から推定した地域（nearest_area）から、
       // Yahoo!天気の都道府県ページのURLを決める。
