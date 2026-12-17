@@ -373,12 +373,18 @@
         height: 26px;
         margin-left: auto;
         cursor: pointer;
-        /* 提示した9種類の絵文字アイコンをそのまま出す */
-        font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-        font-size: 24px;
-        line-height: 1;
         text-decoration: none;
         -webkit-tap-highlight-color: transparent;
+      }
+      /* 天気アイコンは絵文字ではなくページ側で描くSVG。
+         絵文字はOSごとに絵柄が違い、iPhoneでは「霧」が
+         「曇り」とほぼ同じ雲の絵になってしまうため、
+         ChromeでもSafariでも同じ絵柄になるようSVGで描く */
+      .day-weather svg {
+        flex: 0 0 auto;
+        display: block;
+        width: 26px;
+        height: 26px;
       }
       /* 見た目は変えずに、タッチできる範囲だけ少し広げる */
       .day-weather::after {
@@ -1982,7 +1988,9 @@ function jsonOut_(obj) {
           wx.href = weatherLinkUrl;
           wx.target = "_blank";
           wx.rel = "noopener noreferrer";
-          wx.textContent = WEATHER_ICONS[wxData.kind];
+          // アイコンはSVG文字列（絵文字だとOSごとに絵柄が変わり、
+          // iPhoneでは「霧」と「曇り」が見分けにくくなるため）
+          wx.innerHTML = WEATHER_ICONS[wxData.kind];
           var wxHeading = key === todayKey ? "今日の天気" :
             key === tomorrowKey ? "明日の天気予報" : "明後日の天気予報";
           var wxLabel = wxHeading + "：" + wxData.label +
@@ -3882,17 +3890,82 @@ function jsonOut_(obj) {
       // アイコンをクリック／タッチすると、同じく接続元から推定した
       // 都道府県のYahoo!天気のページを新しいタブで開く。
       // 取得に失敗した時や、天気の種類が判定できない日は表示しない。
-      // 天気アイコンは提示した9種類の絵文字をそのまま使う
+      // 天気アイコンは提示した9種類（晴れ・晴れ時々曇り・曇り・雨・
+      // 雪・みぞれ・雷雨・霧・暴風雨）を、絵文字ではなくSVGで描く。
+      // 絵文字はOSのフォント次第で絵柄が変わり、iPhone（Safari）では
+      // 「霧」が「曇り」とほぼ同じ雲の絵になって見分けられないため、
+      // ChromeでもSafariでも同じ絵柄になるようページ側で描画する。
+      // 「霧」は雲の下に横線を3本入れて「曇り」と明確に区別する
+      var WEATHER_CLOUD =
+        "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z";
+      function weatherSvg(inner) {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+          inner + "</svg>";
+      }
+      function weatherCloud(fill, stroke, transform) {
+        return '<path d="' + WEATHER_CLOUD + '" fill="' + fill +
+          '" stroke="' + stroke + '" stroke-width="1.3" stroke-linejoin="round"' +
+          (transform ? ' transform="' + transform + '"' : "") + "/>";
+      }
       var WEATHER_ICONS = {
-        sunny: "☀️", // 晴れ
-        partly: "🌤️", // 晴れ時々曇り
-        cloudy: "☁️", // 曇り
-        rain: "🌧️", // 雨
-        snow: "❄️", // 雪
-        sleet: "🌨️", // みぞれ
-        thunder: "⛈️", // 雷雨
-        fog: "🌫️", // 霧
-        typhoon: "🌀" // 暴風雨
+        // 晴れ：太陽
+        sunny: weatherSvg(
+          '<g stroke="#f59e0b" stroke-width="2" stroke-linecap="round">' +
+          '<path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6' +
+          'M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/></g>' +
+          '<circle cx="12" cy="12" r="4.3" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.3"/>'
+        ),
+        // 晴れ時々曇り：太陽と雲
+        partly: weatherSvg(
+          '<g stroke="#f59e0b" stroke-width="1.9" stroke-linecap="round">' +
+          '<path d="M7.6 1.8v2M1.8 7.6h2M3.5 3.5l1.4 1.4M11.7 3.5L10.3 4.9"/></g>' +
+          '<circle cx="7.6" cy="7.6" r="3.3" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.2"/>' +
+          weatherCloud("#cbd5e1", "#94a3b8", "translate(2.6 3.4) scale(0.85)")
+        ),
+        // 曇り：雲だけ
+        cloudy: weatherSvg(
+          weatherCloud("#94a3b8", "#64748b", "translate(-0.6 -1.2) scale(1.05)")
+        ),
+        // 雨：雲と雨粒
+        rain: weatherSvg(
+          weatherCloud("#94a3b8", "#64748b", "translate(0 -3.6)") +
+          '<g stroke="#2563eb" stroke-width="2.1" stroke-linecap="round">' +
+          '<path d="M8.2 17.6l-1.1 3.6M12.4 17.6l-1.1 3.6M16.6 17.6l-1.1 3.6"/></g>'
+        ),
+        // 雪：雪の結晶
+        snow: weatherSvg(
+          '<g stroke="#0284c7" stroke-width="2" stroke-linecap="round">' +
+          '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>' +
+          '<path d="M9.4 5.2L12 7.4l2.6-2.2M9.4 18.8L12 16.6l2.6 2.2" fill="none"/></g>'
+        ),
+        // みぞれ：雲と雨粒・雪の混じり
+        sleet: weatherSvg(
+          weatherCloud("#94a3b8", "#64748b", "translate(0 -3.6)") +
+          '<g stroke="#2563eb" stroke-width="2.1" stroke-linecap="round">' +
+          '<path d="M7.6 17.6l-1.1 3.6M17.2 17.6l-1.1 3.6"/></g>' +
+          '<g stroke="#0284c7" stroke-width="1.7" stroke-linecap="round">' +
+          '<path d="M12.4 16.9v4.6M10.4 18l4 2.4M14.4 18l-4 2.4"/></g>'
+        ),
+        // 雷雨：雲と稲妻
+        thunder: weatherSvg(
+          weatherCloud("#94a3b8", "#64748b", "translate(0 -3.6)") +
+          '<path d="M13.2 12.8 9.6 18.6h2.6l-1.3 4.2 4.7-6.4h-2.7l1.7-3.6Z" ' +
+          'fill="#facc15" stroke="#ca8a04" stroke-width="1" stroke-linejoin="round"/>'
+        ),
+        // 霧：雲の下に横線3本（「曇り」と見分けるため）
+        fog: weatherSvg(
+          weatherCloud("#cbd5e1", "#94a3b8", "translate(0.6 -5.2) scale(0.95)") +
+          '<g stroke="#64748b" stroke-width="2.2" stroke-linecap="round">' +
+          '<path d="M5 16.4h12.5M7 19.4h12.5M5.6 22.4h11.5"/></g>'
+        ),
+        // 暴風雨：渦巻き
+        typhoon: weatherSvg(
+          '<path d="M12.1 12.2c.1-1.9 2-2.9 3.5-2 1.8 1 1.8 3.8-.1 5.1' +
+          'c-2.3 1.6-5.7.7-7.2-1.8C6.5 10.5 8.5 6.4 12.5 5.3' +
+          'c4.6-1.3 9 2 9.6 6.7" fill="none" stroke="#0284c7" ' +
+          'stroke-width="2.4" stroke-linecap="round"/>' +
+          '<circle cx="12.1" cy="12.2" r="1.15" fill="#0284c7"/>'
+        )
       };
       var WEATHER_LABELS = {
         sunny: "晴れ", partly: "晴れ時々曇り", cloudy: "曇り", rain: "雨",
