@@ -765,9 +765,43 @@
         padding: 14px 14px calc(12px + max(env(safe-area-inset-bottom, 0px), 0px));
         font-size: 15px;
       }
-      #modal h2 { font-size: 19px; margin: 0 0 12px; }
+      /* タイトルの先頭の鉛筆アイコン（左上のアプリアイコンの鉛筆と同じ
+         オレンジの鉛筆）。タイトル文字はJSで差し替えるため、アイコンと
+         文字は別要素にしてある */
+      #modal h2 {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 19px;
+        margin: 0 0 12px;
+      }
+      #modal .modal-title-icon {
+        flex: 0 0 auto;
+        width: 22px;
+        height: 22px;
+        color: var(--accent);
+      }
       #modal .field { margin-bottom: 12px; }
       #modal .field label { font-size: 14px; margin-bottom: 5px; }
+      /* 日付・開始時間・終了時間は、左に項目名、右に入力枠の横並び。
+         項目名の幅をそろえて、入力枠の左端と右端が3行とも合うようにする。
+         開始時間は項目名の右に時間帯メニュー、その右に時間指定の枠 */
+      #modal .field-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      #modal .field-row > label {
+        flex: 0 0 58px;
+        margin: 0;
+        white-space: nowrap;
+      }
+      #modal .field-row > input,
+      #modal .field-row > .time-row {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      #modal .field-row > input { width: auto; }
       /* 日付・時刻の入力欄は、スマホのブラウザ（特にiOS Safari）では
          既定の見た目のままでは固有の最小幅が効いて width:100% でも
          枠が画面外へはみ出すことがある。既定の見た目を外して幅の
@@ -1193,13 +1227,21 @@
 
     <div id="modal-backdrop" class="hidden">
       <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-        <h2 id="modalTitle">予定を追加</h2>
+        <h2>
+          <!-- タイトルの先頭の鉛筆アイコン -->
+          <svg class="modal-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 15 14 6l4 4-9 9Z" fill="#ff9e2c"></path>
+            <path d="M14 6l2.5-2.5 4 4L18 10Z" fill="#f7b8c4"></path>
+            <path d="M5 15l4 4-6.2 2.2Z" fill="#fff3d6"></path>
+            <path d="M3.7 18.7l1.6 1.6-2.5.9Z" fill="currentColor" stroke="none"></path>
+          </svg>
+          <span id="modalTitle">予定を追加</span>
+        </h2>
         <div id="editWarning" class="modal-warning hidden" role="alert"></div>
         <div id="rangeWarning" class="modal-warning hidden" role="alert"></div>
         <form id="eventForm">
           <div class="field">
-            <label id="areaPickerLabel">追加先のエリア</label>
-            <div class="area-picker" id="areaPicker">
+            <div class="area-picker" id="areaPicker" role="group" aria-label="エリア">
               <button type="button" data-area="A" class="selected" aria-pressed="true"><span class="picker-label">A</span></button>
               <button type="button" data-area="B" aria-pressed="false"><span class="picker-label">B</span></button>
               <button type="button" data-area="C" aria-pressed="false"><span class="picker-label">C</span></button>
@@ -1207,11 +1249,11 @@
             </div>
             <p class="picker-hint hidden" id="areaPickerHint"></p>
           </div>
-          <div class="field">
+          <div class="field field-row">
             <label for="fDate">日付</label>
             <input type="date" id="fDate" required />
           </div>
-          <div class="field">
+          <div class="field field-row">
             <label for="fTime">開始時間</label>
             <div class="time-row">
               <select id="fPeriod" aria-label="時間帯">
@@ -1225,7 +1267,7 @@
               <input type="time" id="fTime" />
             </div>
           </div>
-          <div class="field">
+          <div class="field field-row">
             <label for="fEndTime">終了時間</label>
             <input type="time" id="fEndTime" />
           </div>
@@ -2670,7 +2712,6 @@ function jsonOut_(obj) {
       // 編集画面では、その予定が入っているエリア1つだけを選ぶ（変更すると移動）。
       // ボタンの文字は、連携設定で付けた表示タイトル（未設定ならA〜D）。
       var areaPicker = document.getElementById("areaPicker");
-      var areaPickerLabel = document.getElementById("areaPickerLabel");
       var areaPickerHint = document.getElementById("areaPickerHint");
       var selectedAreas = ["A"];
       var multiSelect = true;
@@ -2859,7 +2900,6 @@ function jsonOut_(obj) {
         btnDelete.hidden = true;
         fDate.value = toKey(todayDate());
         multiSelect = true;
-        areaPickerLabel.textContent = "追加先のエリア";
         var failedNames = AREAS.filter(isLoadFailed).map(areaTitle);
         setAreaPickerHint(failedNames.length
           ? "読み込みに失敗したエリア（" + failedNames.join("、") + "）は選べません。"
@@ -2896,13 +2936,11 @@ function jsonOut_(obj) {
         var linked = linkedEventsOf(e);
         pickerLocked = linked.length >= 2;
         if (pickerLocked) {
-          areaPickerLabel.textContent = "連動しているエリア";
           var linkedNames = linked.map(function (g) { return areaTitle(g.area); });
           setAreaPickerHint("この予定は " + linkedNames.join("・") + " のエリアと連動しています。日付・時間・内容を変更すると、連動しているエリアの予定も一緒に変わります。エリアは変更できません。「予定削除」を押すと、連動しているエリアの予定も一緒に削除されます。");
           applyAreaTitles();
           setAreas(linked.map(function (g) { return g.area; }));
         } else {
-          areaPickerLabel.textContent = "エリア";
           var failedNamesE = AREAS.filter(isLoadFailed).map(areaTitle);
           setAreaPickerHint(failedNamesE.length
             ? "読み込みに失敗したエリア（" + failedNamesE.join("、") + "）へは移動できません。"
