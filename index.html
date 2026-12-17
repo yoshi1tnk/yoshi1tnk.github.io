@@ -819,10 +819,18 @@
       }
       #modal .picker-hint { font-size: 13px; margin-top: 5px; line-height: 1.45; }
       #modal .picker-hint.hidden { display: none; }
-      /* 文字色の選択（「予定の内容」欄の下に色の丸を横並び。
+      /* 文字色の選択（「予定の内容」の文字の横に色の丸を横並び。
          丸を直接タップ／クリックして選び、選んだ丸にチェックが付く） */
-      #modal .color-field { margin: 0 0 12px; min-width: 0; }
-      .color-picker { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 8px; padding: 2px; }
+      #modal .title-label-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        margin-bottom: 5px;
+        min-width: 0;
+      }
+      #modal .title-label-row label { margin: 0; flex: 0 0 auto; }
+      .color-picker { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 2px; min-width: 0; }
       .color-picker .color-dot {
         width: 26px;
         height: 26px;
@@ -1222,17 +1230,17 @@
             <input type="time" id="fEndTime" />
           </div>
           <div class="field">
-            <label for="fTitle">予定の内容</label>
-            <input type="text" id="fTitle" placeholder="例：読み聞かせ" autocomplete="off" />
-          </div>
-          <div class="color-field">
-            <div class="color-picker" id="colorPicker" role="radiogroup" aria-label="文字色">
-              <button type="button" class="color-dot color-black selected" data-color="black" role="radio" aria-checked="true" aria-label="黒" title="黒"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
-              <button type="button" class="color-dot color-red" data-color="red" role="radio" aria-checked="false" aria-label="赤" title="赤"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
-              <button type="button" class="color-dot color-blue" data-color="blue" role="radio" aria-checked="false" aria-label="青" title="青"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
-              <button type="button" class="color-dot color-green" data-color="green" role="radio" aria-checked="false" aria-label="緑" title="緑"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
-              <button type="button" class="color-dot color-orange" data-color="orange" role="radio" aria-checked="false" aria-label="オレンジ" title="オレンジ"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
+            <div class="title-label-row">
+              <label for="fTitle">予定の内容</label>
+              <div class="color-picker" id="colorPicker" role="radiogroup" aria-label="文字色">
+                <button type="button" class="color-dot color-black selected" data-color="black" role="radio" aria-checked="true" aria-label="黒" title="黒"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
+                <button type="button" class="color-dot color-red" data-color="red" role="radio" aria-checked="false" aria-label="赤" title="赤"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
+                <button type="button" class="color-dot color-blue" data-color="blue" role="radio" aria-checked="false" aria-label="青" title="青"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
+                <button type="button" class="color-dot color-green" data-color="green" role="radio" aria-checked="false" aria-label="緑" title="緑"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
+                <button type="button" class="color-dot color-orange" data-color="orange" role="radio" aria-checked="false" aria-label="オレンジ" title="オレンジ"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
+              </div>
             </div>
+            <input type="text" id="fTitle" placeholder="例：読み聞かせ" autocomplete="off" />
           </div>
           <div class="modal-actions">
             <button type="button" id="btnDelete" class="delete" hidden>予定削除</button>
@@ -2770,7 +2778,7 @@ function jsonOut_(obj) {
       fPeriod.addEventListener("change", function () {
         selectedPeriod = fPeriod.value || "";
       });
-      // 文字色は「予定の内容」欄の下の色の丸を直接タップ／クリックして
+      // 文字色は「予定の内容」の文字の横の色の丸を直接タップ／クリックして
       // 指定する（標準は黒。選んだ丸にチェックが付く）。
       // 内容が「休み」の時は強制的に赤に固定し、他の色は選べない。
       // 「休み」から別の内容に変えた時は、固定する前の色に戻す
