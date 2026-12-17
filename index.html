@@ -1601,13 +1601,19 @@ function jsonOut_(obj) {
         if (!m) return "";
         return pad(+m[1]) + ":" + pad(+m[2]);
       }
-      // 一覧表示用の時間文字列。開始と終了があれば「09:30〜10:30」、
-      // 終了だけなら「〜10:30」、開始だけなら開始時間そのまま
+      // 一覧表示用の時間文字列。
+      //   開始時刻と終了時刻の両方がある : 「9:00-10:30」（ハイフンでつなぐ）
+      //   終了時刻がない／時間帯指定だけ : 開始表示だけ（ハイフンなし。
+      //                                    時間帯だけの時は終了時刻も出さない）
+      //   終了時刻だけ                   : 「-10:30」
+      //   何も指定されていない           : 空文字（予定内容だけ表示）
       function formatEventTime(e) {
         var start = e.time || "";
         var end = normalizeEndTime(e.endTime);
-        if (start && end) return start + "〜" + end;
-        if (end) return "〜" + end;
+        var p = parseTimeValue(start);
+        if (p.period && !p.clock) return start;
+        if (start && end) return start + "-" + end;
+        if (end) return "-" + end;
         return start;
       }
       function eventsFor(dateKey, area) {
