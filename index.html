@@ -468,7 +468,7 @@
         line-height: 1.5;
         overflow-wrap: anywhere;
       }
-      /* 予定の文字色（追加・編集画面のラジオボタンで指定）。
+      /* 予定の文字色（追加・編集画面の色の丸で指定）。
          時刻と内容の両方を指定色で表示する。「休み」は下の
          赤いバッジ表示が優先される */
       .event.color-black .time, .event.color-black .title { color: #1b1b1b; }
@@ -819,48 +819,42 @@
       }
       #modal .picker-hint { font-size: 13px; margin-top: 5px; line-height: 1.45; }
       #modal .picker-hint.hidden { display: none; }
-      /* 文字色のラジオボタン（「予定の内容」欄の下に横並び） */
-      #modal .color-field { border: none; margin: 0 0 12px; padding: 0; min-width: 0; }
-      .color-picker { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 2px 4px; }
-      .color-picker label {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        min-height: 38px;
-        padding: 5px 8px;
-        cursor: pointer;
-      }
-      .color-picker input[type="radio"] {
-        width: 16px;
-        height: 16px;
+      /* 文字色の選択（「予定の内容」欄の下に色の丸を横並び。
+         丸を直接タップ／クリックして選び、選んだ丸にチェックが付く） */
+      #modal .color-field { margin: 0 0 12px; min-width: 0; }
+      .color-picker { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 8px; padding: 2px; }
+      .color-picker .color-dot {
+        width: 44px;
+        height: 44px;
         margin: 0;
-        flex: 0 0 auto;
-      }
-      .color-picker .swatch {
-        width: 16px;
-        height: 16px;
+        padding: 0;
         border-radius: 50%;
-        border: 1px solid rgba(0, 0, 0, 0.35);
+        border: 2px solid rgba(0, 0, 0, 0.18);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
         flex: 0 0 auto;
+        -webkit-tap-highlight-color: transparent;
       }
-      .color-picker label.color-black { color: #1b1b1b; }
-      .color-picker label.color-black .swatch { background: #1b1b1b; }
-      .color-picker label.color-black input[type="radio"] { accent-color: #1b1b1b; }
-      .color-picker label.color-red { color: #c21818; }
-      .color-picker label.color-red .swatch { background: #c21818; }
-      .color-picker label.color-red input[type="radio"] { accent-color: #c21818; }
-      .color-picker label.color-blue { color: #0b4fa8; }
-      .color-picker label.color-blue .swatch { background: #0b4fa8; }
-      .color-picker label.color-blue input[type="radio"] { accent-color: #0b4fa8; }
-      .color-picker label.color-green { color: #0e6b2e; }
-      .color-picker label.color-green .swatch { background: #0e6b2e; }
-      .color-picker label.color-green input[type="radio"] { accent-color: #0e6b2e; }
-      .color-picker label.color-orange { color: #b34a00; }
-      .color-picker label.color-orange .swatch { background: #b34a00; }
-      .color-picker label.color-orange input[type="radio"] { accent-color: #b34a00; }
+      .color-picker .color-dot svg {
+        width: 24px;
+        height: 24px;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .color-picker .color-dot.selected svg { opacity: 1; }
+      .color-picker .color-dot:focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      .color-picker .color-dot.color-black { background: #1b1b1b; }
+      .color-picker .color-dot.color-red { background: #c21818; }
+      .color-picker .color-dot.color-blue { background: #0b4fa8; }
+      .color-picker .color-dot.color-green { background: #0e6b2e; }
+      .color-picker .color-dot.color-orange { background: #b34a00; }
       /* 内容が「休み」の時は赤に固定され、他の色は選べない */
-      .color-picker.is-forced label { cursor: not-allowed; }
-      .color-picker.is-forced label:not(.color-red) { opacity: 0.45; }
+      .color-picker.is-forced .color-dot { cursor: not-allowed; }
+      .color-picker.is-forced .color-dot:not(.color-red) { opacity: 0.35; }
       /* 読み込み失敗中のエリアがある時の警告（変更画面）。
          警告を出すだけで、変更・削除はそのまま続行できる */
       #modal .modal-warning {
@@ -1230,15 +1224,15 @@
             <label for="fTitle">予定の内容</label>
             <input type="text" id="fTitle" placeholder="例：読み聞かせ" autocomplete="off" />
           </div>
-          <fieldset class="color-field" aria-label="文字色">
-            <div class="color-picker" id="colorPicker">
-              <label class="color-black" title="黒"><input type="radio" name="fColor" value="black" aria-label="黒" checked /><span class="swatch" aria-hidden="true"></span></label>
-              <label class="color-red" title="赤"><input type="radio" name="fColor" value="red" aria-label="赤" /><span class="swatch" aria-hidden="true"></span></label>
-              <label class="color-blue" title="青"><input type="radio" name="fColor" value="blue" aria-label="青" /><span class="swatch" aria-hidden="true"></span></label>
-              <label class="color-green" title="緑"><input type="radio" name="fColor" value="green" aria-label="緑" /><span class="swatch" aria-hidden="true"></span></label>
-              <label class="color-orange" title="オレンジ"><input type="radio" name="fColor" value="orange" aria-label="オレンジ" /><span class="swatch" aria-hidden="true"></span></label>
+          <div class="color-field">
+            <div class="color-picker" id="colorPicker" role="radiogroup" aria-label="文字色">
+              <button type="button" class="color-dot color-black selected" data-color="black" role="radio" aria-checked="true" aria-label="黒" title="黒"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
+              <button type="button" class="color-dot color-red" data-color="red" role="radio" aria-checked="false" aria-label="赤" title="赤"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
+              <button type="button" class="color-dot color-blue" data-color="blue" role="radio" aria-checked="false" aria-label="青" title="青"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
+              <button type="button" class="color-dot color-green" data-color="green" role="radio" aria-checked="false" aria-label="緑" title="緑"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
+              <button type="button" class="color-dot color-orange" data-color="orange" role="radio" aria-checked="false" aria-label="オレンジ" title="オレンジ"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
             </div>
-          </fieldset>
+          </div>
           <div class="modal-actions">
             <button type="button" id="btnDelete" class="delete" hidden>予定削除</button>
             <button type="button" id="btnCancel">キャンセル</button>
@@ -2718,23 +2712,25 @@ function jsonOut_(obj) {
       fPeriod.addEventListener("change", function () {
         selectedPeriod = fPeriod.value || "";
       });
-      // 文字色は「予定の内容」欄の下のラジオボタンで指定する（標準は黒）。
+      // 文字色は「予定の内容」欄の下の色の丸を直接タップ／クリックして
+      // 指定する（標準は黒。選んだ丸にチェックが付く）。
       // 内容が「休み」の時は強制的に赤に固定し、他の色は選べない。
       // 「休み」から別の内容に変えた時は、固定する前の色に戻す
       // （最初から「休み」だった予定は赤のまま）
       var colorPicker = document.getElementById("colorPicker");
-      var colorRadios = colorPicker.querySelectorAll('input[name="fColor"]');
+      var colorDots = colorPicker.querySelectorAll(".color-dot");
+      var currentColor = "black";
       var colorBeforeRest = null;
       function selectedColor() {
-        for (var i = 0; i < colorRadios.length; i++) {
-          if (colorRadios[i].checked) return colorRadios[i].value;
-        }
-        return "black";
+        return currentColor;
       }
       function setColor(c) {
-        var v = normalizeColor(c);
-        for (var i = 0; i < colorRadios.length; i++) {
-          colorRadios[i].checked = colorRadios[i].value === v;
+        currentColor = normalizeColor(c);
+        for (var i = 0; i < colorDots.length; i++) {
+          var isSelected = colorDots[i].getAttribute("data-color") === currentColor;
+          if (isSelected) colorDots[i].classList.add("selected");
+          else colorDots[i].classList.remove("selected");
+          colorDots[i].setAttribute("aria-checked", isSelected ? "true" : "false");
         }
       }
       function syncColorForTitle() {
@@ -2746,12 +2742,41 @@ function jsonOut_(obj) {
           setColor(colorBeforeRest);
           colorBeforeRest = null;
         }
-        for (var i = 0; i < colorRadios.length; i++) {
-          colorRadios[i].disabled = isRest && colorRadios[i].value !== "red";
+        for (var i = 0; i < colorDots.length; i++) {
+          colorDots[i].disabled = isRest;
         }
         if (isRest) colorPicker.classList.add("is-forced");
         else colorPicker.classList.remove("is-forced");
       }
+      for (var ci = 0; ci < colorDots.length; ci++) {
+        (function (dot) {
+          dot.addEventListener("click", function () {
+            if (dot.disabled) return;
+            setColor(dot.getAttribute("data-color"));
+          });
+        })(colorDots[ci]);
+      }
+      // 矢印キーでも色の丸を選べるようにする（選んだ丸へフォーカスも移す）
+      colorPicker.addEventListener("keydown", function (ev) {
+        var dir = 0;
+        if (ev.key === "ArrowRight" || ev.key === "ArrowDown") dir = 1;
+        else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") dir = -1;
+        else if (ev.key !== "Home" && ev.key !== "End") return;
+        var enabled = [];
+        for (var i = 0; i < colorDots.length; i++) {
+          if (!colorDots[i].disabled) enabled.push(colorDots[i]);
+        }
+        if (!enabled.length) return;
+        ev.preventDefault();
+        var idx = enabled.indexOf(document.activeElement);
+        var next;
+        if (ev.key === "Home") next = enabled[0];
+        else if (ev.key === "End") next = enabled[enabled.length - 1];
+        else if (idx === -1) next = enabled[0];
+        else next = enabled[(idx + dir + enabled.length) % enabled.length];
+        setColor(next.getAttribute("data-color"));
+        next.focus();
+      });
       fTitle.addEventListener("input", syncColorForTitle);
 
       function openModal() {
@@ -2870,7 +2895,7 @@ function jsonOut_(obj) {
         var time = buildTimeValue(selectedPeriod, fTime.value || "");
         // 終了時間は時刻のみ。空欄なら終了時間なし
         var endTime = fEndTime.value || "";
-        // 文字色はラジオボタンの指定（標準は黒）。「休み」は強制的に赤
+        // 文字色は色の丸の指定（標準は黒）。「休み」は強制的に赤
         var color = title === "休み" ? "red" : selectedColor();
         // 操作したエリアと日付の組み合わせ。保存時に並び順を見直すのは
         // この日だけで、それ以外の日は今の相対順序のまま保存する
