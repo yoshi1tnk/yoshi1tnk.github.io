@@ -99,10 +99,10 @@ table-layout: fixed;
 width: max-content; min-width: 100%;
 }
 table.grid col.date-col { width: 96px;}
-table.grid col.class-col { width: 172px;}
+table.grid col.class-col { width: 160px;}
 @media (max-width: 700px) {
 table.grid col.date-col { width: 78px;}
-table.grid col.class-col { width: 156px;}
+table.grid col.class-col { width: 144px;}
 h1 { font-size: 18px;}
 .wrap { padding: 8px 8px 10px;}
 }
@@ -150,23 +150,12 @@ font-size: 15px; font-weight: 700;
 tr.year-band.current td { background: #f6e3cd;}
 tr.year-band.band-sub { font-size: 12px; font-weight: 400; color: #555; margin-left: 8px;}
 
-.book { display: flex; gap: 8px; padding: 8px 8px 8px 8px;}
-.book +.book { border-top: 1px dashed #c9ccd0;}
-.cover {
-flex: none; width: 42px; height: 58px;
-object-fit: cover; border-radius: 3px;
-border: 1px solid #c9ccd0; background: #fff;
-}
-.cover-none {
-flex: none; width: 42px; height: 58px; border-radius: 3px;
-border: 1px solid #c9ccd0; background: #ececee;
-display: flex; align-items: center; justify-content: center; color: #8a8d92;
-}
-.book-text { min-width: 0;}
-.book-title { font-size: 14.5px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere;}
-.book-meta { font-size: 12px; color: #444; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere;}
-.book-reader { font-size: 12.5px; color: #1a1a1a; line-height: 1.45; margin-top: 3px;}
-.book-reader.lbl { color: #666; font-size: 11.5px;}
+
+.book { padding: 8px; }
+.book + .book { border-top: 1px dashed #c9ccd0; }
+.book-title { font-size: 14.5px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.book-reader { font-size: 12.5px; color: #1a1a1a; line-height: 1.45; margin-top: 3px; }
+.book-reader .lbl { color: #666; font-size: 11.5px; }
 
 /* ---------- panels (unlinked / loading / error / empty) ---------- */
 .panel {
@@ -194,18 +183,6 @@ animation: spin.9s linear infinite;
 @keyframes spin { to { transform: rotate(360deg);}}
 @media (prefers-reduced-motion: reduce) {.spinner { animation: none;}}
 .center-panel { text-align: center;}
-
-/* ---------- enrichment progress ---------- */
-.enrich-bar {
-display: none; align-items: center; gap: 10px;
-background: #fff7ea; border: 1.5px solid #e3c491; border-radius: 10px;
-padding: 7px 12px; font-size: 13px;
-}
-.enrich-bar.show { display: flex;}
-.enrich-bar.track {
-flex: 1; height: 8px; background: #eadfc8; border-radius: 4px; overflow: hidden; min-width: 60px;
-}
-.enrich-bar.fill { height: 100%; width: 0%; background: #e08a1f; transition: width.3s;}
 
 /* ---------- modal ---------- */
 .modal-back {
@@ -261,7 +238,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 </div>
 <span class="base-note" id="baseNote"></span>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-18</span>
+<span class="ver">Ver. 2026-12-19</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -277,11 +254,6 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <button type="button" class="tool-btn" id="reloadBtn">再読み込み</button>
 <span class="count-note" id="countNote"></span>
 <span class="status" id="statusBox"><span class="dot"></span><span id="statusText">未連携</span></span>
-</div>
-
-<div class="enrich-bar" id="enrichBar" role="status">
-<span id="enrichText">著者・出版社・表紙を調べています…</span>
-<span class="track"><span class="fill" id="enrichFill" style="display:block"></span></span>
 </div>
 
 <div class="frame" id="frame">
@@ -303,17 +275,13 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <p>「お話宅配便」シートの1行目を見出しにして、2行目から1件ずつ入れてください。列の順番は問いません。</p>
 <table class="cols">
 <tr><th>見出し</th><th>内容</th></tr>
-<tr><td>id</td><td>任意。空欄でもかまいません</td></tr>
 <tr><td>日付</td><td>読み聞かせをした日（例：2026-04-15）</td></tr>
 <tr><td>学年</td><td>1〜6。「4・5組」の場合は学年に「4・5組」と入れるか、クラスに入れてください</td></tr>
 <tr><td>クラス</td><td>1組／2組（「1」「2」でも可）</td></tr>
 <tr><td>書籍名</td><td>本の名前</td></tr>
 <tr><td>担当者</td><td>読み聞かせ担当者</td></tr>
-<tr><td>著者</td><td>空欄なら、表示時にwebで調べてシートへ保存します</td></tr>
-<tr><td>出版社</td><td>同上</td></tr>
-<tr><td>表紙URL</td><td>表紙画像のURL。同上</td></tr>
 </table>
-<p class="hint">著者・出版社・表紙URLの列がシートに無い場合は、保存時に列が自動で追加されます。調べても見つからなかった項目には「不明」と保存され、次回から調べ直しません。間違いがあった場合は、シートのセルを直接直してください（「不明」を空欄に戻すと、次回また調べます）。</p>
+<p class="hint">著者・出版社・表紙URLの列がシートにあっても、今は使いません（列があっても表示に影響しません）。</p>
 
 <div class="actions">
 <button type="button" class="tool-btn" id="downloadBtn">このHTMLをダウンロード</button>
@@ -351,21 +319,18 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 
 <script type="text/plain" id="gasCodeSource">// 読み聞かせ本一覧 用 Apps Script
 // シート名は「お話宅配便」固定です。
-// シートの列: id / 日付 / 学年 / クラス / 書籍名 / 担当者 / 著者 / 出版社 / 表紙URL
+// シートの列: 日付 / 学年 / クラス / 書籍名 / 担当者
 // 列の順番は問いません。見出し名で判定します。
 
 var SHEET_NAME = 'お話宅配便';
-var HEADERS = ['id', '日付', '学年', 'クラス', '書籍名', '担当者', '著者', '出版社', '表紙URL'];
+var HEADERS = ['日付', '学年', 'クラス', '書籍名', '担当者'];
+
 var ALIASES = {
-id: ['id', 'ID'],
 date: ['日付', '読み聞かせ日', 'date'],
 grade: ['学年', 'grade'],
 className: ['クラス', '組', 'class'],
 title: ['書籍名', '書名', 'タイトル', 'title'],
-reader: ['担当者', '読み聞かせ担当者', 'reader'],
-author: ['著者', '作者', 'author'],
-publisher: ['出版社', 'publisher'],
-coverUrl: ['表紙URL', '表紙イメージ', '表紙', 'coverUrl', 'cover']
+reader: ['担当者', '読み聞かせ担当者', 'reader']
 };
 
 function getSheet_() {
@@ -391,20 +356,6 @@ if (ALIASES[key].indexOf(String(head[i]).trim()) >= 0) { map[key] = i; break;}
 return { map: map, head: head};
 }
 
-function ensureMetaColumns_(sheet) {
-// 著者・出版社・表紙URL の列が無ければ末尾に追加する
-var info = columnMap_(sheet);
-var need = [['author', '著者'], ['publisher', '出版社'], ['coverUrl', '表紙URL']];
-need.forEach(function (pair) {
-if (info.map[pair[0]] < 0) {
-var col = sheet.getLastColumn() + 1;
-sheet.getRange(1, col).setValue(pair[1]);
-info = columnMap_(sheet);
-}
-});
-return info;
-}
-
 function formatDate_(v) {
 if (v instanceof Date) {
 return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
@@ -428,45 +379,13 @@ return String(row[c] == null? '': row[c]).trim();
 }
 var rec = {
 row: idx + 2,
-id: cell('id'), date: cell('date'), grade: cell('grade'),
-className: cell('className'), title: cell('title'), reader: cell('reader'),
-author: cell('author'), publisher: cell('publisher'), coverUrl: cell('coverUrl')
+date: cell('date'), grade: cell('grade'),
+className: cell('className'), title: cell('title'), reader: cell('reader')
 };
 if (rec.date || rec.title) records.push(rec);
 });
 }
 return json_({ ok: true, schemaVersion: 1, records: records});
-}
-
-function doPost(e) {
-var lock = LockService.getScriptLock();
-lock.waitLock(30000);
-try {
-var body = JSON.parse(e.postData.contents);
-if (body.action!== 'updateMeta') return json_({ ok: false, error: 'unknown action'});
-var sheet = getSheet_();
-var info = ensureMetaColumns_(sheet);
-var updated = 0;
-(body.updates || []).forEach(function (u) {
-var row = Number(u.row);
-if (!row || row < 2 || row > sheet.getLastRow()) return;
-// 空欄のセルだけを埋める（既に入っている値は上書きしない）
-[['author', u.author], ['publisher', u.publisher], ['coverUrl', u.coverUrl]].forEach(function (pair) {
-var col = info.map[pair[0]];
-if (col < 0 || pair[1] == null || pair[1] === '') return;
-var cell = sheet.getRange(row, col + 1);
-if (String(cell.getValue()).trim() === '') {
-cell.setValue(pair[1]);
-updated++;
-}
-});
-});
-return json_({ ok: true, updated: updated});
-} catch (err) {
-return json_({ ok: false, error: String(err)});
-} finally {
-lock.releaseLock();
-}
 }
 
 function json_(obj) {
@@ -485,7 +404,7 @@ var WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
 var els = {};
 ['baseNote','settingsBtn','sortAsc','sortDesc','jumpCurrentBtn','reloadBtn','countNote',
-'statusBox','statusText','enrichBar','enrichText','enrichFill','frame','content',
+'statusBox','statusText','frame','content',
 'settingsBack','gasUrl','deployBtn','downloadBtn','settingsCancel','settingsSave',
 'deployBack','gasCodeView','copyCodeBtn','deployClose','toast','gasCodeSource']
 .forEach(function (id) { els[id] = document.getElementById(id);});
@@ -495,7 +414,6 @@ settings: loadSettings(),
 records: [], // 正規化済みレコード
 loaded: false,
 sortAsc: true,
-enriching: false,
 loadSeq: 0
 };
 
@@ -562,9 +480,6 @@ classNum: classNum, // 1 or 2
 special: special, // 4・5組
 title: String(raw.title || '').trim(),
 reader: String(raw.reader || '').trim(),
-author: String(raw.author || '').trim(),
-publisher: String(raw.publisher || '').trim(),
-coverUrl: String(raw.coverUrl || '').trim(),
 displayGrade: null, // 今年度換算の学年（列位置）
 visible: false
 };
@@ -597,23 +512,10 @@ toastTimer = setTimeout(function () { els.toast.classList.remove('show');}, ms |
 }
 
 function bookHtml(rec) {
-var cover;
-if (rec.coverUrl && rec.coverUrl!== '不明' && /^https?:\/\//.test(rec.coverUrl)) {
-cover = '<img class="cover" src="' + esc(rec.coverUrl) + '" alt="' + esc(rec.title) + 'の表紙" loading="lazy" ' +
-'onerror="this.outerHTML=\'<span class=&quot;cover-none&quot; aria-hidden=&quot;true&quot;>\'+\'表紙\'+\'</span>\'">';
-} else {
-cover = '<span class="cover-none" aria-hidden="true">' +
-'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' +
-'<path d="M5 3h13v18H5z"/><path d="M5 3v18M9 7h5"/></svg></span>';
-}
-var meta = [];
-if (rec.author) meta.push('著者：' + esc(rec.author));
-if (rec.publisher) meta.push('出版社：' + esc(rec.publisher));
-var html = '<div class="book">' + cover + '<div class="book-text">' +
+var html = '<div class="book">' +
 '<div class="book-title">' + esc(rec.title || '（書籍名なし）') + '</div>';
-if (meta.length) html += '<div class="book-meta">' + meta.join('<br>') + '</div>';
 if (rec.reader) html += '<div class="book-reader"><span class="lbl">担当</span> ' + esc(rec.reader) + '</div>';
-html += '</div></div>';
+html += '</div>';
 return html;
 }
 
@@ -705,7 +607,6 @@ els.content.innerHTML =
 '<li>「拡張機能 → Apps Script」に、連携設定の中のコードを貼ってウェブアプリとしてデプロイします。</li>' +
 '<li>デプロイで表示されたURL（末尾が /exec）を連携設定に貼って保存します。</li>' +
 '</ol>' +
-'<p>著者・出版社・表紙は、シートに情報が無い本だけ表示時にwebで調べて、シートへ保存します。見つからなかった項目には「不明」と保存します。</p>' +
 '<div class="actions"><button type="button" class="primary-btn" id="openSettingsFromPanel">連携設定を開く</button></div>' +
 '</div>';
 document.getElementById('openSettingsFromPanel').addEventListener('click', openSettings);
@@ -770,7 +671,6 @@ state.loaded = true;
 setStatus('ok', '連携中');
 if (state.records.length === 0) { renderEmpty(); return;}
 renderTable();
-enrichMissing();
 })
 .catch(function (err) {
 if (seq!== state.loadSeq) return;
@@ -782,158 +682,6 @@ msg = '通信できませんでした。ネットワーク接続と、ウェブ�
 }
 renderError(msg);
 });
-}
-
-/* ---------- 著者・出版社・表紙の補完（情報が無いものだけweb検索してシートへ保存） ---------- */
-function needsMeta(rec) {
-return!!rec.title && (!rec.author ||!rec.publisher ||!rec.coverUrl);
-}
-
-function normalizeTitle(s) {
-return String(s).toLowerCase()
-.replace(/[\s　・･:：;；,，.。!！?？「」『』()（）\[\]{}~〜\-―—_\/\\'’"“”]/g, '');
-}
-
-function pickVolume(items, title) {
-if (!items ||!items.length) return null;
-var target = normalizeTitle(title);
-var best = null, bestScore = -1;
-items.forEach(function (item) {
-var info = item.volumeInfo || {};
-var t = normalizeTitle(info.title || '');
-if (!t) return;
-var score = 0;
-if (t === target) score = 100;
-else if (target.indexOf(t) >= 0 || t.indexOf(target) >= 0) score = 60;
-else {
-// 先頭の数文字が一致すれば候補にする
-var n = Math.min(6, target.length, t.length);
-if (n >= 3 && target.slice(0, n) === t.slice(0, n)) score = 30;
-}
-if (info.imageLinks && (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail)) score += 5;
-if (info.authors && info.authors.length) score += 3;
-if (info.publisher) score += 2;
-if (score > bestScore) { bestScore = score; best = info;}
-});
-return bestScore >= 30? best: null;
-}
-
-function searchBook(title) {
-// Google Books で書籍名を検索する。見つからなければ null、通信エラーは例外。
-var mainTitle = title.split(/[：:―—\-]/)[0].trim() || title;
-var queries = [
-'intitle:"' + title + '"',
-'intitle:"' + mainTitle + '"',
-'"' + mainTitle + '" 絵本'
-];
-var seen = {};
-queries = queries.filter(function (q) { if (seen[q]) return false; seen[q] = true; return true;});
-
-function attempt(i) {
-if (i >= queries.length) return Promise.resolve(null);
-var url = 'https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=8&langRestrict=ja&q=' +
-encodeURIComponent(queries[i]);
-return fetch(url).then(function (res) {
-if (res.status === 429) throw new Error('rate-limit');
-if (!res.ok) throw new Error('http-' + res.status);
-return res.json();
-}).then(function (data) {
-var info = pickVolume(data.items, title) || pickVolume(data.items, mainTitle);
-if (info) return info;
-return attempt(i + 1);
-});
-}
-return attempt(0);
-}
-
-function metaFromInfo(info) {
-if (!info) return { author: '不明', publisher: '不明', coverUrl: '不明'};
-var cover = '';
-if (info.imageLinks) cover = info.imageLinks.thumbnail || info.imageLinks.smallThumbnail || '';
-cover = cover.replace(/^http:/, 'https:').replace(/&edge=curl/g, '');
-return {
-author: (info.authors && info.authors.length)? info.authors.join('、'): '不明',
-publisher: info.publisher || '不明',
-coverUrl: cover || '不明'
-};
-}
-
-function enrichMissing() {
-if (state.enriching ||!isLinked()) return;
-var byTitle = {};
-state.records.forEach(function (r) {
-if (needsMeta(r)) {
-if (!byTitle[r.title]) byTitle[r.title] = [];
-byTitle[r.title].push(r);
-}
-});
-var titles = Object.keys(byTitle);
-if (!titles.length) return;
-
-state.enriching = true;
-els.enrichBar.classList.add('show');
-var done = 0, updates = [], stopped = false;
-
-function progress() {
-els.enrichText.textContent = '著者・出版社・表紙を調べています…（' + done + ' / ' + titles.length + ' 冊）';
-els.enrichFill.style.width = Math.round(done / titles.length * 100) + '%';
-}
-progress();
-
-var chain = Promise.resolve();
-titles.forEach(function (title) {
-chain = chain.then(function () {
-if (stopped) return;
-return searchBook(title).then(function (info) {
-var meta = metaFromInfo(info);
-byTitle[title].forEach(function (rec) {
-var u = { row: rec.row};
-if (!rec.author) { rec.author = meta.author; u.author = meta.author;}
-if (!rec.publisher) { rec.publisher = meta.publisher; u.publisher = meta.publisher;}
-if (!rec.coverUrl) { rec.coverUrl = meta.coverUrl; u.coverUrl = meta.coverUrl;}
-if (rec.row >= 2) updates.push(u);
-});
-done++; progress();
-return new Promise(function (r) { setTimeout(r, 250);});
-}).catch(function () {
-// 通信エラー時は「不明」を保存せず、ここで止める（次回また調べる）
-stopped = true;
-});
-});
-});
-
-chain.then(function () {
-renderTable();
-if (!updates.length) {
-finishEnrich(stopped? '著者・出版社・表紙の検索を途中で止めました（通信エラー）。次回また調べます。': '');
-return;
-}
-els.enrichText.textContent = '調べた情報をスプレッドシートへ保存しています…';
-els.enrichFill.style.width = '100%';
-return fetch(state.settings.url.trim(), {
-method: 'POST',
-headers: { 'Content-Type': 'text/plain;charset=utf-8'},
-body: JSON.stringify({ action: 'updateMeta', sheet: sheetName(), updates: updates}),
-redirect: 'follow'
-}).then(function (res) { return res.text();}).then(function (text) {
-var data = null;
-try { data = JSON.parse(text);} catch (e) {}
-if (data && data.ok) {
-finishEnrich('著者・出版社・表紙を調べて、スプレッドシートへ保存しました。' +
-(stopped? '（一部は通信エラーのため次回また調べます）': ''));
-} else {
-finishEnrich('調べた情報のスプレッドシートへの保存に失敗しました。Apps Scriptのコードと再デプロイを確認してください。');
-}
-}).catch(function () {
-finishEnrich('調べた情報のスプレッドシートへの保存に失敗しました（通信エラー）。');
-});
-});
-
-function finishEnrich(msg) {
-state.enriching = false;
-els.enrichBar.classList.remove('show');
-if (msg) toast(msg, 6000);
-}
 }
 
 /* ---------- 操作 ---------- */
