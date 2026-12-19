@@ -239,7 +239,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 </div>
 <span class="base-note" id="baseNote"></span>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-19 23:44</span>
+<span class="ver">Ver. 2026-12-20 01:37</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -415,7 +415,9 @@ settings: loadSettings(),
 records: [], // 正規化済みレコード
 loaded: false,
 sortAsc: true,
-loadSeq: 0
+loadSeq: 0,
+headerYear: null, // 見出しの学年表示に使っている年度
+headerRows: [] // 年度判定に使うtbodyの行
 };
 
 function loadSettings() {
@@ -599,11 +601,63 @@ if (counts.gradeClass) parts.push('学年・クラスが読み取れない ' + c
 return parts;
 }
 
+// 列位置は今年度の学年（1〜6）で固定し、見出しだけを一番上の行の年度に合わせる。
+// その年度にまだ入学していない／すでに卒業した列は、学年もクラスも空白にする。
+function gradeInYear(columnGrade, year) {
+var grade = columnGrade + (year - BASE_YEAR);
+return grade >= 1 && grade <= 6 ? grade : null;
+}
+function applyHeaderYear(year) {
+if (!year || state.headerYear === year) return;
+state.headerYear = year;
+var table = els.content.querySelector('table.grid');
+if (table) table.setAttribute('data-header-year', String(year));
+els.content.querySelectorAll('.grade-head').forEach(function (th) {
+var grade = gradeInYear(Number(th.getAttribute('data-column-grade')), year);
+th.textContent = grade ? grade + '年' : '';
+});
+els.content.querySelectorAll('.class-head').forEach(function (th) {
+var grade = gradeInYear(Number(th.getAttribute('data-column-grade')), year);
+th.textContent = grade ? th.getAttribute('data-class') + '組' : '';
+});
+}
+function updateHeaderLabels() {
+var table = els.content.querySelector('table.grid');
+if (!table || state.headerRows.length === 0) {
+state.headerYear = null;
+state.headerRows = [];
+return;
+}
+// 固定見出しのすぐ下に少しでも見えている最初の行を「一番上の行」とする。
+// thead自体は固定されないため、固定される日付見出しの下端で判定する
+var dateHead = table.querySelector('.date-head');
+var visibleTop = dateHead
+? dateHead.getBoundingClientRect().bottom
+: els.frame.getBoundingClientRect().top;
+var lo = 0, hi = state.headerRows.length - 1, topRow = state.headerRows[hi];
+while (lo <= hi) {
+var mid = (lo + hi) >> 1;
+if (state.headerRows[mid].getBoundingClientRect().bottom > visibleTop + 0.5) {
+topRow = state.headerRows[mid];
+hi = mid - 1;
+} else {
+lo = mid + 1;
+}
+}
+applyHeaderYear(Number(topRow.getAttribute('data-year')));
+}
+function queueHeaderUpdate() {
+// スクロール中も一番上の行と見出しがずれないよう、その場で切り替える
+updateHeaderLabels();
+}
+
 function renderTable(scrollToData) {
 var visible = state.records.filter(function (r) { return r.visible;});
 var hiddenCount = state.records.length - visible.length;
 
 if (visible.length === 0 && state.records.length > 0) {
+state.headerYear = null;
+state.headerRows = [];
 var sample = state.records[0].sample || {};
 els.content.innerHTML =
 '<div class="panel"><h2>読み込んだデータが一覧に表示できません</h2>' +
@@ -634,10 +688,21 @@ var html = '<table class="grid"><colgroup><col class="date-col">';
 for (var i = 0; i < 13; i++) html += '<col class="class-col">';
 html += '</colgroup><thead>';
 html += '<tr class="row1"><th class="date-head" rowspan="2">日付</th>';
-for (var g = 1; g <= 6; g++) html += '<th colspan="2">' + g + '年</th>';
+var firstYear = dates.length ? schoolYearOf(dates[0]) : BASE_YEAR;
+for (var g = 1; g <= 6; g++) {
+var headGrade = gradeInYear(g, firstYear);
+html += '<th class="grade-head" data-column-grade="' + g + '" colspan="2">' +
+(headGrade ? headGrade + '年' : '') + '</th>';
+}
 html += '<th rowspan="2">4・5組</th></tr>';
 html += '<tr class="row2">';
-for (var g2 = 1; g2 <= 6; g2++) html += '<th>1組</th><th>2組</th>';
+for (var g2 = 1; g2 <= 6; g2++) {
+var classHeadGrade = gradeInYear(g2, firstYear);
+for (var c2 = 1; c2 <= 2; c2++) {
+html += '<th class="class-head" data-column-grade="' + g2 + '" data-class="' + c2 + '">' +
+(classHeadGrade ? c2 + '組' : '') + '</th>';
+}
+}
 html += '</tr></thead><tbody>';
 
 var lastYear = null;
@@ -659,7 +724,7 @@ var key = r.special? 'special': (r.displayGrade + '-' + r.classNum);
 if (!cells[key]) cells[key] = [];
 cells[key].push(r);
 });
-html += '<tr' + (wd === 0 || wd === 6? ' class="weekend"': '') + '>';
+html += '<tr data-year="' + year + '"' + (wd === 0 || wd === 6? ' class="weekend"': '') + '>';
 html += '<td class="date-cell"><div class="y">' + date.slice(0, 4) + '年</div>' +
 '<div class="md">' + Number(date.slice(5, 7)) + '/' + Number(date.slice(8, 10)) +
 '<span class="wd">（' + WEEKDAYS[wd] + '）</span></div></td>';
@@ -674,6 +739,10 @@ html += '</tr>';
 });
 html += '</tbody></table>';
 els.content.innerHTML = html;
+state.headerRows = Array.prototype.slice.call(
+els.content.querySelectorAll('tbody tr[data-year]'));
+state.headerYear = null;
+updateHeaderLabels();
 
 var note = '全' + state.records.length + '件';
 if (hiddenCount > 0) {
@@ -799,19 +868,22 @@ renderError(msg);
 }
 
 /* ---------- 操作 ---------- */
+els.frame.addEventListener('scroll', queueHeaderUpdate, { passive: true });
+window.addEventListener('resize', queueHeaderUpdate);
 els.sortAsc.addEventListener('click', function () {
 if (state.sortAsc) return;
-state.sortAsc = true; renderTable(); els.frame.scrollTop = 0;
+state.sortAsc = true; renderTable(); els.frame.scrollTop = 0; updateHeaderLabels();
 });
 els.sortDesc.addEventListener('click', function () {
 if (!state.sortAsc) return;
-state.sortAsc = false; renderTable(); els.frame.scrollTop = 0;
+state.sortAsc = false; renderTable(); els.frame.scrollTop = 0; updateHeaderLabels();
 });
 els.reloadBtn.addEventListener('click', loadData);
 els.jumpCurrentBtn.addEventListener('click', function () {
 var band = els.content.querySelector('tr.year-band[data-year="' + BASE_YEAR + '"]');
 if (!band) { toast(BASE_YEAR + '年度のデータはありません。'); return;}
 els.frame.scrollTop = band.offsetTop - 52;
+updateHeaderLabels();
 });
 
 /* ---------- 連携設定モーダル ---------- */
