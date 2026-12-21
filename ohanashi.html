@@ -40,7 +40,6 @@ flex-wrap: wrap;
 .titlebox { display: flex; align-items: center; gap: 8px; min-width: 0;}
 .titlebox svg { flex: none;}
 h1 { font-size: 20px; margin: 0; letter-spacing:.02em; white-space: nowrap;}
-.base-note { font-size: 12.5px; color: #444;}
 .top-right { margin-left: auto; display: flex; align-items: center; gap: 8px;}
 .ver { font-size: 12px; color: #555; white-space: nowrap;}
 .icon-btn {
@@ -55,16 +54,6 @@ padding: 0;
 .toolbar {
 display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
 }
-.seg {
-display: inline-flex; background: #d4d6d9; border-radius: 10px; padding: 3px; gap: 3px;
-}
-.seg button {
-border: none; background: transparent; border-radius: 8px;
-padding: 5px 16px; font-size: 14px; font-weight: 700; color: #333;
-min-height: 34px;
-}
-.seg button[aria-pressed="true"] { background: #4d4d4d; color: #fff;}
-.seg button:disabled { opacity:.45; cursor: default;}
 .tool-btn {
 border: 1.5px solid #9a9da2; background: #f4f5f6; color: #1a1a1a;
 border-radius: 10px; padding: 5px 14px; font-size: 14px; font-weight: 700;
@@ -237,9 +226,8 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5C4 2.7 4.7 2 5.5 2H20v17.5H5.6c-.9 0-1.6.7-1.6 1.5V3.5z" fill="#fff" stroke="#4d4d4d" stroke-width="1.6"/><path d="M4 19.5C4 18.7 4.7 18 5.6 18H20v3.5H5.5C4.7 21.5 4 20.8 4 20v-.5z" fill="#f2a541" stroke="#4d4d4d" stroke-width="1.6"/><path d="M8 6.5h8M8 9.5h8M8 12.5h5" stroke="#4d4d4d" stroke-width="1.6" stroke-linecap="round"/></svg>
 <h1>読み聞かせ本一覧</h1>
 </div>
-<span class="base-note" id="baseNote"></span>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-20 01:37</span>
+<span class="ver">Ver. 2026-12-21 11:04</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -247,12 +235,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 </header>
 
 <div class="toolbar">
-<div class="seg" role="group" aria-label="日付の並び順">
-<button type="button" id="sortAsc" aria-pressed="true">日付 昇順</button>
-<button type="button" id="sortDesc" aria-pressed="false">日付 降順</button>
-</div>
 <button type="button" class="tool-btn" id="jumpCurrentBtn">今年度へ</button>
-<button type="button" class="tool-btn" id="reloadBtn">再読み込み</button>
 <span class="count-note" id="countNote"></span>
 <span class="status" id="statusBox"><span class="dot"></span><span id="statusText">未連携</span></span>
 </div>
@@ -404,7 +387,7 @@ var SHEET_NAME = 'お話宅配便';
 var WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
 var els = {};
-['baseNote','settingsBtn','sortAsc','sortDesc','jumpCurrentBtn','reloadBtn','countNote',
+['settingsBtn','jumpCurrentBtn','countNote',
 'statusBox','statusText','frame','content',
 'settingsBack','gasUrl','deployBtn','downloadBtn','settingsCancel','settingsSave',
 'deployBack','gasCodeView','copyCodeBtn','deployClose','toast','gasCodeSource']
@@ -414,7 +397,6 @@ var state = {
 settings: loadSettings(),
 records: [], // 正規化済みレコード
 loaded: false,
-sortAsc: true,
 loadSeq: 0,
 headerYear: null, // 見出しの学年表示に使っている年度
 headerRows: [] // 年度判定に使うtbodyの行
@@ -447,7 +429,6 @@ var now = new Date();
 return now.getMonth() + 1 >= 4? now.getFullYear(): now.getFullYear() - 1;
 }
 var BASE_YEAR = currentSchoolYear();
-els.baseNote.textContent = BASE_YEAR + '年度を基準に、学年の列を合わせています';
 
 /* ---------- 正規化 ---------- */
 function toHalfWidth(s) {
@@ -538,7 +519,9 @@ rec.visible = true;
 rec.hiddenReason = 'gradeClass';
 } else {
 rec.displayGrade = grade + (BASE_YEAR - rec.year);
-rec.visible = rec.displayGrade >= 1 && rec.displayGrade <= 6;
+// すでに卒業した学年（今年度換算で7年以上）も、右側に列を足して表示する。
+// 非表示になるのは、まだ入学していない学年（今年度換算で1年未満）だけ。
+rec.visible = rec.displayGrade >= 1;
 if (!rec.visible) rec.hiddenReason = 'range';
 }
 return rec;
@@ -589,19 +572,20 @@ html += '</div>';
 return html;
 }
 
-function hiddenBreakdown() {
+function hiddenBreakdown(includeRange) {
 var counts = { date: 0, gradeClass: 0, range: 0 };
 state.records.forEach(function (r) {
 if (!r.visible && counts[r.hiddenReason] != null) counts[r.hiddenReason]++;
 });
 var parts = [];
-if (counts.range) parts.push('今年度換算で1〜6年の範囲外 ' + counts.range + '件');
+if (includeRange && counts.range) parts.push('まだ入学していない学年（今年度換算で1年未満） ' + counts.range + '件');
 if (counts.date) parts.push('日付が読み取れない ' + counts.date + '件');
 if (counts.gradeClass) parts.push('学年・クラスが読み取れない ' + counts.gradeClass + '件');
 return parts;
 }
 
-// 列位置は今年度の学年（1〜6）で固定し、見出しだけを一番上の行の年度に合わせる。
+// 列位置は今年度換算の学年で固定し（卒業した学年は7年以降として右側に続く）、
+// 見出しだけを一番上の行の年度に合わせる。
 // その年度にまだ入学していない／すでに卒業した列は、学年もクラスも空白にする。
 function gradeInYear(columnGrade, year) {
 var grade = columnGrade + (year - BASE_YEAR);
@@ -662,7 +646,7 @@ var sample = state.records[0].sample || {};
 els.content.innerHTML =
 '<div class="panel"><h2>読み込んだデータが一覧に表示できません</h2>' +
 '<p>全' + state.records.length + '件を読み込みましたが、表示できるものがありませんでした。内訳は次の通りです。</p>' +
-'<ul>' + hiddenBreakdown().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+'<ul>' + hiddenBreakdown(true).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
 '<p>先頭のデータは、日付「' + esc(sample.date || '（空欄）') + '」・学年「' + esc(sample.grade || '（空欄）') +
 '」・クラス「' + esc(sample.className || '（空欄）') + '」・書籍名「' + esc(sample.title || '（空欄）') + '」でした。' +
 'シートの見出し（日付・学年・クラス・書籍名・担当者）と値の形式を確認してください。</p>' +
@@ -670,7 +654,9 @@ els.content.innerHTML =
 '<button type="button" class="tool-btn" id="openSettingsFromHidden">連携設定を開く</button></div></div>';
 document.getElementById('reloadFromHidden').addEventListener('click', loadData);
 document.getElementById('openSettingsFromHidden').addEventListener('click', openSettings);
-els.countNote.textContent = '全' + state.records.length + '件（表示 0件／' + hiddenBreakdown().join('・') + '）';
+var zeroParts = hiddenBreakdown();
+els.countNote.textContent = '全' + state.records.length + '件（表示 0件' +
+(zeroParts.length ? '／' + zeroParts.join('・') : '') + '）';
 updateToolbar();
 return;
 }
@@ -681,22 +667,28 @@ visible.forEach(function (r) {
 if (!byDate[r.date]) byDate[r.date] = [];
 byDate[r.date].push(r);
 });
-var dates = Object.keys(byDate).sort();
-if (!state.sortAsc) dates.reverse();
+var dates = Object.keys(byDate).sort(); // 日付の昇順のみ
+
+// 過去の6年生など、すでに卒業した学年の列も右側に足す。
+// 列数はデータに含まれる一番古い学年（今年度換算）に合わせ、最低でも1〜6年分は出す。
+var maxGrade = 6;
+visible.forEach(function (r) {
+if (!r.special && r.displayGrade > maxGrade) maxGrade = r.displayGrade;
+});
 
 var html = '<table class="grid"><colgroup><col class="date-col">';
-for (var i = 0; i < 13; i++) html += '<col class="class-col">';
+for (var i = 0; i < maxGrade * 2 + 1; i++) html += '<col class="class-col">';
 html += '</colgroup><thead>';
 html += '<tr class="row1"><th class="date-head" rowspan="2">日付</th>';
 var firstYear = dates.length ? schoolYearOf(dates[0]) : BASE_YEAR;
-for (var g = 1; g <= 6; g++) {
+for (var g = 1; g <= maxGrade; g++) {
 var headGrade = gradeInYear(g, firstYear);
 html += '<th class="grade-head" data-column-grade="' + g + '" colspan="2">' +
 (headGrade ? headGrade + '年' : '') + '</th>';
 }
 html += '<th rowspan="2">4・5組</th></tr>';
 html += '<tr class="row2">';
-for (var g2 = 1; g2 <= 6; g2++) {
+for (var g2 = 1; g2 <= maxGrade; g2++) {
 var classHeadGrade = gradeInYear(g2, firstYear);
 for (var c2 = 1; c2 <= 2; c2++) {
 html += '<th class="class-head" data-column-grade="' + g2 + '" data-class="' + c2 + '">' +
@@ -712,7 +704,7 @@ if (year!== lastYear) {
 lastYear = year;
 var isCurrent = year === BASE_YEAR;
 html += '<tr class="year-band' + (isCurrent? ' current': '') + '" data-year="' + year + '">' +
-'<td colspan="14"><span class="band-label">' + year + '年度' +
+'<td colspan="' + (maxGrade * 2 + 2) + '"><span class="band-label">' + year + '年度' +
 (isCurrent? '<span class="band-sub">今年度</span>': '') +
 '</span></td></tr>';
 }
@@ -728,7 +720,7 @@ html += '<tr data-year="' + year + '"' + (wd === 0 || wd === 6? ' class="weekend
 html += '<td class="date-cell"><div class="y">' + date.slice(0, 4) + '年</div>' +
 '<div class="md">' + Number(date.slice(5, 7)) + '/' + Number(date.slice(8, 10)) +
 '<span class="wd">（' + WEEKDAYS[wd] + '）</span></div></td>';
-for (var gg = 1; gg <= 6; gg++) {
+for (var gg = 1; gg <= maxGrade; gg++) {
 for (var cc = 1; cc <= 2; cc++) {
 var list = cells[gg + '-' + cc] || [];
 html += '<td>' + cellHtml(list) + '</td>';
@@ -746,16 +738,18 @@ updateHeaderLabels();
 
 var note = '全' + state.records.length + '件';
 if (hiddenCount > 0) {
-note += '（表示 ' + visible.length + '件／非表示 ' + hiddenCount + '件：' + hiddenBreakdown().join('・') + '）';
+var countParts = hiddenBreakdown();
+note += '（表示 ' + visible.length + '件／非表示 ' + hiddenCount + '件' +
+(countParts.length ? '：' + countParts.join('・') : '') + '）';
 }
 els.countNote.textContent = note;
 updateToolbar();
 
 if (scrollToData && visible.length > 0) {
 // 前年度データだけの時は1年の列が空になるため、最初のデータ列が見える位置まで寄せる
-var minPos = 7;
+var minPos = maxGrade + 1;
 visible.forEach(function (r) {
-var pos = r.special ? 7 : r.displayGrade;
+var pos = r.special ? maxGrade + 1 : r.displayGrade;
 if (pos < minPos) minPos = pos;
 });
 var ths = els.content.querySelectorAll('thead tr.row1 th');
@@ -768,12 +762,7 @@ els.frame.scrollLeft = Math.max(0, th.offsetLeft - ths[0].offsetWidth);
 
 function updateToolbar() {
 var hasData = state.loaded && state.records.length > 0;
-els.sortAsc.disabled =!hasData;
-els.sortDesc.disabled =!hasData;
 els.jumpCurrentBtn.disabled =!hasData;
-els.reloadBtn.disabled =!isLinked();
-els.sortAsc.setAttribute('aria-pressed', String(state.sortAsc));
-els.sortDesc.setAttribute('aria-pressed', String(!state.sortAsc));
 }
 
 function renderUnlinked() {
@@ -870,15 +859,6 @@ renderError(msg);
 /* ---------- 操作 ---------- */
 els.frame.addEventListener('scroll', queueHeaderUpdate, { passive: true });
 window.addEventListener('resize', queueHeaderUpdate);
-els.sortAsc.addEventListener('click', function () {
-if (state.sortAsc) return;
-state.sortAsc = true; renderTable(); els.frame.scrollTop = 0; updateHeaderLabels();
-});
-els.sortDesc.addEventListener('click', function () {
-if (!state.sortAsc) return;
-state.sortAsc = false; renderTable(); els.frame.scrollTop = 0; updateHeaderLabels();
-});
-els.reloadBtn.addEventListener('click', loadData);
 els.jumpCurrentBtn.addEventListener('click', function () {
 var band = els.content.querySelector('tr.year-band[data-year="' + BASE_YEAR + '"]');
 if (!band) { toast(BASE_YEAR + '年度のデータはありません。'); return;}
