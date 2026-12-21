@@ -199,6 +199,7 @@ margin: -2px -3px; padding: 2px 3px;
 
 /* ---------- detail modal ---------- */
 .modal.detail-modal { max-width: 560px; }
+#detailBack:focus { outline: none; }
 .detail-body { display: flex; gap: 18px; align-items: flex-start; }
 .detail-cover {
 flex: none; width: 180px; min-height: 180px;
@@ -212,7 +213,7 @@ overflow: hidden; text-align: center;
 .detail-info h2 { font-size: 19px; line-height: 1.45; margin: 2px 0 12px; overflow-wrap: anywhere; }
 .detail-rows { margin: 0; }
 .detail-rows .row { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid #d8dade; font-size: 14.5px; line-height: 1.55; }
-.detail-rows dt { flex: none; width: 64px; font-weight: 700; color: #444; }
+.detail-rows dt { flex: none; width: 5.25em; white-space: nowrap; font-weight: 700; color: #444; }
 .detail-rows dd { margin: 0; overflow-wrap: anywhere; }
 .detail-cover-link { display: inline-block; margin-top: 12px; font-size: 13px; color: #0b6fa4; }
 @media (max-width: 560px) {
@@ -301,7 +302,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <h1>読み聞かせ本一覧</h1>
 </div>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-21 12:24</span>
+<span class="ver">Ver. 2026-12-21 12:27</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -385,13 +386,9 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 </div>
 
 <!-- 本の詳細 -->
-<div class="modal-back" id="detailBack" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+<div class="modal-back" id="detailBack" role="dialog" aria-modal="true" aria-labelledby="detailTitle" tabindex="-1">
 <div class="modal detail-modal">
 <div id="detailBody"></div>
-<div class="actions">
-<span class="spacer"></span>
-<button type="button" class="primary-btn" id="detailClose">閉じる</button>
-</div>
 </div>
 </div>
 
@@ -493,7 +490,7 @@ var els = {};
 'statusBox','statusText','frame','content',
 'settingsBack','gasUrl','deployBtn','downloadBtn','settingsCancel','settingsSave',
 'deployBack','gasCodeView','copyCodeBtn','deployClose','toast','gasCodeSource',
-'detailBack','detailBody','detailClose']
+'detailBack','detailBody']
 .forEach(function (id) { els[id] = document.getElementById(id);});
 
 var state = {
@@ -1466,10 +1463,9 @@ if (box) box.innerHTML = '<div class="no-cover">表紙イメージを<br>表示�
 });
 }
 els.detailBack.classList.add('open');
-els.detailClose.focus();
+els.detailBack.focus();
 }
 function closeDetail() { els.detailBack.classList.remove('open'); }
-els.detailClose.addEventListener('click', closeDetail);
 els.detailBack.addEventListener('click', function (e) {
 if (e.target === els.detailBack) closeDetail();
 });
