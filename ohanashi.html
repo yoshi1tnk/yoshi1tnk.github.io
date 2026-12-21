@@ -75,31 +75,30 @@ font-size: 13px; color: #333; min-height: 36px;
 
 /* ---------- search / highlight ---------- */
 .filter-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;}
-.filter-label { font-size: 13px; font-weight: 700; white-space: nowrap;}
 .filter-controls select, .filter-controls input[type="search"] {
 border: 1.5px solid #9a9da2; background: #fff; color: #1a1a1a;
 border-radius: 10px; padding: 5px 10px; font-size: 14px; min-height: 38px;
 }
-.filter-controls select { max-width: 190px;}
+.filter-controls select { width: 150px; max-width: 150px;}
 .filter-controls input[type="search"] { width: 230px;}
 .filter-controls select:disabled, .filter-controls input[type="search"]:disabled { opacity: .45;}
-.hit-count { font-size: 13px; font-weight: 700; color: #8a4b00; white-space: nowrap;}
+.hit-count { font-size: 13px; font-weight: 700; color: #a4133c; white-space: nowrap;}
 .sr-only {
 position: absolute; width: 1px; height: 1px; overflow: hidden;
 clip: rect(0 0 0 0); white-space: nowrap;
 }
 @media (max-width: 700px) {
 .filter-controls { order: 3; flex: 1 1 100%;}
-.filter-controls select { max-width: 46vw; font-size: 16px;}
+.filter-controls select { width: 38vw; max-width: 38vw; font-size: 16px;}
 .filter-controls input[type="search"] { flex: 1 1 150px; width: auto; min-width: 0; font-size: 16px;}
 }
 table.grid td.hit-cell {
-background: #ffe58a;
-box-shadow: inset 0 0 0 2px #f08c00;
+background: #ffe3ee;
+box-shadow: inset 0 0 0 2px #e58bb1;
 }
-table.grid td.hit-cell.hit-focus { box-shadow: inset 0 0 0 3px #d92c2c;}
+table.grid td.hit-cell.hit-focus { box-shadow: inset 0 0 0 3px #c2255c;}
 .book-title.hit-mark {
-background: #ffcf4d; border-radius: 4px;
+background: #ffb9d2; border-radius: 4px;
 padding: 0 3px; margin-left: -3px; margin-right: -3px;
 }
 
@@ -270,7 +269,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <h1>読み聞かせ本一覧</h1>
 </div>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-21 11:40</span>
+<span class="ver">Ver. 2026-12-21 11:49</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -280,11 +279,10 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <div class="toolbar">
 <button type="button" class="tool-btn" id="jumpCurrentBtn">今年度へ</button>
 <div class="filter-controls">
-<label class="filter-label" for="readerFilter">担当者</label>
-<select id="readerFilter" disabled><option value="">すべて</option></select>
+<label class="sr-only" for="readerFilter">担当者</label>
+<select id="readerFilter" disabled><option value="">担当者すべて</option></select>
 <label class="sr-only" for="keywordFilter">キーワード検索</label>
 <input type="search" id="keywordFilter" placeholder="書籍名・担当者で検索" autocomplete="off" disabled />
-<button type="button" class="tool-btn" id="clearFilterBtn" disabled>クリア</button>
 <button type="button" class="tool-btn" id="nextHitBtn" disabled>次の該当へ</button>
 <span class="hit-count" id="hitCount" aria-live="polite"></span>
 </div>
@@ -440,7 +438,7 @@ var WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
 var els = {};
 ['settingsBtn','jumpCurrentBtn','countNote','readerFilter','keywordFilter',
-'clearFilterBtn','nextHitBtn','hitCount',
+'nextHitBtn','hitCount',
 'statusBox','statusText','frame','content',
 'settingsBack','gasUrl','deployBtn','downloadBtn','settingsCancel','settingsSave',
 'deployBack','gasCodeView','copyCodeBtn','deployClose','toast','gasCodeSource']
@@ -695,7 +693,7 @@ state.readerOptionsSig = sig;
 els.readerFilter.innerHTML = '';
 var all = document.createElement('option');
 all.value = '';
-all.textContent = 'すべて';
+all.textContent = '担当者すべて';
 els.readerFilter.appendChild(all);
 readers.forEach(function (name) {
 var opt = document.createElement('option');
@@ -951,7 +949,6 @@ var hasData = state.loaded && state.records.length > 0;
 els.jumpCurrentBtn.disabled =!hasData;
 els.readerFilter.disabled = !hasData;
 els.keywordFilter.disabled = !hasData;
-els.clearFilterBtn.disabled = !filterActive();
 els.nextHitBtn.disabled = !(hasData && state.matchCount > 0);
 els.hitCount.textContent = (hasData && filterActive())
 ? '該当 ' + state.matchCount + '件' : '';
@@ -1073,14 +1070,6 @@ els.keywordFilter.addEventListener('search', onKeywordInput);
 els.keywordFilter.addEventListener('keydown', function (e) {
 if (e.key === 'Enter') { e.preventDefault(); goNextHit(); }
 });
-els.clearFilterBtn.addEventListener('click', function () {
-state.filterReader = '';
-state.keyword = '';
-state.keywordTokens = [];
-els.readerFilter.value = '';
-els.keywordFilter.value = '';
-applyFilter();
-});
 els.nextHitBtn.addEventListener('click', goNextHit);
 
 /* ---------- 連携設定モーダル ---------- */
@@ -1134,12 +1123,12 @@ var toastEl = clone.querySelector('#toast');
 if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = '';}
 var readerClone = clone.querySelector('#readerFilter');
 if (readerClone) {
-readerClone.innerHTML = '<option value="">すべて</option>';
+readerClone.innerHTML = '<option value="">担当者すべて</option>';
 readerClone.disabled = true;
 }
 var keywordClone = clone.querySelector('#keywordFilter');
 if (keywordClone) { keywordClone.removeAttribute('value'); keywordClone.disabled = true;}
-['#clearFilterBtn', '#nextHitBtn'].forEach(function (sel) {
+['#nextHitBtn'].forEach(function (sel) {
 var btn = clone.querySelector(sel);
 if (btn) btn.disabled = true;
 });
