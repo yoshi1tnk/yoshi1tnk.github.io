@@ -301,7 +301,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <h1>読み聞かせ本一覧</h1>
 </div>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-21 12:20</span>
+<span class="ver">Ver. 2026-12-21 12:24</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -350,7 +350,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <tr><td>出版社</td><td>出版社名（任意。詳細表示に出ます）</td></tr>
 <tr><td>表紙URL</td><td>表紙イメージのURL（任意。詳細表示に出ます）</td></tr>
 </table>
-<p class="hint">著者・出版社・表紙URLは任意です。空欄や「不明」のままでも一覧は表示され、詳細表示では「不明」と出ます。</p>
+<p class="hint">著者・出版社・表紙URLは任意です。空欄や「不明」のままでも、アプリ内に登録済みの本については詳細表示に著者・出版社・表紙イメージが補って表示されます（シート側に値が入っていれば、そちらが優先されます）。</p>
 
 <div class="actions">
 <button type="button" class="tool-btn" id="downloadBtn">このHTMLをダウンロード</button>
@@ -541,6 +541,284 @@ return now.getMonth() + 1 >= 4? now.getFullYear(): now.getFullYear() - 1;
 }
 var BASE_YEAR = currentSchoolYear();
 
+/* ---------- 書籍情報（著者・出版社・表紙URL）の補完 ----------
+   スプレッドシート側の著者・出版社・表紙URLが空欄・「不明」の場合や、
+   Apps Scriptが古い版でその3列を返さない場合でも詳細表示が出るよう、
+   調査済みの書籍情報をアプリ内にも持っておき、書籍名で補う。
+   シート側に値が入っていれば、そちらを優先する。 */
+var BOOK_META = {
+"密林ーきれいなひょうの話":["作：工藤直子／絵：和田誠","瑞雲舎","https://image.yodobashi.com/product/100/000/009/002/167/276/100000009002167276_10204.jpg"],
+"はなくそ":["アラン・メッツ","ロクリン社","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw994a2f47/204299/1106532743.jpg?sw=1150"],
+"うみがたずねてきた":["作：らくだ・こぶに／絵：元永定正","ラボ教育センター","不明"],
+"クマですが、イヌです":["ダイアン・フォックス・クリスチャン・フォックス","光村教育図書","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dwfc337d8f/204299/1106730550.jpg?sw=1150"],
+"ひみつのカレーライス":["作：井上荒野／絵：田中清代","アリス館","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dwff25e7af/204298/1102655411.JPG?sw=1150"],
+"しにがみさん":["野村たかあき","教育画劇","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dwe86e6548/204298/1102053040.JPG?sw=1150"],
+"てぶくろ":["エウゲーニー・M・ラチョフ","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0050_01.jpg"],
+"オニのサラリーマン":["作：富安陽子／絵：大島妙子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-8200_01.jpg"],
+"ももの星":["不明","不明","不明"],
+"あらしのよるに":["作：きむらゆういち／絵：あべ弘士","講談社","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw8afe35e4/204598/1101219138.jpg?sw=1150"],
+"アディ・ニハァスの英雄（語り）":["不明","不明","不明"],
+"りゆうがあります":["ヨシタケシンスケ","PHP研究所","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw1bc88cdc/204298/1106499469.jpg?sw=1150"],
+"ラッキーカレー":["シゲタサヤカ","小学館","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw45f198d5/204298/1107348913.jpg?sw=1150"],
+"だいじだいじどこだ？":["作：遠見才希子／絵：川原瑞丸","大泉書店","https://image.yodobashi.com/product/100/000/009/003/430/346/100000009003430346_10204_002.jpg"],
+"オニじゃないよおにぎりだよ":["シゲタサヤカ","えほんの杜","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw7598fe72/204209/1106122460.jpg?sw=1150"],
+"ものぐさジャック（語り）":["不明","不明","不明"],
+"あぁ、アジのひらきがたべたい！":["作：かねまつすみれ／絵：青山友美","文研出版","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw312ce968/204298/1107150892.jpg?sw=1150"],
+"がちょうのペチューニア":["ロジャー・デュボワザン","冨山房","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dwb16cdf60/204299/1101548065.jpg?sw=1150"],
+"ぶどう畑のアオさん":["馬場のぼる","こぐま社","https://image.yodobashi.com/product/100/000/009/001/034/566/100000009001034566_10204_005.jpg"],
+"ものぐさジャック":["不明","不明","不明"],
+"ともだちや":["作：内田麟太郎／絵：降矢なな","偕成社","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw240c26c5/204298/1101464800.jpg?sw=1150"],
+"はつてんじん":["川端誠","クレヨンハウス","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dwc6a17ce9/204298/1101390317.JPG?sw=1150"],
+"おじいちゃんがおばけになったわけ":["作：キム・フォップス・オーカソン／絵：エヴァ・エリクソン","あすなろ書房","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw2252a18d/204299/1102208798.jpg?sw=1150"],
+"リンゴの木（語り）":["不明","不明","不明"],
+"ぼくモグラキツネ馬":["チャーリー・マッケジー","飛鳥新社","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw46cfd5ff/162504/1107143891.jpg?sw=1150"],
+"じゅうにしのはなし":["スギヤマカナヨ","ひかりのくに","https://image.yodobashi.com/product/100/000/009/003/476/118/100000009003476118_10204_002.jpg"],
+"どこへいったの？いちごちゃん":["のしさやか","ひさかたチャイルド","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dwceadf26b/204298/1107070411.jpg?sw=1150"],
+"11ぴきのねこ":["馬場のぼる","こぐま社","https://image.yodobashi.com/product/100/000/009/001/034/506/100000009001034506_10204.jpg"],
+"1こでも100このりんご":["井上正治","岩崎書店","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dwfe53d672/204298/1101105200.JPG?sw=1150"],
+"そりあそび":["さとうわきこ","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-1270_01.jpg"],
+"おしろとおくろ":["丸山誠司","佼成出版社","https://www.neowing.co.jp/pictures/l/00/23/NEOBK-1489997.jpg?v=1"],
+"あかにんじゃ":["作：穂村弘／絵：木内達朗","岩崎書店","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw7e67d034/204298/1106159168.jpg?sw=1150"],
+"まあちゃんのながいかみ":["たかどのほうこ","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-1330_01.jpg"],
+"どろんこハリー":["作：ジーン・ジオン／絵：マーガレット・ブロイ・グレアム","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0020_01.jpg"],
+"とらのこさんきょうだいかえうたかえうたこいのぼり":["石井聖岳","講談社","https://image.yodobashi.com/product/100/000/009/001/020/902/100000009001020902_10204.jpg"],
+"てんぐのうちわ（紙芝居）":["不明","不明","不明"],
+"とんでもない":["鈴木のりたけ","アリス館","https://image.yodobashi.com/product/100/000/009/002/522/784/100000009002522784_10204.jpg"],
+"王さまの耳はロバの耳（語り）":["不明","不明","不明"],
+"11ぴきのねこ　ふくろのなか":["馬場のぼる","こぐま社","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dwd7d1bc79/204298/1100354296.jpg?sw=1150"],
+"としょかんライオン":["作：ミシェル・ヌードセン／絵：ケビン・ホークス","岩崎書店","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw9ecc6748/204299/1102414829.JPG?sw=1150"],
+"みょうが宿":["川端誠","ロクリン社","https://static.wixstatic.com/media/36c398_03f65893141e4d99ba71d600268bab37~mv2.png/v1/fill/w_980,h_980,al_c,q_90,usm_0.66_1.00_0.01,enc_auto/36c398_03f65893141e4d99ba71d600268bab37~mv2.png"],
+"（不明）":["不明","不明","不明"],
+"ぶたのたね":["佐々木マキ","絵本館","https://image.yodobashi.com/product/100/000/009/001/062/298/100000009001062298_10204_002.jpg"],
+"うちゅうじんはいない！？":["ジョン・エイジー","フレーベル館","https://book.froebel-kan.co.jp/images/book/img/raw/5UsBqO2WLYeaWsTeSsiWYspAPAlGJbKl1CJZC3AX.jpg"],
+"からっぽのかばん":["はまやりえこ","土屋鞄製造所","不明"],
+"くもりのちはれ　せんたくかあちゃん":["さとうわきこ","福音館書店","https://image.yodobashi.com/product/100/000/009/000/961/911/100000009000961911_10204.jpg"],
+"こかげにごろり":["作：金森襄作／絵：チョン・スクヒャン","福音館書店","https://image.yodobashi.com/product/100/000/009/004/109/424/100000009004109424_10204_002.jpg"],
+"ねこのさら":["野村たかあき","教育画劇","不明"],
+"空をつくる":["村尾亘","小さい書房","不明"],
+"わすれられないおくりもの":["スーザン・バーレイ","評論社","https://image.yodobashi.com/product/100/000/009/000/995/099/100000009000995099_10204.jpg"],
+"うどんのうーやん":["岡田よしたか","ブロンズ新社","https://image.yodobashi.com/product/100/000/009/001/714/759/100000009001714759_10204_002.jpg"],
+"おかえし":["作：村山桂子／絵：織茂恭子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0482_01.jpg"],
+"いかりのギョーザ":["作：苅田澄子／絵：大島妙子","佼成出版社","https://image.yodobashi.com/product/100/000/009/001/098/403/100000009001098403_10204.jpg"],
+"ぐりとぐらのかいすいよく":["作：中川李枝子／絵：山脇百合子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0528_01.jpg"],
+"元気な仕立屋（語り）":["不明","不明","不明"],
+"カレーはあとのおたのしみ":["シゲタサヤカ","えほんの杜","https://image.yodobashi.com/product/100/000/009/003/633/092/100000009003633092_10204_007.jpg"],
+"たべものやさんのしりとりたいかいかいさいします":["シゲタサヤカ","白泉社","https://www.hakusensha.co.jp/wp_hakusensha/postimage/2019/01/9784592762461.jpg"],
+"たがや":["川端誠","クレヨンハウス","不明"],
+"くれよんのくろくん":["なかやみわ","童心社","https://www.doshinsha.co.jp/book_imgs_s/9784494008926.jpg"],
+"おいしそうなしろくま":["柴田ケイコ","PHP研究所","https://books.r10s.jp/books/rbd/794541d5db3c487691bf789d8f271528"],
+"くまくまさんのがいこくりょこう":["作：中川ひろたか／絵：はたこうしろう","ポプラ社","不明"],
+"こすずめのぼうけん":["作：ルース・エインズワース／絵：堀内誠一","福音館書店","https://image.yodobashi.com/product/100/000/009/001/073/609/100000009001073609_10204.jpg"],
+"うさぎのくれたバレーシューズ":["作：安房直子／絵：南塚直子","小峰書店","https://image.yodobashi.com/product/100/000/009/001/018/327/100000009001018327_10204.jpg"],
+"七つの金がめ（語り）":["不明","不明","不明"],
+"天才こども建築家世界を救う":["作：アンドレア・ベイティー／絵：デイヴィッド・ロバーツ","エクスナレッジ","不明"],
+"20ぴきのおいしいあき":["たしろちさと","ひかりのくに","https://image.yodobashi.com/product/100/000/009/003/728/406/100000009003728406_10204_003.jpg"],
+"しょうぼうじどうしゃじぷた":["作：渡辺茂男／絵：山本忠敬","福音館書店","https://image.yodobashi.com/product/100/000/009/000/993/402/100000009000993402_10204.jpg"],
+"りんごかもしれない":["ヨシタケシンスケ","ブロンズ新社","https://image.yodobashi.com/product/100/000/009/001/842/268/100000009001842268_10204_001.jpg"],
+"やまんばあさんと嵐":["不明","不明","不明"],
+"ラチとらいおん":["マレーク・ベロニカ","福音館書店","https://image.yodobashi.com/product/100/000/009/001/102/733/100000009001102733_10204.jpg"],
+"飼育係長":["よしながこうたく","好学社","https://image.yodobashi.com/product/100/000/009/002/133/421/100000009002133421_10204_001.jpg"],
+"ありがとうともだち":["作：内田麟太郎／絵：降矢なな","偕成社","不明"],
+"雌牛のブーコラ（語り）":["不明","不明","不明"],
+"ぼくらはもりのダンゴムシ":["まつおかたつひで","ほるぷ出版","https://image.yodobashi.com/product/100/000/009/003/279/177/100000009003279177_10204_001.jpg"],
+"バナナじけん":["高畠那生","BL出版","https://image.yodobashi.com/product/100/000/009/001/733/084/100000009001733084_10204_003.jpg"],
+"手ぶくろをかいに":["作：新美南吉／絵：黒井健","偕成社","https://image.yodobashi.com/product/100/000/009/001/060/772/100000009001060772_10204.jpg"],
+"さんねんとうげ":["作：李錦玉／絵：朴民宜","岩崎書店","https://image.yodobashi.com/product/100/000/009/001/088/873/100000009001088873_10204.jpg"],
+"セルコ（語り）":["不明","不明","不明"],
+"森とクマのピアノ":["デイビッド・リッチフィールド","ポプラ社","https://jp.images-monotaro.com/Monotaro3/pi/full/mono52599025-191226-02.jpg"],
+"オニじゃないよオニギリだよ":["シゲタサヤカ","えほんの杜","https://image.yodobashi.com/product/100/000/009/001/747/938/100000009001747938_10204.jpg"],
+"ぐりとぐらのおきゃくさま":["作：中川李枝子／絵：山脇百合子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0101_01.jpg"],
+"ルッキオとフリフリ　はじめてのくりすます":["庄野ナホコ","講談社","https://image.yodobashi.com/product/100/000/009/002/203/309/100000009002203309_10204_002.jpg"],
+"ゆきおんな":["いもとようこ","金の星社","不明"],
+"ももの里":["毛利まさみち","リブリオ出版","不明"],
+"トラのじゅうたんになりたかったトラ":["ジェラルド・ローズ","岩波書店","https://image.yodobashi.com/product/100/000/009/001/307/097/100000009001307097_10204.jpg"],
+"くわずにょうぼう":["作：稲田和子／絵：赤羽末吉","福音館書店","https://image.yodobashi.com/product/100/000/009/001/073/747/100000009001073747_10204.jpg"],
+"どろぼうがっこう":["かこさとし","偕成社","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dwc8a8ef40/204199/1100233299.jpg?sw=1150"],
+"てぶーくろ":["エウゲーニー・M・ラチョフ","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0050_01.jpg"],
+"モチモチの木":["作：斎藤隆介／絵：滝平二郎","岩崎書店","https://image.yodobashi.com/product/100/000/009/001/098/308/100000009001098308_10204.jpg"],
+"ばけものつかい":["川端誠","クレヨンハウス","https://image.yodobashi.com/product/100/000/009/001/011/777/100000009001011777_10204_001.jpg"],
+"天狗にさらわれた竜（語り）":["不明","不明","不明"],
+"100万回生きたねこ":["佐野洋子","講談社","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw4b7ad3da/204298/1100234681.jpg?sw=1150"],
+"鳥のみじい（語り）":["不明","不明","不明"],
+"うまれてきてくれてありがとう":["作：にしもとよう／絵：黒井健","童心社","https://www.doshinsha.co.jp/book_imgs_s/9784494007516.jpg"],
+"ヘレンようこそどうぶつえんへ":["マーガレット・ブロイ・グレアム","キッズメイト","不明"],
+"ねずみのおいしゃさま":["作：中川正文／絵：山脇百合子","福音館書店","https://image.yodobashi.com/product/100/000/009/001/081/840/100000009001081840_10204.jpg"],
+"そっとしておいて":["作：井上よう子／絵：ひだきょうこ","佼成出版社","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw54d86e9a/204298/1102150281.JPG?sw=1150"],
+"さくら":["作：長谷川摂子／絵：矢間芳子","福音館書店","https://image.yodobashi.com/product/100/000/009/001/052/504/100000009001052504_10204.jpg"],
+"妖精と鍛冶屋（語り）":["不明","不明","不明"],
+"花さき山":["作：斎藤隆介／絵：滝平二郎","岩崎書店","https://image.yodobashi.com/product/100/000/009/001/117/726/100000009001117726_10204.jpg"],
+"がまくんとかえるくん　おちば・クリスマス・ひとりきり":["アーノルド・ローベル","文化出版局","不明"],
+"わんぱくだんのきょうりゅうたんけん":["作：ゆきのゆみこ・上野与志／絵：末崎茂樹","ひさかたチャイルド","https://image.yodobashi.com/product/100/000/009/001/092/025/100000009001092025_10204.jpg"],
+"ぴょんぴょんぱんのかばんです":["作：香山美子／絵：柿本幸造","新日本出版社","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw07f92593/204298/1100342258.JPG?sw=1150"],
+"ぶどう畑のあおさん":["馬場のぼる","こぐま社","https://image.yodobashi.com/product/100/000/009/001/034/566/100000009001034566_10204_005.jpg"],
+"かえうたかえうたこいのぼり":["石井聖岳","講談社","https://image.yodobashi.com/product/100/000/009/001/020/902/100000009001020902_10204.jpg"],
+"ペロのおしごと":["樋勝朋巳","小学館","https://image.yodobashi.com/product/100/000/009/002/968/781/100000009002968781_10204_002.jpg"],
+"象のふろおけ（語り）":["不明","不明","不明"],
+"綱渡りの男":["モーディカイ・ガースティン","小峰書店","https://image.yodobashi.com/product/100/000/009/001/252/667/100000009001252667_10204.jpg"],
+"火の鳥 いのちの物語":["原作：手塚治虫／文・絵：鈴木まもる","金の星社","https://image.yodobashi.com/product/100/000/009/003/809/186/100000009003809186_10204_003.jpg"],
+"ぼくのえんそく":["作：穂高順也／絵：長谷川義史","岩崎書店","https://image.yodobashi.com/product/100/000/009/001/119/067/100000009001119067_10204.jpg"],
+"くろくんとしろくん":["なかやみわ","童心社","https://image.yodobashi.com/product/100/000/009/002/823/763/100000009002823763_10204_002.jpg"],
+"王さまと九人のきょうだい":["作：君島久子／絵：赤羽末吉","岩波書店","https://image.yodobashi.com/product/100/000/009/001/041/516/100000009001041516_10204_003.jpg"],
+"給食番長":["よしながこうたく","長崎出版","https://image.yodobashi.com/product/100/000/009/000/961/233/100000009000961233_10204.jpg"],
+"ヘレン ようこそどうぶつえんへ":["マーガレット・ブロイ・グレアム","キッズメイト","不明"],
+"王子さまの耳はロバの耳（語り）":["不明","不明","不明"],
+"るすばんをしたオルリック":["デビッド・マッキー","アリス館","不明"],
+"だいくとおにろく":["作：松居直／絵：赤羽末吉","福音館書店","https://image.yodobashi.com/product/100/000/009/001/061/337/100000009001061337_10204.jpg"],
+"おしいれじいさん":["尾崎玄一郎・尾崎由紀奈","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/04-0317_01.jpg"],
+"11ぴきのねことへんなねこ":["馬場のぼる","こぐま社","https://image.yodobashi.com/product/100/000/009/000/983/230/100000009000983230_10204.jpg"],
+"あかいふうせん":["イエラ・マリ","ほるぷ出版","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw6116c15c/204299/1100288701.JPG?sw=1150"],
+"お野菜戦争":["デハラユキノリ","長崎出版","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw04ce62d3/205199/1102324141.JPG?sw=1150"],
+"なまえのないねこ":["作：竹下文子／絵：町田尚子","小峰書店","https://www.komineshoten.co.jp/data/book_imgs_250/9784338261333.jpg"],
+"ねこはるすばん":["町田尚子","ほるぷ出版","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw6dcda274/204298/1107130019.jpg?sw=1150"],
+"まわるよる":["tupera tupera","小学館","https://image.yodobashi.com/product/100/000/009/002/957/561/100000009002957561_10204_002.jpg"],
+"こんたのおつかい":["田中友佳子","徳間書店","https://image.yodobashi.com/product/100/000/009/001/187/464/100000009001187464_10204.jpg"],
+"タルトくんとケーキのたね":["作：おだしんいちろう／絵：こばようこ","偕成社","不明"],
+"くるよくるよ":["丸山誠司","くもん出版","https://image.yodobashi.com/product/100/000/009/003/747/407/100000009003747407_10204_002.jpg"],
+"てんてんきょうだい":["作：山田慶太／絵：田口麻由","ポプラ社","https://image.yodobashi.com/product/100/000/009/003/673/730/100000009003673730_10204_002.jpg"],
+"せかいはふしぎできている":["作：アンドレア・ベイティー／絵：デイヴィッド・ロバーツ","絵本塾出版","https://image.yodobashi.com/product/100/000/009/003/004/423/100000009003004423_10204_006.jpg"],
+"ばけもの寺（語り）":["不明","不明","不明"],
+"きのこいろいろ":["山岡ひかる","くもん出版","https://image.yodobashi.com/product/100/000/009/002/785/995/100000009002785995_10204_002.jpg"],
+"パンどろぼう":["柴田ケイコ","KADOKAWA","https://media-cdn.kadokawa.co.jp/ijwyneak/1je3qltend/321909000688.jpg"],
+"ぽととんもりのゆうびんきょく":["作：杉本深由起／絵：白石久美子","福音館書店","不明"],
+"馬の耳に念仏":["はたこうしろう","ほるぷ出版","https://image.yodobashi.com/product/100/000/009/000/964/236/100000009000964236_10204.jpg"],
+"ぬすまれた月":["和田誠","岩崎書店","https://image.yodobashi.com/product/100/000/009/001/107/410/100000009001107410_10204.jpg"],
+"ねこのてをかりたいごーちゃん":["森野さかな","チャイルド本社","不明"],
+"ぐりとぐらのえんそく":["作：中川李枝子／絵：山脇百合子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0892_01.jpg"],
+"100年後もまたあした":["作：瀬尾まいこ／絵：くりはらたかし","岩崎書店","不明"],
+"かえってきたうみがめのメール":["作：西本鶏介／絵：清水耕蔵","チャイルド本社","不明"],
+"100ねんごもまたあした":["作：瀬尾まいこ／絵：くりはらたかし","岩崎書店","不明"],
+"エゾシカ":["久保敬親","新日本出版社","https://image.yodobashi.com/product/100/000/009/001/621/091/100000009001621091_10204.jpg"],
+"11ぴきのねこ ふくろのなか":["馬場のぼる","こぐま社","https://image.yodobashi.com/product/100/000/009/001/002/800/100000009001002800_10204.jpg"],
+"てがみぼうやのゆくところ":["加藤晶子","講談社","https://d34gglw95p9zsk.cloudfront.net/item_cocreco_images/images/000/047/159/large/ca7688ec-638a-41c8-bce6-e9e8ef7e12fc.jpg?1644919751"],
+"ひなどりとネコ（語り）":["不明","不明","不明"],
+"くろくんとふしぎなともだち":["なかやみわ","童心社","不明"],
+"とのさまサンタ":["作：本田カヨ子／絵：長野ヒデ子","リブリオ出版","https://image.yodobashi.com/product/100/000/009/001/170/233/100000009001170233_10204.jpg"],
+"かさじぞう":["作：瀬田貞二／絵：赤羽末吉","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0071_01.jpg"],
+"ざぼんじいさんのかきのき":["作：すとうあさえ／絵：織茂恭子","岩崎書店","https://image.yodobashi.com/product/100/000/009/001/098/631/100000009001098631_10204_001.jpg"],
+"ルッキオとフリフリ はじめてのクリスマス":["庄野ナホコ","講談社","https://image.yodobashi.com/product/100/000/009/002/203/309/100000009002203309_10204_002.jpg"],
+"ちいさなサンタさん":["葉祥明","佼成出版社","不明"],
+"100にんのサンタクロース":["谷口智則","文溪堂","https://image.yodobashi.com/product/100/000/009/001/987/728/100000009001987728_10204_001.jpg"],
+"クリスマスにまにあわない":["作：ひろたまお／絵：ニーヤアキ","サンタクロース出版舎","https://image.yodobashi.com/product/100/000/009/003/892/244/100000009003892244_10204_003.jpg"],
+"ゆきのひのゆうびんやさん":["作：こいでたん／絵：こいでやすこ","福音館書店","不明"],
+"じゅうにしのおはなし":["作：ゆきのゆみこ／絵：くすはら順子","ひさかたチャイルド","https://image.yodobashi.com/product/100/000/009/001/351/582/100000009001351582_10204.jpg"],
+"ゆうかんなアイリーン":["ウィリアム・スタイグ","セーラー出版","不明"],
+"ふしぎなキャンディーやさん":["みやにしたつや","金の星社","不明"],
+"いっすんぼうし":["作：長谷川摂子／絵：荒井良二","岩波書店","https://image.yodobashi.com/product/100/000/009/001/051/596/100000009001051596_10204.jpg"],
+"パンのかけらとちいさなあくま":["作：内田莉莎子／絵：堀内誠一","福音館書店","不明"],
+"ふしぎなたけのこ":["作：松野正子／絵：瀬川康男","福音館書店","不明"],
+"ハラルさんのだいくしごと":["いとうひろし","ポプラ社","https://image.yodobashi.com/product/100/000/009/002/823/641/100000009002823641_10204_002.jpg"],
+"あるはれたひに":["作：木村裕一／絵：あべ弘士","講談社","https://image.yodobashi.com/product/100/000/009/001/059/769/100000009001059769_10204_001.jpg"],
+"まわるおすしやさん":["藤重ヒカル","福音館書店","https://image.yodobashi.com/product/100/000/009/004/184/607/100000009004184607_10204_004.jpg"],
+"かわうそときつね（語り）":["不明","不明","不明"],
+"パンどろぼう VS にせパンどろぼう":["柴田ケイコ","KADOKAWA","https://media-cdn.kadokawa.co.jp/ijwyneak/1je3qltend/322010000127.jpg"],
+"くぎスープ（語り）":["不明","不明","不明"],
+"やっほーでん":["不明","不明","不明"],
+"かえうたかえうた こいのぼり":["石井聖岳","講談社","https://image.yodobashi.com/product/100/000/009/001/020/902/100000009001020902_10204.jpg"],
+"そらいろのたね":["作：中川李枝子／絵：大村百合子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0084_01.jpg"],
+"ねこのてをかりたいじーちゃん":["不明","不明","不明"],
+"あめのひのえんそく":["間瀬なおかた","ひさかたチャイルド","https://image.yodobashi.com/product/100/000/009/001/041/319/100000009001041319_10204.jpg"],
+"「くんちゃんとにじ」":["ドロシー・マリノ","ペンギン社","不明"],
+"にじ":["作：新沢としひこ／絵：あべ弘士","アスク・ミュージック","不明"],
+"あさえとちいさいいもうと":["作：筒井頼子／絵：林明子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0874_01.jpg"],
+"たべられちゃうの？めんどりさん":["作：リチャード・ウェアリング／絵：キャロライン・ジェイン・チャーチ","ひさかたチャイルド","不明"],
+"虹の脚（語り）":["不明","不明","不明"],
+"カエルのおでかけ":["高畠那生","フレーベル館","https://image.yodobashi.com/product/100/000/009/001/859/126/100000009001859126_10204_001.jpg"],
+"おれがいちばん かけあしオオカミ（紙芝居）":["不明","不明","不明"],
+"もりのかくれんぼう":["作：末吉暁子／絵：林明子","偕成社","https://image.yodobashi.com/product/100/000/009/001/101/504/100000009001101504_10204.jpg"],
+"どろんこおそうじ":["さとうわきこ","福音館書店","https://image.yodobashi.com/product/100/000/009/000/982/451/100000009000982451_10204.jpg"],
+"さらやしきのおきく（紙芝居）":["不明","不明","不明"],
+"くすのきだんちは10かいだて":["作：武鹿悦子／絵：末崎茂樹","ひかりのくに","https://image.yodobashi.com/product/100/000/009/001/065/593/100000009001065593_10204.jpg"],
+"白くまのパンツ":["tupera tupera","ブロンズ新社","https://image.yodobashi.com/product/100/000/009/001/714/756/100000009001714756_10204_002.jpg"],
+"すいかのたね":["さとうわきこ","福音館書店","https://image.yodobashi.com/product/100/000/009/001/032/696/100000009001032696_10204.jpg"],
+"もうぬげない":["ヨシタケシンスケ","ブロンズ新社","https://image.yodobashi.com/product/100/000/009/002/426/843/100000009002426843_10204_002.jpg"],
+"おばけのきもだめし":["作：内田麟太郎／絵：山本孝","岩崎書店","https://image.yodobashi.com/product/100/000/009/002/133/372/100000009002133372_10204_002.jpg"],
+"ウエズレーの国":["作：ポール・フライシュマン／絵：ケビン・ホークス","あすなろ書房","https://image.yodobashi.com/product/100/000/009/000/993/453/100000009000993453_10204_003.jpg"],
+"おにのサラリーマン":["作：富安陽子／絵：大島妙子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-8200_01.jpg"],
+"くものすおやぶん とりものちょう":["秋山あゆ子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-2149_01.jpg"],
+"ねえ、どれがいい？":["ジョン・バーニンガム","評論社","https://image.yodobashi.com/product/100/000/009/001/105/404/100000009001105404_10204.jpg"],
+"ともだち":["作：谷川俊太郎／絵：和田誠","玉川大学出版部","https://image.yodobashi.com/product/100/000/009/001/067/050/100000009001067050_10204.jpg"],
+"あっぱれ！てるてる王子":["コマヤスカン","講談社","不明"],
+"うんこ！":["作：サトシン／絵：西村敏雄","文溪堂","https://image.yodobashi.com/product/100/000/009/001/042/038/100000009001042038_10204.jpg"],
+"はなぐそ":["アラン・メッツ","ロクリン社","不明"],
+"まんじゅうこわい":["川端誠","クレヨンハウス","https://cdn.tower.jp/57/o/48/5704948.jpg"],
+"つりばしわたれ":["作：長崎源之助／絵：山中冬児","岩崎書店","https://image.yodobashi.com/product/100/000/009/001/406/855/100000009001406855_10204.jpg"],
+"かぼちゃスープ":["ヘレン・クーパー","好学社","不明"],
+"おなじそらのしたで":["ブリッタ・テッケントラップ","ひさかたチャイルド","https://image.yodobashi.com/product/100/000/009/002/878/678/100000009002878678_10204_001.jpg"],
+"そらまめくんとめだかのこ":["なかやみわ","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-1701_01.jpg"],
+"ときそば":["川端誠","クレヨンハウス","不明"],
+"光の旅 かげの旅":["アン・ジョナス","評論社","https://image.yodobashi.com/product/100/000/009/000/995/097/100000009000995097_10204.jpg"],
+"オニじゃないよ おにぎりだよ":["シゲタサヤカ","えほんの杜","https://image.yodobashi.com/product/100/000/009/001/747/938/100000009001747938_10204.jpg"],
+"スイミー":["レオ・レオニ","好学社","https://image.yodobashi.com/product/100/000/009/000/973/762/100000009000973762_10204_003.jpg"],
+"おやどのこてんぐ":["作：朽木祥／絵：ささめやゆき","福音館書店","不明"],
+"うどん対ラーメン":["田中六大","講談社","https://dvs-cover.kodansha.co.jp/0000139009/HUvKxIRORkHdZDcTzX0ha5zA3Fxjry368BqCcaww.jpg"],
+"キツネとオオカミ（語り）":["不明","不明","不明"],
+"クマと森のピアノ":["デイビッド・リッチフィールド","ポプラ社","https://jp.images-monotaro.com/Monotaro3/pi/full/mono52599025-191226-02.jpg"],
+"月虫の姫ぎみ":["作：富安陽子／絵：五十嵐大介","講談社","https://dshopping.docomo.ne.jp/images/product/096/9793/large/9784065406793.jpg"],
+"おせち":["内田有美","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-8813_01.jpg"],
+"ムーミンのふしぎ":["作：松田素子／絵：スタジオ・メルファン","講談社","https://d34gglw95p9zsk.cloudfront.net/item_books/images/000/395/428/medium/76f6f125-eafd-4f1e-8d9c-7d24b10d634a.jpg?1762328972"],
+"ムーミンのたからもの":["作：松田素子／絵：スタジオ・メルファン","講談社","https://d34gglw95p9zsk.cloudfront.net/item_books/images/000/395/425/medium/5774b14d-3c42-426f-be9c-87a08a64474d.jpg?1762328834"],
+"けものたちのないしょ話（語り）":["不明","不明","不明"],
+"そうにゃんとえきちょうさんのゆめ":["あんざいみわ","相模鉄道","不明"],
+"きらきら":["作：谷川俊太郎／絵：吉田六郎","アリス館","https://image.yodobashi.com/product/100/000/009/001/025/016/100000009001025016_10204.jpg"],
+"おなかのなかにおにがいる":["作：小沢孝子／絵：西村達馬","ひさかたチャイルド","https://image.yodobashi.com/product/100/000/009/000/950/918/100000009000950918_10204_001.jpg"],
+"はなをくんくん":["作：ルース・クラウス／絵：マーク・シーモント","福音館書店","https://image.yodobashi.com/product/100/000/009/000/973/194/100000009000973194_10204.jpg"],
+"やなせたかし物語":["やなせスタジオ","フレーベル館","https://book.froebel-kan.co.jp/images/book/img/raw/R2HGfPLIcIrmpLWQGhD2cBLn9EHK8JUSuxvfWPDm.jpg"],
+"窓ぎわのトットちゃん":["作：黒柳徹子／絵：いわさきちひろ","講談社","https://image.yodobashi.com/product/100/000/009/001/108/745/100000009001108745_10204_001.jpg"],
+"きかんしゃやえもん":["作：阿川弘之／絵：岡部冬彦","岩波書店","不明"],
+"おおきな木":["シェル・シルヴァスタイン","あすなろ書房","https://image.yodobashi.com/product/100/000/009/001/034/662/100000009001034662_10204_004.jpg"],
+"しょうぼうじどうしゃ じぷた":["作：渡辺茂男／絵：山本忠敬","福音館書店","https://image.yodobashi.com/product/100/000/009/000/993/402/100000009000993402_10204.jpg"],
+"野球しようぜ！大谷翔平ものがたり":["作：とりごえこうじ／絵：山田花菜","世界文化社","https://prcdn.freetls.fastly.net/release_image/9728/1692/9728-1692-4b7e19275082b2ab038097acaa0c7409-600x766.jpg?format=jpeg&auto=webp&quality=85%2C75&width=1950&height=1350&fit=bounds"],
+"ひよこのかずはかぞえるな（絵本）":["イングリ・ドーレア、エドガー・パーリン・ドーレア","福音館書店","https://image.yodobashi.com/product/100/000/009/001/265/627/100000009001265627_10204.jpg"],
+"にじいろのさかな":["マーカス・フィスター","講談社","https://d34gglw95p9zsk.cloudfront.net/item_books/images/000/410/071/medium/76a6430c-da22-45ef-a4b0-e30cbe596076.jpg?1766641118"],
+"1年1組せんせいあのね":["作：鹿島和夫／絵：ヨシタケシンスケ","理論社","https://image.yodobashi.com/product/100/000/009/003/701/157/100000009003701157_10204_002.jpg"],
+"11ぴきのねことあほうどり":["馬場のぼる","こぐま社","https://image.yodobashi.com/product/100/000/009/001/014/134/100000009001014134_10204.jpg"],
+"ヤギとライオン（語り）":["不明","不明","不明"],
+"SDGsのお話":["ささきあり","西東社","https://image.yodobashi.com/product/100/000/009/003/715/355/100000009003715355_10204_002.jpg"],
+"ほいの がようし":["長坂真護","あかね書房","https://image.yodobashi.com/product/100/000/009/003/597/241/100000009003597241_10204_002.jpg"],
+"たなばた":["作：君島久子／絵：初山滋","福音館書店","https://shop.r10s.jp/book/cabinet/5127/9784834005127.jpg?fitin=560:400&composite-to=*,*|560:400"],
+"なぜどうして？1年生":["村山哲哉","高橋書店","https://image.yodobashi.com/product/100/000/009/000/896/755/100000009000896755_10204.jpg"],
+"SDGsのお話「りんごは5こでいくら？」":["ささきあり","西東社","https://image.yodobashi.com/product/100/000/009/003/715/355/100000009003715355_10204_002.jpg"],
+"たなばた（絵本）福音館書店":["作：君島久子／絵：初山滋","福音館書店","https://shop.r10s.jp/book/cabinet/5127/9784834005127.jpg?fitin=560:400&composite-to=*,*|560:400"],
+"中をそうぞうしてみよ":["佐藤雅彦、ユーフラテス","福音館書店","https://image.yodobashi.com/product/100/000/009/000/960/847/100000009000960847_10204.jpg"],
+"あおくんときいろちゃん":["レオ・レオーニ","至光社","不明"],
+"おつきさまとうさぎ":["不明","不明","不明"],
+"いのちをまもるずかん":["作：滝乃みわこ／絵：五月女ケイ子","ダイヤモンド社","https://prcdn.freetls.fastly.net/release_image/45710/216/45710-216-dbae8b340454d17b9f56d1134cc9d645-1000x1446.jpg?width=1950&height=1350&quality=85%2C65&format=jpeg&auto=webp&fit=bounds&bg-color=fff"],
+"365まいにちペンギン":["作：ジャン＝リュック・フロマンタル／絵：ジョエル・ジョリヴェ","ブロンズ新社","https://image.yodobashi.com/product/100/000/009/001/393/116/100000009001393116_10204_002.jpg"],
+"注文の多い料理店":["作：宮沢賢治／絵：佐藤国男","子どもの未来社","https://image.yodobashi.com/product/100/000/009/001/244/755/100000009001244755_10204.jpg"],
+"ぶんぶくちゃがま":["いもとようこ","金の星社","https://tshop.r10s.jp/book/cabinet/7486/9784323037486_1_2.jpg"],
+"そうにゃんとおともだちのゆめ":["あんざいみわ","相模鉄道","不明"],
+"おおきなかぼちゃ":["作：エリカ・シルバーマン／絵：S.D.シンドラー","主婦の友社","https://image.yodobashi.com/product/100/000/009/001/169/513/100000009001169513_10204.jpg"],
+"ぎょうざがいなくなりさがしています":["玉田美知子","講談社","https://dvs-cover.kodansha.co.jp/0000377277/ZUWRu7EnR0zUFNlUf1M6czcshHkLb3vjrHRXXZpk.jpg"],
+"ばけものづかい":["せなけいこ","童心社","https://image.yodobashi.com/product/100/000/009/001/105/704/100000009001105704_10204_001.jpg"],
+"そらまめくんとながいながいまめ":["なかやみわ","小学館","https://image.yodobashi.com/product/100/000/009/001/079/203/100000009001079203_10204.jpg"],
+"チリンのすず":["やなせたかし","フレーベル館","https://book.froebel-kan.co.jp/images/book/img/raw/hCF2aPbS2Z6q5z4lhAQIY6x6ZXjlVSjRk17gBMKy.jpg"],
+"あめふり":["さとうわきこ","福音館書店","https://image.yodobashi.com/product/100/000/009/000/952/639/100000009000952639_10204.jpg"],
+"てぶくろをかいに":["作：新美南吉／絵：黒井健","偕成社","https://image.yodobashi.com/product/100/000/009/001/060/772/100000009001060772_10204.jpg"],
+"フレデリック":["レオ・レオニ","好学社","https://image.yodobashi.com/product/100/000/009/001/034/362/100000009001034362_10204_003.jpg"],
+"わたしクリスマスツリー":["佐野洋子","講談社","https://dvs-cover.kodansha.co.jp/0000381282/8R2vXybh08h8qRZ2gJB7rMyeFpTAKIjzhESFF1Dg.jpg"]
+};
+function metaKey(title) {
+return String(title == null ? '' : title).normalize('NFKC').toLowerCase()
+.replace(/[\s\u3000]+/g, '')
+.replace(/[ーｰ－―‐-]/g, 'ー');
+}
+var BOOK_META_BY_KEY = {};
+Object.keys(BOOK_META).forEach(function (title) {
+var key = metaKey(title);
+if (!BOOK_META_BY_KEY[key]) BOOK_META_BY_KEY[key] = BOOK_META[title];
+});
+function isUnknownValue(v) {
+var t = String(v == null ? '' : v).trim();
+return !t || t === '不明' || t === '（不明）';
+}
+function fillBookMeta(rec) {
+var meta = BOOK_META_BY_KEY[metaKey(rec.title)];
+if (!meta) return;
+if (isUnknownValue(rec.author)) rec.author = meta[0];
+if (isUnknownValue(rec.publisher)) rec.publisher = meta[1];
+if (isUnknownValue(rec.coverUrl)) rec.coverUrl = meta[2];
+}
+
 /* ---------- 正規化 ---------- */
 function toHalfWidth(s) {
 return String(s).replace(/[０-９]/g, function (c) {
@@ -642,6 +920,7 @@ rec.displayGrade = grade + (BASE_YEAR - rec.year);
 rec.visible = rec.displayGrade >= 1;
 if (!rec.visible) rec.hiddenReason = 'range';
 }
+fillBookMeta(rec);
 return rec;
 }
 
