@@ -279,11 +279,6 @@ font-size: 12px; line-height: 1.5; padding: 10px;
 border: 1.5px solid #9a9da2; border-radius: 10px; background: #fff;
 white-space: pre; overflow: auto;
 }
-table.cols { border-collapse: collapse; width: 100%; margin: 8px 0; background: #fff;}
-table.cols th, table.cols td {
-border: 1px solid #c9ccd0; padding: 6px 9px; font-size: 13px; text-align: left; line-height: 1.5;
-}
-table.cols th { background: #4d4d4d; color: #fff;}
 .toast {
 display: none; position: fixed; left: 50%; transform: translateX(-50%);
 bottom: calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
@@ -302,7 +297,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <h1>読み聞かせ本一覧</h1>
 </div>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-21 12:27</span>
+<span class="ver">Ver. 2026-12-21 13:15</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -335,23 +330,8 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <button type="button" class="tool-btn" id="deployBtn">デプロイ手順・Apps Scriptコード</button>
 
 <label class="field" for="gasUrl">ウェブアプリURL（末尾が /exec のもの）</label>
-<input type="url" id="gasUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false" />
+<input type="url" id="gasUrl" value="https://script.google.com/macros/s/AKfycbzPtuX3bJrmF6Izg5nQ9rTKs5JWnHe5rTgCxT0aM172Kf1iP4GsXVNSyZdqVReujt8mFA/exec" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false" />
 <div class="hint">保存先スプレッドシートの「拡張機能 → Apps Script」からデプロイしたURLを貼ってください。空欄にすると未連携になります。シート名は「お話宅配便」固定で、シートが無ければ見出し付きで自動作成されます。</div>
-
-<h3>シートの列</h3>
-<p>「お話宅配便」シートの1行目を見出しにして、2行目から1件ずつ入れてください。列の順番は問いません。</p>
-<table class="cols">
-<tr><th>見出し</th><th>内容</th></tr>
-<tr><td>日付</td><td>読み聞かせをした日（例：2026-04-15）</td></tr>
-<tr><td>学年</td><td>1〜6。「4・5組」の場合は学年に「4・5組」と入れるか、クラスに入れてください</td></tr>
-<tr><td>クラス</td><td>1組／2組（「1」「2」でも可）</td></tr>
-<tr><td>書籍名</td><td>本の名前</td></tr>
-<tr><td>担当者</td><td>読み聞かせ担当者</td></tr>
-<tr><td>著者</td><td>作者名（任意。マスをクリックした時の詳細表示に出ます）</td></tr>
-<tr><td>出版社</td><td>出版社名（任意。詳細表示に出ます）</td></tr>
-<tr><td>表紙URL</td><td>表紙イメージのURL（任意。詳細表示に出ます）</td></tr>
-</table>
-<p class="hint">著者・出版社・表紙URLは任意です。空欄や「不明」のままでも、アプリ内に登録済みの本については詳細表示に著者・出版社・表紙イメージが補って表示されます（シート側に値が入っていれば、そちらが優先されます）。</p>
 
 <div class="actions">
 <button type="button" class="tool-btn" id="downloadBtn">このHTMLをダウンロード</button>
@@ -481,6 +461,9 @@ return ContentService.createTextOutput(JSON.stringify(obj))
 'use strict';
 
 var SETTINGS_KEY = 'yomiKikaseSettings.v1';
+// 連携設定を保存していない環境（ダウンロードしたHTMLを開いた先など）では、
+// このURLを初期値として使う。設定を保存した後は、保存した値（空欄＝未連携を含む）が優先される。
+var DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzPtuX3bJrmF6Izg5nQ9rTKs5JWnHe5rTgCxT0aM172Kf1iP4GsXVNSyZdqVReujt8mFA/exec';
 var SHEET_NAME = 'お話宅配便';
 var WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -517,8 +500,8 @@ if (raw) {
 var s = JSON.parse(raw);
 return { url: String(s.url || '')};
 }
-} catch (e) { /* localStorageが使えない環境では未連携として扱う */}
-return { url: ''};
+} catch (e) { /* localStorageが使えない環境では初期値のURLを使う */}
+return { url: DEFAULT_GAS_URL};
 }
 function saveSettings() {
 try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));} catch (e) {}
@@ -1556,7 +1539,7 @@ a.download = '読み聞かせ本一覧.html';
 document.body.appendChild(a);
 a.click();
 setTimeout(function () { URL.revokeObjectURL(a.href); a.remove();}, 500);
-toast('HTMLファイルをダウンロードしました。連携設定はブラウザごとに保存されるため、開いた先で改めて設定してください。', 6000);
+toast('HTMLファイルをダウンロードしました。開いた先では、初期値のウェブアプリURLで連携します。', 6000);
 });
 
 document.addEventListener('keydown', function (e) {
