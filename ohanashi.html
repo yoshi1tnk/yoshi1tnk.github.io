@@ -111,7 +111,14 @@ border-right-color: #6b6b6b; border-bottom-color: #6b6b6b;
 table.grid thead tr.row1 th { top: 0;}
 table.grid thead tr.row2 th { top: 28px; font-size: 11px; height: 24px;}
 table.grid thead th.date-head {
-left: 0; z-index: 7; font-size: 11.5px;
+left: 0; z-index: 7; font-size: 11.5px; line-height: 1.25; padding: 2px 1px;
+}
+.date-head .dh-label { display: block; font-size: 11.5px;}
+.date-head .dh-year { display: block; font-size: 11px; white-space: nowrap; margin-top: 1px;}
+.date-head .dh-era { display: block; font-size: 10.5px; white-space: nowrap;}
+@media (max-width: 700px) {
+.date-head .dh-year { font-size: 10.5px;}
+.date-head .dh-era { font-size: 10px;}
 }
 table.grid td.date-cell {
 position: sticky; left: 0; z-index: 4;
@@ -227,7 +234,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <h1>読み聞かせ本一覧</h1>
 </div>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-21 11:04</span>
+<span class="ver">Ver. 2026-12-21 11:18</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -591,11 +598,29 @@ function gradeInYear(columnGrade, year) {
 var grade = columnGrade + (year - BASE_YEAR);
 return grade >= 1 && grade <= 6 ? grade : null;
 }
+// 年度の和暦表記（例：2026年度 → 令和8年度、2019年度 → 令和元年度）
+function eraYearLabel(year) {
+var era, n;
+if (year >= 2019) { era = '令和'; n = year - 2018; }
+else if (year >= 1989) { era = '平成'; n = year - 1988; }
+else if (year >= 1926) { era = '昭和'; n = year - 1925; }
+else { return ''; }
+return era + (n === 1 ? '元' : n) + '年度';
+}
+// 左上の「日付」枠の中身。見出しの学年が指している年度を西暦・和暦の両方で出す
+function dateHeadHtml(year) {
+var era = eraYearLabel(year);
+return '<span class="dh-label">日付</span>' +
+'<span class="dh-year">' + year + '年度</span>' +
+(era ? '<span class="dh-era">' + era + '</span>' : '');
+}
 function applyHeaderYear(year) {
 if (!year || state.headerYear === year) return;
 state.headerYear = year;
 var table = els.content.querySelector('table.grid');
 if (table) table.setAttribute('data-header-year', String(year));
+var dateHead = els.content.querySelector('.date-head');
+if (dateHead) dateHead.innerHTML = dateHeadHtml(year);
 els.content.querySelectorAll('.grade-head').forEach(function (th) {
 var grade = gradeInYear(Number(th.getAttribute('data-column-grade')), year);
 th.textContent = grade ? grade + '年' : '';
@@ -679,14 +704,14 @@ if (!r.special && r.displayGrade > maxGrade) maxGrade = r.displayGrade;
 var html = '<table class="grid"><colgroup><col class="date-col">';
 for (var i = 0; i < maxGrade * 2 + 1; i++) html += '<col class="class-col">';
 html += '</colgroup><thead>';
-html += '<tr class="row1"><th class="date-head" rowspan="2">日付</th>';
 var firstYear = dates.length ? schoolYearOf(dates[0]) : BASE_YEAR;
+html += '<tr class="row1"><th class="date-head" rowspan="2">' + dateHeadHtml(firstYear) + '</th><th rowspan="2">4・5組</th>';
 for (var g = 1; g <= maxGrade; g++) {
 var headGrade = gradeInYear(g, firstYear);
 html += '<th class="grade-head" data-column-grade="' + g + '" colspan="2">' +
 (headGrade ? headGrade + '年' : '') + '</th>';
 }
-html += '<th rowspan="2">4・5組</th></tr>';
+html += '</tr>';
 html += '<tr class="row2">';
 for (var g2 = 1; g2 <= maxGrade; g2++) {
 var classHeadGrade = gradeInYear(g2, firstYear);
@@ -720,13 +745,13 @@ html += '<tr data-year="' + year + '"' + (wd === 0 || wd === 6? ' class="weekend
 html += '<td class="date-cell"><div class="y">' + date.slice(0, 4) + '年</div>' +
 '<div class="md">' + Number(date.slice(5, 7)) + '/' + Number(date.slice(8, 10)) +
 '<span class="wd">（' + WEEKDAYS[wd] + '）</span></div></td>';
+html += '<td>' + cellHtml(cells['special'] || []) + '</td>';
 for (var gg = 1; gg <= maxGrade; gg++) {
 for (var cc = 1; cc <= 2; cc++) {
 var list = cells[gg + '-' + cc] || [];
 html += '<td>' + cellHtml(list) + '</td>';
 }
 }
-html += '<td>' + cellHtml(cells['special'] || []) + '</td>';
 html += '</tr>';
 });
 html += '</tbody></table>';
@@ -749,7 +774,7 @@ if (scrollToData && visible.length > 0) {
 // 前年度データだけの時は1年の列が空になるため、最初のデータ列が見える位置まで寄せる
 var minPos = maxGrade + 1;
 visible.forEach(function (r) {
-var pos = r.special ? maxGrade + 1 : r.displayGrade;
+var pos = r.special ? 1 : r.displayGrade + 1;
 if (pos < minPos) minPos = pos;
 });
 var ths = els.content.querySelectorAll('thead tr.row1 th');
