@@ -188,6 +188,38 @@ tr.year-band .band-sub { font-size: 10px; font-weight: 400; color: #555; margin-
 .book-pair + .book-pair { margin-top: 4px; }
 .book-reader { font-size: 10.5px; color: #1a1a1a; line-height: 1.45; margin-top: 1px; }
 .book-reader .lbl { color: #666; font-size: 9.5px; }
+.book-entry {
+cursor: pointer; border-radius: 6px;
+margin: -2px -3px; padding: 2px 3px;
+}
+.book-entry:hover { background: rgba(56,182,232,.16); }
+.book-entry:focus-visible { outline: 2px solid #1e93c2; outline-offset: 1px; }
+.book-entry + .book-entry { margin-top: 2px; }
+.book-pair.book-entry + .book-pair.book-entry { margin-top: 4px; }
+
+/* ---------- detail modal ---------- */
+.modal.detail-modal { max-width: 560px; }
+.detail-body { display: flex; gap: 18px; align-items: flex-start; }
+.detail-cover {
+flex: none; width: 180px; min-height: 180px;
+display: flex; align-items: center; justify-content: center;
+background: #e8e9eb; border: 1px solid #c9ccd0; border-radius: 10px;
+overflow: hidden; text-align: center;
+}
+.detail-cover img { display: block; width: 100%; height: auto; max-height: 320px; object-fit: contain; background: #fff; }
+.detail-cover .no-cover { padding: 18px 12px; font-size: 13px; color: #666; line-height: 1.6; }
+.detail-info { flex: 1; min-width: 0; }
+.detail-info h2 { font-size: 19px; line-height: 1.45; margin: 2px 0 12px; overflow-wrap: anywhere; }
+.detail-rows { margin: 0; }
+.detail-rows .row { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid #d8dade; font-size: 14.5px; line-height: 1.55; }
+.detail-rows dt { flex: none; width: 64px; font-weight: 700; color: #444; }
+.detail-rows dd { margin: 0; overflow-wrap: anywhere; }
+.detail-cover-link { display: inline-block; margin-top: 12px; font-size: 13px; color: #0b6fa4; }
+@media (max-width: 560px) {
+.detail-body { flex-direction: column; }
+.detail-cover { width: min(220px, 100%); margin: 0 auto; min-height: 0; }
+.detail-info { width: 100%; }
+}
 
 /* ---------- panels (unlinked / loading / error / empty) ---------- */
 .panel {
@@ -269,7 +301,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <h1>読み聞かせ本一覧</h1>
 </div>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-21 11:55</span>
+<span class="ver">Ver. 2026-12-21 12:20</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -314,8 +346,11 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <tr><td>クラス</td><td>1組／2組（「1」「2」でも可）</td></tr>
 <tr><td>書籍名</td><td>本の名前</td></tr>
 <tr><td>担当者</td><td>読み聞かせ担当者</td></tr>
+<tr><td>著者</td><td>作者名（任意。マスをクリックした時の詳細表示に出ます）</td></tr>
+<tr><td>出版社</td><td>出版社名（任意。詳細表示に出ます）</td></tr>
+<tr><td>表紙URL</td><td>表紙イメージのURL（任意。詳細表示に出ます）</td></tr>
 </table>
-<p class="hint">著者・出版社・表紙URLの列がシートにあっても、今は使いません（列があっても表示に影響しません）。</p>
+<p class="hint">著者・出版社・表紙URLは任意です。空欄や「不明」のままでも一覧は表示され、詳細表示では「不明」と出ます。</p>
 
 <div class="actions">
 <button type="button" class="tool-btn" id="downloadBtn">このHTMLをダウンロード</button>
@@ -349,22 +384,37 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 </div>
 </div>
 
+<!-- 本の詳細 -->
+<div class="modal-back" id="detailBack" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+<div class="modal detail-modal">
+<div id="detailBody"></div>
+<div class="actions">
+<span class="spacer"></span>
+<button type="button" class="primary-btn" id="detailClose">閉じる</button>
+</div>
+</div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script type="text/plain" id="gasCodeSource">// 読み聞かせ本一覧 用 Apps Script
 // シート名は「お話宅配便」固定です。
-// シートの列: 日付 / 学年 / クラス / 書籍名 / 担当者
+// シートの列: 日付 / 学年 / クラス / 書籍名 / 担当者 / 著者 / 出版社 / 表紙URL
+// 著者・出版社・表紙URLは任意です（詳細表示に使います）。
 // 列の順番は問いません。見出し名で判定します。
 
 var SHEET_NAME = 'お話宅配便';
-var HEADERS = ['日付', '学年', 'クラス', '書籍名', '担当者'];
+var HEADERS = ['日付', '学年', 'クラス', '書籍名', '担当者', '著者', '出版社', '表紙URL'];
 
 var ALIASES = {
 date: ['日付', '読み聞かせ日', 'date'],
 grade: ['学年', 'grade'],
 className: ['クラス', '組', 'class'],
 title: ['書籍名', '書名', 'タイトル', 'title'],
-reader: ['担当者', '読み聞かせ担当者', 'reader']
+reader: ['担当者', '読み聞かせ担当者', 'reader'],
+author: ['著者', '作者', '著者名', 'author'],
+publisher: ['出版社', 'publisher'],
+coverUrl: ['表紙URL', '表紙イメージURL', '表紙イメージ', '表紙', 'coverUrl', 'cover']
 };
 
 function getSheet_() {
@@ -414,12 +464,13 @@ return String(row[c] == null? '': row[c]).trim();
 var rec = {
 row: idx + 2,
 date: cell('date'), grade: cell('grade'),
-className: cell('className'), title: cell('title'), reader: cell('reader')
+className: cell('className'), title: cell('title'), reader: cell('reader'),
+author: cell('author'), publisher: cell('publisher'), coverUrl: cell('coverUrl')
 };
 if (rec.date || rec.title) records.push(rec);
 });
 }
-return json_({ ok: true, schemaVersion: 1, records: records});
+return json_({ ok: true, schemaVersion: 2, records: records});
 }
 
 function json_(obj) {
@@ -441,7 +492,8 @@ var els = {};
 'nextHitBtn','hitCount',
 'statusBox','statusText','frame','content',
 'settingsBack','gasUrl','deployBtn','downloadBtn','settingsCancel','settingsSave',
-'deployBack','gasCodeView','copyCodeBtn','deployClose','toast','gasCodeSource']
+'deployBack','gasCodeView','copyCodeBtn','deployClose','toast','gasCodeSource',
+'detailBack','detailBody','detailClose']
 .forEach(function (id) { els[id] = document.getElementById(id);});
 
 var state = {
@@ -457,7 +509,8 @@ keywordTokens: [],
 matchCount: 0, // 該当件数（表示中のレコード数）
 hitCells: [], // 色付けした欄（次の該当への移動用）
 hitIndex: -1,
-readerOptionsSig: null
+readerOptionsSig: null,
+visibleRecords: [] // 詳細表示用（表示中のレコード）
 };
 
 function loadSettings() {
@@ -535,7 +588,8 @@ return '';
 }
 function normalize(raw) {
 if (Array.isArray(raw)) { // 配列形式（日付・学年・クラス・書籍名・担当者の順）にも対応
-raw = { date: raw[0], grade: raw[1], className: raw[2], title: raw[3], reader: raw[4] };
+raw = { date: raw[0], grade: raw[1], className: raw[2], title: raw[3], reader: raw[4],
+author: raw[5], publisher: raw[6], coverUrl: raw[7] };
 }
 raw = raw || {};
 var rawDate = pick(raw, ['date', 'Date', '日付', '読み聞かせ日']);
@@ -543,6 +597,9 @@ var rawGrade = pick(raw, ['grade', 'Grade', '学年']);
 var rawClass = pick(raw, ['className', 'class', 'Class', 'クラス', '組']);
 var rawTitle = pick(raw, ['title', 'Title', '書籍名', '書名', 'タイトル']);
 var rawReader = pick(raw, ['reader', 'Reader', '担当者', '読み聞かせ担当者']);
+var rawAuthor = pick(raw, ['author', 'Author', '著者', '作者', '著者名']);
+var rawPublisher = pick(raw, ['publisher', 'Publisher', '出版社']);
+var rawCoverUrl = pick(raw, ['coverUrl', 'cover', 'CoverUrl', '表紙URL', '表紙イメージURL', '表紙イメージ', '表紙']);
 var date = parseDate(rawDate);
 var gradeRaw = toHalfWidth(String(rawGrade).trim());
 var classRaw = toHalfWidth(String(rawClass).trim());
@@ -564,6 +621,9 @@ classNum: classNum, // 1 or 2
 special: special, // 4・5組
 title: String(rawTitle).trim(),
 reader: String(rawReader).trim(),
+author: String(rawAuthor).trim(),
+publisher: String(rawPublisher).trim(),
+coverUrl: String(rawCoverUrl).trim(),
 displayGrade: null, // 今年度換算の学年（列位置）
 visible: false,
 hiddenReason: '', // 'date' | 'gradeClass' | 'range'
@@ -617,17 +677,26 @@ return list.some(recordMatches) ? ' class="hit-cell"' : '';
 // 同じ日・同じクラスの本は、1つの枠の中にまとめて表示する。
 // 担当者が全員同じなら、書籍名を段に並べて担当者は1回だけ出す。
 // 担当者が違う場合は、どの本の担当か分かるよう書籍名ごとに担当者を添える（枠は分けない）。
+function bookEntryHtml(rec, inner, extraClass) {
+return '<div class="book-entry' + (extraClass ? ' ' + extraClass : '') +
+'" role="button" tabindex="0" data-rec-idx="' + rec._idx +
+'" aria-label="' + esc((rec.title || '書籍名なし') + 'の詳細を見る') +
+'" title="クリックで詳細を表示">' + inner + '</div>';
+}
 function cellHtml(list) {
 if (!list.length) return '';
 var readers = list.map(function (r) { return r.reader || ''; });
 var sameReader = readers.every(function (r) { return r === readers[0]; });
 var html = '<div class="book">';
-if (list.length === 1 || sameReader) {
-html += list.map(titleHtml).join('');
+if (list.length === 1) {
+html += bookEntryHtml(list[0], titleHtml(list[0]) + readerHtml(readers[0]));
+} else if (sameReader) {
+// 書籍名ごとにクリックできるようにし、担当者は1回だけ出す
+html += list.map(function (rec) { return bookEntryHtml(rec, titleHtml(rec)); }).join('');
 html += readerHtml(readers[0]);
 } else {
 html += list.map(function (rec) {
-return '<div class="book-pair">' + titleHtml(rec) + readerHtml(rec.reader) + '</div>';
+return bookEntryHtml(rec, titleHtml(rec) + readerHtml(rec.reader), 'book-pair');
 }).join('');
 }
 html += '</div>';
@@ -814,6 +883,8 @@ updateHeaderLabels();
 
 function renderTable(scrollToData) {
 var visible = state.records.filter(function (r) { return r.visible;});
+visible.forEach(function (r, i) { r._idx = i; });
+state.visibleRecords = visible;
 var hiddenCount = state.records.length - visible.length;
 populateReaderOptions(visible);
 state.matchCount = filterActive() ? visible.filter(recordMatches).length : 0;
@@ -962,7 +1033,7 @@ els.content.innerHTML =
 '<p>この一覧は、Googleスプレッドシート（Apps Script経由）のデータを表示します。' +
 '過去数年分を1つのスプレッドシートに入れておけば、全日程がここに表示されます。</p>' +
 '<ol>' +
-'<li>スプレッドシートの「お話宅配便」シートに、見出し「日付・学年・クラス・書籍名・担当者」を用意します。</li>' +
+'<li>スプレッドシートの「お話宅配便」シートに、見出し「日付・学年・クラス・書籍名・担当者」（任意で「著者・出版社・表紙URL」も）を用意します。</li>' +
 '<li>「拡張機能 → Apps Script」に、連携設定の中のコードを貼ってウェブアプリとしてデプロイします。</li>' +
 '<li>デプロイで表示されたURL（末尾が /exec）を連携設定に貼って保存します。</li>' +
 '</ol>' +
@@ -996,7 +1067,7 @@ function renderEmpty() {
 els.content.innerHTML =
 '<div class="panel"><h2>データがまだありません</h2>' +
 '<p>連携はできていますが、「' + esc(sheetName()) + '」シートにデータ行がありませんでした。' +
-'1行目に見出し（日付・学年・クラス・書籍名・担当者）を入れ、2行目からデータを入れて、再読み込みしてください。</p>' +
+'1行目に見出し（日付・学年・クラス・書籍名・担当者、任意で著者・出版社・表紙URL）を入れ、2行目からデータを入れて、再読み込みしてください。</p>' +
 '<div class="actions"><button type="button" class="primary-btn" id="reloadFromEmpty">再読み込み</button></div></div>';
 document.getElementById('reloadFromEmpty').addEventListener('click', loadData);
 els.countNote.textContent = '全0件';
@@ -1072,6 +1143,72 @@ if (e.key === 'Enter') { e.preventDefault(); goNextHit(); }
 });
 els.nextHitBtn.addEventListener('click', goNextHit);
 
+/* ---------- 本の詳細表示 ---------- */
+function detailValue(v) {
+var t = String(v == null ? '' : v).trim();
+return (!t || t === '不明' || t === '（不明）') ? '不明' : t;
+}
+function validCoverUrl(v) {
+var t = String(v == null ? '' : v).trim();
+return /^https?:\/\//i.test(t) ? t : '';
+}
+function openDetail(rec) {
+if (!rec) return;
+var coverUrl = validCoverUrl(rec.coverUrl);
+var d = rec.date ? new Date(rec.date + 'T00:00:00') : null;
+var dateLabel = d ? (d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() +
+'日（' + WEEKDAYS[d.getDay()] + '）') : '';
+var classLabel = rec.special ? '4・5組' :
+(rec.grade ? rec.grade + '年' + (rec.classNum ? rec.classNum + '組' : '') : '');
+var coverHtml = coverUrl
+? '<img src="' + esc(coverUrl) + '" alt="' + esc((rec.title || '本') + 'の表紙') +
+'" referrerpolicy="no-referrer" />'
+: '<div class="no-cover">表紙イメージは<br>登録されていません</div>';
+els.detailBody.innerHTML =
+'<div class="detail-body">' +
+'<div class="detail-cover" id="detailCover">' + coverHtml + '</div>' +
+'<div class="detail-info">' +
+'<h2 id="detailTitle">' + esc(rec.title || '（書籍名なし）') + '</h2>' +
+'<dl class="detail-rows">' +
+'<div class="row"><dt>著者</dt><dd>' + esc(detailValue(rec.author)) + '</dd></div>' +
+'<div class="row"><dt>出版社</dt><dd>' + esc(detailValue(rec.publisher)) + '</dd></div>' +
+(dateLabel ? '<div class="row"><dt>読み聞かせ</dt><dd>' + esc(dateLabel) +
+(classLabel ? '　' + esc(classLabel) : '') + '</dd></div>' : '') +
+(rec.reader ? '<div class="row"><dt>担当</dt><dd>' + esc(rec.reader) + '</dd></div>' : '') +
+'</dl>' +
+(coverUrl ? '<a class="detail-cover-link" href="' + esc(coverUrl) +
+'" target="_blank" rel="noopener noreferrer">表紙イメージを大きく見る</a>' : '') +
+'</div></div>';
+var img = els.detailBody.querySelector('#detailCover img');
+if (img) {
+img.addEventListener('error', function () {
+var box = document.getElementById('detailCover');
+if (box) box.innerHTML = '<div class="no-cover">表紙イメージを<br>表示できませんでした</div>';
+});
+}
+els.detailBack.classList.add('open');
+els.detailClose.focus();
+}
+function closeDetail() { els.detailBack.classList.remove('open'); }
+els.detailClose.addEventListener('click', closeDetail);
+els.detailBack.addEventListener('click', function (e) {
+if (e.target === els.detailBack) closeDetail();
+});
+function entryFromEvent(e) {
+var el = e.target && e.target.closest ? e.target.closest('.book-entry') : null;
+if (!el) return null;
+return state.visibleRecords[Number(el.getAttribute('data-rec-idx'))] || null;
+}
+els.content.addEventListener('click', function (e) {
+var rec = entryFromEvent(e);
+if (rec) openDetail(rec);
+});
+els.content.addEventListener('keydown', function (e) {
+if (e.key !== 'Enter' && e.key !== ' ') return;
+var rec = entryFromEvent(e);
+if (rec) { e.preventDefault(); openDetail(rec); }
+});
+
 /* ---------- 連携設定モーダル ---------- */
 function openSettings() {
 els.gasUrl.value = state.settings.url;
@@ -1132,6 +1269,8 @@ if (keywordClone) { keywordClone.removeAttribute('value'); keywordClone.disabled
 var btn = clone.querySelector(sel);
 if (btn) btn.disabled = true;
 });
+var detailClone = clone.querySelector('#detailBody');
+if (detailClone) detailClone.innerHTML = '';
 var hitClone = clone.querySelector('#hitCount');
 if (hitClone) hitClone.textContent = '';
 var html = '<!doctype html>\n' + clone.outerHTML;
@@ -1147,6 +1286,7 @@ toast('HTMLファイルをダウンロードしました。連携設定はブラ
 
 document.addEventListener('keydown', function (e) {
 if (e.key === 'Escape') {
+if (els.detailBack.classList.contains('open')) { closeDetail(); return; }
 els.deployBack.classList.remove('open');
 closeSettings();
 }
