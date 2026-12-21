@@ -73,6 +73,36 @@ font-size: 13px; color: #333; min-height: 36px;
 @media (prefers-reduced-motion: reduce) {.status.busy .dot { animation: none;}}
 .count-note { font-size: 12.5px; color: #444;}
 
+/* ---------- search / highlight ---------- */
+.filter-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;}
+.filter-label { font-size: 13px; font-weight: 700; white-space: nowrap;}
+.filter-controls select, .filter-controls input[type="search"] {
+border: 1.5px solid #9a9da2; background: #fff; color: #1a1a1a;
+border-radius: 10px; padding: 5px 10px; font-size: 14px; min-height: 38px;
+}
+.filter-controls select { max-width: 190px;}
+.filter-controls input[type="search"] { width: 230px;}
+.filter-controls select:disabled, .filter-controls input[type="search"]:disabled { opacity: .45;}
+.hit-count { font-size: 13px; font-weight: 700; color: #8a4b00; white-space: nowrap;}
+.sr-only {
+position: absolute; width: 1px; height: 1px; overflow: hidden;
+clip: rect(0 0 0 0); white-space: nowrap;
+}
+@media (max-width: 700px) {
+.filter-controls { order: 3; flex: 1 1 100%;}
+.filter-controls select { max-width: 46vw; font-size: 16px;}
+.filter-controls input[type="search"] { flex: 1 1 150px; width: auto; min-width: 0; font-size: 16px;}
+}
+table.grid td.hit-cell {
+background: #ffe58a;
+box-shadow: inset 0 0 0 2px #f08c00;
+}
+table.grid td.hit-cell.hit-focus { box-shadow: inset 0 0 0 3px #d92c2c;}
+.book-title.hit-mark {
+background: #ffcf4d; border-radius: 4px;
+padding: 0 3px; margin-left: -3px; margin-right: -3px;
+}
+
 /* ---------- main frame / table ---------- */
 .frame {
 flex: 1; min-height: 0;
@@ -240,7 +270,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <h1>読み聞かせ本一覧</h1>
 </div>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-21 11:27</span>
+<span class="ver">Ver. 2026-12-21 11:40</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -249,8 +279,17 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 
 <div class="toolbar">
 <button type="button" class="tool-btn" id="jumpCurrentBtn">今年度へ</button>
-<span class="count-note" id="countNote"></span>
+<div class="filter-controls">
+<label class="filter-label" for="readerFilter">担当者</label>
+<select id="readerFilter" disabled><option value="">すべて</option></select>
+<label class="sr-only" for="keywordFilter">キーワード検索</label>
+<input type="search" id="keywordFilter" placeholder="書籍名・担当者で検索" autocomplete="off" disabled />
+<button type="button" class="tool-btn" id="clearFilterBtn" disabled>クリア</button>
+<button type="button" class="tool-btn" id="nextHitBtn" disabled>次の該当へ</button>
+<span class="hit-count" id="hitCount" aria-live="polite"></span>
+</div>
 <span class="status" id="statusBox"><span class="dot"></span><span id="statusText">未連携</span></span>
+<span class="count-note" id="countNote"></span>
 </div>
 
 <div class="frame" id="frame">
@@ -400,7 +439,8 @@ var SHEET_NAME = 'お話宅配便';
 var WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
 var els = {};
-['settingsBtn','jumpCurrentBtn','countNote',
+['settingsBtn','jumpCurrentBtn','countNote','readerFilter','keywordFilter',
+'clearFilterBtn','nextHitBtn','hitCount',
 'statusBox','statusText','frame','content',
 'settingsBack','gasUrl','deployBtn','downloadBtn','settingsCancel','settingsSave',
 'deployBack','gasCodeView','copyCodeBtn','deployClose','toast','gasCodeSource']
@@ -412,7 +452,14 @@ records: [], // 正規化済みレコード
 loaded: false,
 loadSeq: 0,
 headerYear: null, // 見出しの学年表示に使っている年度
-headerRows: [] // 年度判定に使うtbodyの行
+headerRows: [], // 年度判定に使うtbodyの行
+filterReader: '', // 担当者プルダウンの選択（空はすべて）
+keyword: '', // キーワード検索の入力
+keywordTokens: [],
+matchCount: 0, // 該当件数（表示中のレコード数）
+hitCells: [], // 色付けした欄（次の該当への移動用）
+hitIndex: -1,
+readerOptionsSig: null
 };
 
 function loadSettings() {
@@ -563,7 +610,11 @@ function readerHtml(reader) {
 return reader ? '<div class="book-reader"><span class="lbl">担当</span> ' + esc(reader) + '</div>' : '';
 }
 function titleHtml(rec) {
-return '<div class="book-title">' + esc(rec.title || '（書籍名なし）') + '</div>';
+return '<div class="book-title' + (recordMatches(rec) ? ' hit-mark' : '') + '">' +
+esc(rec.title || '（書籍名なし）') + '</div>';
+}
+function cellClass(list) {
+return list.some(recordMatches) ? ' class="hit-cell"' : '';
 }
 // 同じ日・同じクラスの本は、1つの枠の中にまとめて表示する。
 // 担当者が全員同じなら、書籍名を段に並べて担当者は1回だけ出す。
@@ -595,6 +646,90 @@ if (includeRange && counts.range) parts.push('まだ入学していない学年�
 if (counts.date) parts.push('日付が読み取れない ' + counts.date + '件');
 if (counts.gradeClass) parts.push('学年・クラスが読み取れない ' + counts.gradeClass + '件');
 return parts;
+}
+
+/* ---------- 担当者・キーワード検索（該当する欄に色を付ける） ---------- */
+// カタカナとひらがな、長音「ー」の有無、全角・半角の違いを吸収して比べる
+function normalizeSearchText(s) {
+return String(s == null ? '' : s).normalize('NFKC').toLowerCase()
+.replace(/[\u30a1-\u30f6]/g, function (c) {
+return String.fromCharCode(c.charCodeAt(0) - 0x60);
+})
+.replace(/[\s\u3000ー]+/g, '');
+}
+function keywordTokensOf(keyword) {
+return String(keyword || '').split(/[\s\u3000]+/)
+.map(normalizeSearchText)
+.filter(function (t) { return t !== ''; });
+}
+function filterActive() {
+return !!state.filterReader || state.keywordTokens.length > 0;
+}
+function recordMatches(rec) {
+if (!filterActive()) return false;
+if (state.filterReader && rec.reader !== state.filterReader) return false;
+if (state.keywordTokens.length) {
+var target = normalizeSearchText(rec.title + ' ' + rec.reader);
+for (var i = 0; i < state.keywordTokens.length; i++) {
+if (target.indexOf(state.keywordTokens[i]) < 0) return false;
+}
+}
+return true;
+}
+// 担当者プルダウンの中身を、表示中のデータに出てくる担当者から作る（件数付き）
+function populateReaderOptions(visible) {
+var counts = {};
+visible.forEach(function (r) {
+if (r.reader) counts[r.reader] = (counts[r.reader] || 0) + 1;
+});
+var readers = Object.keys(counts).sort(function (a, b) {
+return a.localeCompare(b, 'ja');
+});
+if (state.filterReader && !counts[state.filterReader]) state.filterReader = '';
+var sig = readers.map(function (name) { return name + ':' + counts[name]; }).join('\n');
+if (sig === state.readerOptionsSig) {
+els.readerFilter.value = state.filterReader;
+return;
+}
+state.readerOptionsSig = sig;
+els.readerFilter.innerHTML = '';
+var all = document.createElement('option');
+all.value = '';
+all.textContent = 'すべて';
+els.readerFilter.appendChild(all);
+readers.forEach(function (name) {
+var opt = document.createElement('option');
+opt.value = name;
+opt.textContent = name + '（' + counts[name] + '件）';
+els.readerFilter.appendChild(opt);
+});
+els.readerFilter.value = state.filterReader;
+}
+// 検索条件を変えた時は、リストの表示位置を保ったまま色付けだけを更新する
+function applyFilter() {
+if (state.loaded && state.records.length > 0) {
+var top = els.frame.scrollTop, left = els.frame.scrollLeft;
+renderTable(false);
+els.frame.scrollTop = top;
+els.frame.scrollLeft = left;
+updateHeaderLabels();
+} else {
+updateToolbar();
+}
+}
+function goNextHit() {
+if (!state.hitCells.length) return;
+state.hitIndex = (state.hitIndex + 1) % state.hitCells.length;
+state.hitCells.forEach(function (td) { td.classList.remove('hit-focus'); });
+var cell = state.hitCells[state.hitIndex];
+cell.classList.add('hit-focus');
+var frameRect = els.frame.getBoundingClientRect();
+var cellRect = cell.getBoundingClientRect();
+var dateHead = els.content.querySelector('.date-head');
+var dateWidth = dateHead ? dateHead.offsetWidth : 78;
+els.frame.scrollTop += cellRect.top - frameRect.top - 60;
+els.frame.scrollLeft += cellRect.left - frameRect.left - dateWidth - 10;
+updateHeaderLabels();
 }
 
 // 列位置は今年度換算の学年で固定し（卒業した学年は7年以降として右側に続く）、
@@ -682,10 +817,14 @@ updateHeaderLabels();
 function renderTable(scrollToData) {
 var visible = state.records.filter(function (r) { return r.visible;});
 var hiddenCount = state.records.length - visible.length;
+populateReaderOptions(visible);
+state.matchCount = filterActive() ? visible.filter(recordMatches).length : 0;
+state.hitIndex = -1;
 
 if (visible.length === 0 && state.records.length > 0) {
 state.headerYear = null;
 state.headerRows = [];
+state.hitCells = [];
 var sample = state.records[0].sample || {};
 els.content.innerHTML =
 '<div class="panel"><h2>読み込んだデータが一覧に表示できません</h2>' +
@@ -764,11 +903,12 @@ html += '<tr data-year="' + year + '"' + (wd === 0 || wd === 6? ' class="weekend
 html += '<td class="date-cell"><div class="y">' + date.slice(0, 4) + '年</div>' +
 '<div class="md">' + Number(date.slice(5, 7)) + '/' + Number(date.slice(8, 10)) +
 '<span class="wd">（' + WEEKDAYS[wd] + '）</span></div></td>';
-html += '<td>' + cellHtml(cells['special'] || []) + '</td>';
+var specialList = cells['special'] || [];
+html += '<td' + cellClass(specialList) + '>' + cellHtml(specialList) + '</td>';
 for (var gg = 1; gg <= maxGrade; gg++) {
 for (var cc = 1; cc <= 2; cc++) {
 var list = cells[gg + '-' + cc] || [];
-html += '<td>' + cellHtml(list) + '</td>';
+html += '<td' + cellClass(list) + '>' + cellHtml(list) + '</td>';
 }
 }
 html += '</tr>';
@@ -777,6 +917,8 @@ html += '</tbody></table>';
 els.content.innerHTML = html;
 state.headerRows = Array.prototype.slice.call(
 els.content.querySelectorAll('tbody tr[data-year]'));
+state.hitCells = Array.prototype.slice.call(
+els.content.querySelectorAll('td.hit-cell'));
 state.headerYear = null;
 updateHeaderLabels();
 
@@ -807,6 +949,12 @@ els.frame.scrollLeft = Math.max(0, th.offsetLeft - ths[0].offsetWidth);
 function updateToolbar() {
 var hasData = state.loaded && state.records.length > 0;
 els.jumpCurrentBtn.disabled =!hasData;
+els.readerFilter.disabled = !hasData;
+els.keywordFilter.disabled = !hasData;
+els.clearFilterBtn.disabled = !filterActive();
+els.nextHitBtn.disabled = !(hasData && state.matchCount > 0);
+els.hitCount.textContent = (hasData && filterActive())
+? '該当 ' + state.matchCount + '件' : '';
 }
 
 function renderUnlinked() {
@@ -863,6 +1011,7 @@ function loadData() {
 if (!isLinked()) { state.loaded = false; state.records = []; renderUnlinked(); return;}
 var seq = ++state.loadSeq;
 setStatus('busy', '読み込み中…');
+updateToolbar();
 if (!state.loaded) renderLoading();
 var url = state.settings.url.trim() +
 (state.settings.url.indexOf('?') >= 0? '&': '?') +
@@ -909,6 +1058,30 @@ if (!band) { toast(BASE_YEAR + '年度のデータはありません。'); retur
 els.frame.scrollTop = band.offsetTop - 52;
 updateHeaderLabels();
 });
+els.readerFilter.addEventListener('change', function () {
+state.filterReader = els.readerFilter.value;
+applyFilter();
+});
+function onKeywordInput() {
+if (els.keywordFilter.value === state.keyword) return;
+state.keyword = els.keywordFilter.value;
+state.keywordTokens = keywordTokensOf(state.keyword);
+applyFilter();
+}
+els.keywordFilter.addEventListener('input', onKeywordInput);
+els.keywordFilter.addEventListener('search', onKeywordInput);
+els.keywordFilter.addEventListener('keydown', function (e) {
+if (e.key === 'Enter') { e.preventDefault(); goNextHit(); }
+});
+els.clearFilterBtn.addEventListener('click', function () {
+state.filterReader = '';
+state.keyword = '';
+state.keywordTokens = [];
+els.readerFilter.value = '';
+els.keywordFilter.value = '';
+applyFilter();
+});
+els.nextHitBtn.addEventListener('click', goNextHit);
 
 /* ---------- 連携設定モーダル ---------- */
 function openSettings() {
@@ -959,6 +1132,19 @@ if (content) content.innerHTML = '';
 clone.querySelectorAll('.modal-back.open').forEach(function (m) { m.classList.remove('open');});
 var toastEl = clone.querySelector('#toast');
 if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = '';}
+var readerClone = clone.querySelector('#readerFilter');
+if (readerClone) {
+readerClone.innerHTML = '<option value="">すべて</option>';
+readerClone.disabled = true;
+}
+var keywordClone = clone.querySelector('#keywordFilter');
+if (keywordClone) { keywordClone.removeAttribute('value'); keywordClone.disabled = true;}
+['#clearFilterBtn', '#nextHitBtn'].forEach(function (sel) {
+var btn = clone.querySelector(sel);
+if (btn) btn.disabled = true;
+});
+var hitClone = clone.querySelector('#hitCount');
+if (hitClone) hitClone.textContent = '';
 var html = '<!doctype html>\n' + clone.outerHTML;
 var blob = new Blob([html], { type: 'text/html;charset=utf-8'});
 var a = document.createElement('a');
