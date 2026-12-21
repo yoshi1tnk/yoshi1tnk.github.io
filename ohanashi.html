@@ -103,11 +103,18 @@ padding: 0;
 }
 table.grid thead th {
 position: sticky; z-index: 5;
-background: #4d4d4d; color: #fff;
+background: #5a5a5a; color: #fff;
 font-size: 12px; font-weight: 700; text-align: center;
 height: 28px; vertical-align: middle;
-border-right-color: #6b6b6b; border-bottom-color: #6b6b6b;
+border-right-color: #787878; border-bottom-color: #787878;
 }
+/* 本年度を表示中はタイトル欄を明るいオレンジ系に、過去の年度はグレー系にする */
+table.grid.header-current thead th {
+background: #ff9f1c; color: #2b1a00;
+border-right-color: #d97c14; border-bottom-color: #d97c14;
+}
+table.grid thead th.grade-head { white-space: nowrap;}
+.grade-head .grade-current { font-size: 10.5px; font-weight: 400;}
 table.grid thead tr.row1 th { top: 0;}
 table.grid thead tr.row2 th { top: 28px; font-size: 11px; height: 24px;}
 table.grid thead th.date-head {
@@ -233,7 +240,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <h1>読み聞かせ本一覧</h1>
 </div>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-21 11:22</span>
+<span class="ver">Ver. 2026-12-21 11:27</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -612,16 +619,30 @@ var era = eraYearLabel(year);
 return '<span class="dh-year">' + year + '年度</span>' +
 (era ? '<span class="dh-era">' + era + '</span>' : '');
 }
+// 学年見出しの中身。過去の年度では、その学年が本年度何年生かも添える。
+// 本年度すでに卒業している学年は「卒業済み」とする（4・5組には付けない）。
+function gradeHeadHtml(columnGrade, year) {
+var grade = gradeInYear(columnGrade, year);
+if (!grade) return '';
+var html = grade + '年';
+if (year < BASE_YEAR) {
+html += '<span class="grade-current">' +
+(columnGrade <= 6 ? '（本年度' + columnGrade + '年生）' : '（卒業済み）') + '</span>';
+}
+return html;
+}
 function applyHeaderYear(year) {
 if (!year || state.headerYear === year) return;
 state.headerYear = year;
 var table = els.content.querySelector('table.grid');
-if (table) table.setAttribute('data-header-year', String(year));
+if (table) {
+table.setAttribute('data-header-year', String(year));
+table.classList.toggle('header-current', year === BASE_YEAR);
+}
 var dateHead = els.content.querySelector('.date-head');
 if (dateHead) dateHead.innerHTML = dateHeadHtml(year);
 els.content.querySelectorAll('.grade-head').forEach(function (th) {
-var grade = gradeInYear(Number(th.getAttribute('data-column-grade')), year);
-th.textContent = grade ? grade + '年' : '';
+th.innerHTML = gradeHeadHtml(Number(th.getAttribute('data-column-grade')), year);
 });
 els.content.querySelectorAll('.class-head').forEach(function (th) {
 var grade = gradeInYear(Number(th.getAttribute('data-column-grade')), year);
@@ -699,15 +720,15 @@ visible.forEach(function (r) {
 if (!r.special && r.displayGrade > maxGrade) maxGrade = r.displayGrade;
 });
 
-var html = '<table class="grid"><colgroup><col class="date-col">';
+var firstYear = dates.length ? schoolYearOf(dates[0]) : BASE_YEAR;
+var html = '<table class="grid' + (firstYear === BASE_YEAR ? ' header-current' : '') +
+'"><colgroup><col class="date-col">';
 for (var i = 0; i < maxGrade * 2 + 1; i++) html += '<col class="class-col">';
 html += '</colgroup><thead>';
-var firstYear = dates.length ? schoolYearOf(dates[0]) : BASE_YEAR;
 html += '<tr class="row1"><th class="date-head" rowspan="2">' + dateHeadHtml(firstYear) + '</th><th rowspan="2">4・5組</th>';
 for (var g = 1; g <= maxGrade; g++) {
-var headGrade = gradeInYear(g, firstYear);
 html += '<th class="grade-head" data-column-grade="' + g + '" colspan="2">' +
-(headGrade ? headGrade + '年' : '') + '</th>';
+gradeHeadHtml(g, firstYear) + '</th>';
 }
 html += '</tr>';
 html += '<tr class="row2">';
