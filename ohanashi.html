@@ -220,7 +220,7 @@ overflow: hidden; text-align: center;
 .detail-rows dt .ico { flex: none; width: 19px; height: 19px; display: inline-flex; align-items: center; justify-content: center; }
 .detail-rows dt .ico svg { width: 19px; height: 19px; display: block; }
 .detail-rows dd { margin: 0; overflow-wrap: anywhere; }
-.detail-cover-link { display: inline-block; margin-top: 12px; font-size: 13px; color: #0b6fa4; }
+.detail-back-btn { margin-top: 14px; padding: 5px 24px; }
 @media (max-width: 560px) {
 .detail-body { flex-direction: column; }
 .detail-cover { width: min(220px, 100%); margin: 0 auto; min-height: 0; }
@@ -301,7 +301,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <h1>お話宅配便</h1>
 </div>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-22 10:30</span>
+<span class="ver">Ver. 2026-12-22 17:46</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -1487,9 +1487,10 @@ detailRow(DETAIL_ICONS.publisher, '出版社', detailValue(rec.publisher)) +
 (classLabel ? detailRow(DETAIL_ICONS.className, 'クラス', classLabel) : '') +
 (rec.reader ? detailRow(DETAIL_ICONS.reader, '読み手', rec.reader) : '') +
 '</dl>' +
-(coverUrl ? '<a class="detail-cover-link" href="' + esc(coverUrl) +
-'" target="_blank" rel="noopener noreferrer">表紙イメージを大きく見る</a>' : '') +
+'<button type="button" class="tool-btn detail-back-btn" id="detailBackBtn">戻る</button>' +
 '</div></div>';
+var backBtn = els.detailBody.querySelector('#detailBackBtn');
+if (backBtn) backBtn.addEventListener('click', closeDetail);
 var img = els.detailBody.querySelector('#detailCover img');
 if (img) {
 img.addEventListener('error', function () {
