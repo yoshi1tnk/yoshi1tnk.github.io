@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
-<title>読み聞かせ本一覧</title>
+<title>お話宅配便</title>
 <style>
 * { box-sizing: border-box;}
 html, body { height: 100%;}
@@ -38,7 +38,8 @@ gap: 10px;
 flex-wrap: wrap;
 }
 .titlebox { display: flex; align-items: center; gap: 8px; min-width: 0;}
-.titlebox svg { flex: none;}
+.titlebox .title-icon { flex: none; height: 36px; width: auto; display: block;}
+@media (max-width: 700px) { .titlebox .title-icon { height: 30px;}}
 h1 { font-size: 20px; margin: 0; letter-spacing:.02em; white-space: nowrap;}
 .top-right { margin-left: auto; display: flex; align-items: center; gap: 8px;}
 .ver { font-size: 12px; color: #555; white-space: nowrap;}
@@ -210,10 +211,13 @@ overflow: hidden; text-align: center;
 .detail-cover img { display: block; width: 100%; height: auto; max-height: 320px; object-fit: contain; background: #fff; }
 .detail-cover .no-cover { padding: 18px 12px; font-size: 13px; color: #666; line-height: 1.6; }
 .detail-info { flex: 1; min-width: 0; }
-.detail-info h2 { font-size: 19px; line-height: 1.45; margin: 2px 0 12px; overflow-wrap: anywhere; }
+.detail-info h2 { font-size: 19px; line-height: 1.45; margin: 2px 0 10px; overflow-wrap: anywhere; }
+.detail-date { font-size: 13px; color: #555; margin: -7px 0 10px; }
 .detail-rows { margin: 0; }
-.detail-rows .row { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid #d8dade; font-size: 14.5px; line-height: 1.55; }
-.detail-rows dt { flex: none; width: 5.25em; white-space: nowrap; font-weight: 700; color: #444; }
+.detail-rows .row { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid #d8dade; font-size: 14.5px; line-height: 1.55; align-items: center; }
+.detail-rows dt { flex: none; width: 6.2em; white-space: nowrap; font-weight: 700; color: #444; display: flex; align-items: center; gap: 6px; }
+.detail-rows dt .ico { flex: none; width: 19px; height: 19px; display: inline-flex; align-items: center; justify-content: center; }
+.detail-rows dt .ico svg { width: 19px; height: 19px; display: block; }
 .detail-rows dd { margin: 0; overflow-wrap: anywhere; }
 .detail-cover-link { display: inline-block; margin-top: 12px; font-size: 13px; color: #0b6fa4; }
 @media (max-width: 560px) {
@@ -292,11 +296,11 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <div class="wrap">
 <header class="top">
 <div class="titlebox">
-<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5C4 2.7 4.7 2 5.5 2H20v17.5H5.6c-.9 0-1.6.7-1.6 1.5V3.5z" fill="#fff" stroke="#4d4d4d" stroke-width="1.6"/><path d="M4 19.5C4 18.7 4.7 18 5.6 18H20v3.5H5.5C4.7 21.5 4 20.8 4 20v-.5z" fill="#f2a541" stroke="#4d4d4d" stroke-width="1.6"/><path d="M8 6.5h8M8 9.5h8M8 12.5h5" stroke="#4d4d4d" stroke-width="1.6" stroke-linecap="round"/></svg>
-<h1>読み聞かせ本一覧</h1>
+<img class="title-icon" src="data:image/png;base64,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" alt="" />
+<h1>お話宅配便</h1>
 </div>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-21 13:19</span>
+<span class="ver">Ver. 2026-12-22 10:10</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -371,7 +375,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 
 <div class="toast" id="toast" role="status"></div>
 
-<script type="text/plain" id="gasCodeSource">// 読み聞かせ本一覧 用 Apps Script
+<script type="text/plain" id="gasCodeSource">// お話宅配便 用 Apps Script
 // シート名は「お話宅配便」固定です。
 // シートの列: 日付 / 学年 / クラス / 書籍名 / 担当者 / 著者 / 出版社 / 表紙URL
 // 著者・出版社・表紙URLは任意です（詳細表示に使います）。
@@ -568,11 +572,11 @@ var BOOK_META = {
 "（不明）":["不明","不明","不明"],
 "ぶたのたね":["佐々木マキ","絵本館","https://image.yodobashi.com/product/100/000/009/001/062/298/100000009001062298_10204_002.jpg"],
 "うちゅうじんはいない！？":["ジョン・エイジー","フレーベル館","https://book.froebel-kan.co.jp/images/book/img/raw/5UsBqO2WLYeaWsTeSsiWYspAPAlGJbKl1CJZC3AX.jpg"],
-"からっぽのかばん":["はまやりえこ","土屋鞄製造所","不明"],
+"からっぽのかばん":["はまやりえこ","土屋鞄製造所","https://item-shopping.c.yimg.jp/i/f/book-smile_ynras-a6-karappo"],
 "くもりのちはれ　せんたくかあちゃん":["さとうわきこ","福音館書店","https://image.yodobashi.com/product/100/000/009/000/961/911/100000009000961911_10204.jpg"],
 "こかげにごろり":["作：金森襄作／絵：チョン・スクヒャン","福音館書店","https://image.yodobashi.com/product/100/000/009/004/109/424/100000009004109424_10204_002.jpg"],
-"ねこのさら":["野村たかあき","教育画劇","不明"],
-"空をつくる":["村尾亘","小さい書房","不明"],
+"ねこのさら":["野村たかあき","教育画劇","https://pds.exblog.jp/pds/1/201902/20/34/e0131734_14082988.jpg"],
+"空をつくる":["村尾亘","小さい書房","https://chiisaishobo.com/wp-content/uploads/2017/05/e6814aecbff78aa4b340cce1a9ad4b6c.jpg"],
 "わすれられないおくりもの":["スーザン・バーレイ","評論社","https://image.yodobashi.com/product/100/000/009/000/995/099/100000009000995099_10204.jpg"],
 "うどんのうーやん":["岡田よしたか","ブロンズ新社","https://image.yodobashi.com/product/100/000/009/001/714/759/100000009001714759_10204_002.jpg"],
 "おかえし":["作：村山桂子／絵：織茂恭子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0482_01.jpg"],
@@ -581,21 +585,21 @@ var BOOK_META = {
 "元気な仕立屋（語り）":["不明","不明","不明"],
 "カレーはあとのおたのしみ":["シゲタサヤカ","えほんの杜","https://image.yodobashi.com/product/100/000/009/003/633/092/100000009003633092_10204_007.jpg"],
 "たべものやさんのしりとりたいかいかいさいします":["シゲタサヤカ","白泉社","https://www.hakusensha.co.jp/wp_hakusensha/postimage/2019/01/9784592762461.jpg"],
-"たがや":["川端誠","クレヨンハウス","不明"],
+"たがや":["川端誠","クレヨンハウス","https://www.crayonhouse.co.jp/img/goods/L/9784861010583.png"],
 "くれよんのくろくん":["なかやみわ","童心社","https://www.doshinsha.co.jp/book_imgs_s/9784494008926.jpg"],
 "おいしそうなしろくま":["柴田ケイコ","PHP研究所","https://books.r10s.jp/books/rbd/794541d5db3c487691bf789d8f271528"],
-"くまくまさんのがいこくりょこう":["作：中川ひろたか／絵：はたこうしろう","ポプラ社","不明"],
+"くまくまさんのがいこくりょこう":["作：中川ひろたか／絵：はたこうしろう","ポプラ社","https://cdn.image.st-hatena.com/image/scale/2fd1eccf2ac96ae4d9a106a73109a1a7c4b85d4e/backend=imagemagick;version=1;width=1300/http%3A%2F%2Fecx.images-amazon.com%2Fimages%2FI%2F51WTE4SASNL.jpg"],
 "こすずめのぼうけん":["作：ルース・エインズワース／絵：堀内誠一","福音館書店","https://image.yodobashi.com/product/100/000/009/001/073/609/100000009001073609_10204.jpg"],
 "うさぎのくれたバレーシューズ":["作：安房直子／絵：南塚直子","小峰書店","https://image.yodobashi.com/product/100/000/009/001/018/327/100000009001018327_10204.jpg"],
 "七つの金がめ（語り）":["不明","不明","不明"],
-"天才こども建築家世界を救う":["作：アンドレア・ベイティー／絵：デイヴィッド・ロバーツ","エクスナレッジ","不明"],
+"天才こども建築家世界を救う":["作：アンドレア・ベイティー／絵：デイヴィッド・ロバーツ","エクスナレッジ","https://tshop.r10s.jp/book/cabinet/2303/9784767822303.jpg"],
 "20ぴきのおいしいあき":["たしろちさと","ひかりのくに","https://image.yodobashi.com/product/100/000/009/003/728/406/100000009003728406_10204_003.jpg"],
 "しょうぼうじどうしゃじぷた":["作：渡辺茂男／絵：山本忠敬","福音館書店","https://image.yodobashi.com/product/100/000/009/000/993/402/100000009000993402_10204.jpg"],
 "りんごかもしれない":["ヨシタケシンスケ","ブロンズ新社","https://image.yodobashi.com/product/100/000/009/001/842/268/100000009001842268_10204_001.jpg"],
 "やまんばあさんと嵐":["不明","不明","不明"],
 "ラチとらいおん":["マレーク・ベロニカ","福音館書店","https://image.yodobashi.com/product/100/000/009/001/102/733/100000009001102733_10204.jpg"],
 "飼育係長":["よしながこうたく","好学社","https://image.yodobashi.com/product/100/000/009/002/133/421/100000009002133421_10204_001.jpg"],
-"ありがとうともだち":["作：内田麟太郎／絵：降矢なな","偕成社","不明"],
+"ありがとうともだち":["作：内田麟太郎／絵：降矢なな","偕成社","https://s3-ap-northeast-1.amazonaws.com/kss-data001/book_images/9784032321203.jpg"],
 "雌牛のブーコラ（語り）":["不明","不明","不明"],
 "ぼくらはもりのダンゴムシ":["まつおかたつひで","ほるぷ出版","https://image.yodobashi.com/product/100/000/009/003/279/177/100000009003279177_10204_001.jpg"],
 "バナナじけん":["高畠那生","BL出版","https://image.yodobashi.com/product/100/000/009/001/733/084/100000009001733084_10204_003.jpg"],
@@ -606,8 +610,8 @@ var BOOK_META = {
 "オニじゃないよオニギリだよ":["シゲタサヤカ","えほんの杜","https://image.yodobashi.com/product/100/000/009/001/747/938/100000009001747938_10204.jpg"],
 "ぐりとぐらのおきゃくさま":["作：中川李枝子／絵：山脇百合子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0101_01.jpg"],
 "ルッキオとフリフリ　はじめてのくりすます":["庄野ナホコ","講談社","https://image.yodobashi.com/product/100/000/009/002/203/309/100000009002203309_10204_002.jpg"],
-"ゆきおんな":["いもとようこ","金の星社","不明"],
-"ももの里":["毛利まさみち","リブリオ出版","不明"],
+"ゆきおんな":["いもとようこ","金の星社","https://www.kinokuniya.co.jp/images/goods/ar2/web/imgdata2/large/43230/4323037457.jpg"],
+"ももの里":["毛利まさみち","リブリオ出版","https://m.media-amazon.com/images/I/51HWCPVG6AL._SL500_.jpg"],
 "トラのじゅうたんになりたかったトラ":["ジェラルド・ローズ","岩波書店","https://image.yodobashi.com/product/100/000/009/001/307/097/100000009001307097_10204.jpg"],
 "くわずにょうぼう":["作：稲田和子／絵：赤羽末吉","福音館書店","https://image.yodobashi.com/product/100/000/009/001/073/747/100000009001073747_10204.jpg"],
 "どろぼうがっこう":["かこさとし","偕成社","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dwc8a8ef40/204199/1100233299.jpg?sw=1150"],
@@ -618,7 +622,7 @@ var BOOK_META = {
 "100万回生きたねこ":["佐野洋子","講談社","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw4b7ad3da/204298/1100234681.jpg?sw=1150"],
 "鳥のみじい（語り）":["不明","不明","不明"],
 "うまれてきてくれてありがとう":["作：にしもとよう／絵：黒井健","童心社","https://www.doshinsha.co.jp/book_imgs_s/9784494007516.jpg"],
-"ヘレンようこそどうぶつえんへ":["マーガレット・ブロイ・グレアム","キッズメイト","不明"],
+"ヘレンようこそどうぶつえんへ":["マーガレット・ブロイ・グレアム","キッズメイト","https://www.bunbun-partner.com/atama/65-02.jpg"],
 "ねずみのおいしゃさま":["作：中川正文／絵：山脇百合子","福音館書店","https://image.yodobashi.com/product/100/000/009/001/081/840/100000009001081840_10204.jpg"],
 "そっとしておいて":["作：井上よう子／絵：ひだきょうこ","佼成出版社","https://7net.omni7.jp/dw/image/v2/BLHS_PRD/on/demandware.static/-/Sites-book-m-catalog/ja_JP/dw54d86e9a/204298/1102150281.JPG?sw=1150"],
 "さくら":["作：長谷川摂子／絵：矢間芳子","福音館書店","https://image.yodobashi.com/product/100/000/009/001/052/504/100000009001052504_10204.jpg"],
@@ -637,9 +641,9 @@ var BOOK_META = {
 "くろくんとしろくん":["なかやみわ","童心社","https://image.yodobashi.com/product/100/000/009/002/823/763/100000009002823763_10204_002.jpg"],
 "王さまと九人のきょうだい":["作：君島久子／絵：赤羽末吉","岩波書店","https://image.yodobashi.com/product/100/000/009/001/041/516/100000009001041516_10204_003.jpg"],
 "給食番長":["よしながこうたく","長崎出版","https://image.yodobashi.com/product/100/000/009/000/961/233/100000009000961233_10204.jpg"],
-"ヘレン ようこそどうぶつえんへ":["マーガレット・ブロイ・グレアム","キッズメイト","不明"],
+"ヘレン ようこそどうぶつえんへ":["マーガレット・ブロイ・グレアム","キッズメイト","https://www.bunbun-partner.com/atama/65-02.jpg"],
 "王子さまの耳はロバの耳（語り）":["不明","不明","不明"],
-"るすばんをしたオルリック":["デビッド・マッキー","アリス館","不明"],
+"るすばんをしたオルリック":["デビッド・マッキー","アリス館","https://static.mercdn.net/item/detail/orig/photos/m96719525484_1.jpg?1667462637"],
 "だいくとおにろく":["作：松居直／絵：赤羽末吉","福音館書店","https://image.yodobashi.com/product/100/000/009/001/061/337/100000009001061337_10204.jpg"],
 "おしいれじいさん":["尾崎玄一郎・尾崎由紀奈","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/04-0317_01.jpg"],
 "11ぴきのねことへんなねこ":["馬場のぼる","こぐま社","https://image.yodobashi.com/product/100/000/009/000/983/230/100000009000983230_10204.jpg"],
@@ -661,28 +665,28 @@ var BOOK_META = {
 "ぬすまれた月":["和田誠","岩崎書店","https://image.yodobashi.com/product/100/000/009/001/107/410/100000009001107410_10204.jpg"],
 "ねこのてをかりたいごーちゃん":["森野さかな","チャイルド本社","不明"],
 "ぐりとぐらのえんそく":["作：中川李枝子／絵：山脇百合子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0892_01.jpg"],
-"100年後もまたあした":["作：瀬尾まいこ／絵：くりはらたかし","岩崎書店","不明"],
+"100年後もまたあした":["作：瀬尾まいこ／絵：くりはらたかし","岩崎書店","https://prcdn.freetls.fastly.net/release_image/35751/426/35751-426-320c67793bb13d306b07108d4871755a-1500x1984.jpg?width=536&quality=85%2C75&format=jpeg&auto=webp&fit=bounds&bg-color=fff"],
 "かえってきたうみがめのメール":["作：西本鶏介／絵：清水耕蔵","チャイルド本社","不明"],
-"100ねんごもまたあした":["作：瀬尾まいこ／絵：くりはらたかし","岩崎書店","不明"],
+"100ねんごもまたあした":["作：瀬尾まいこ／絵：くりはらたかし","岩崎書店","https://ddnavi.com/uploads/2024/09/202409241727148737.jpg"],
 "エゾシカ":["久保敬親","新日本出版社","https://image.yodobashi.com/product/100/000/009/001/621/091/100000009001621091_10204.jpg"],
 "11ぴきのねこ ふくろのなか":["馬場のぼる","こぐま社","https://image.yodobashi.com/product/100/000/009/001/002/800/100000009001002800_10204.jpg"],
 "てがみぼうやのゆくところ":["加藤晶子","講談社","https://d34gglw95p9zsk.cloudfront.net/item_cocreco_images/images/000/047/159/large/ca7688ec-638a-41c8-bce6-e9e8ef7e12fc.jpg?1644919751"],
 "ひなどりとネコ（語り）":["不明","不明","不明"],
-"くろくんとふしぎなともだち":["なかやみわ","童心社","不明"],
+"くろくんとふしぎなともだち":["なかやみわ","童心社","https://image.yodobashi.com/product/100/000/009/001/413/361/100000009001413361_10204_002.jpg"],
 "とのさまサンタ":["作：本田カヨ子／絵：長野ヒデ子","リブリオ出版","https://image.yodobashi.com/product/100/000/009/001/170/233/100000009001170233_10204.jpg"],
 "かさじぞう":["作：瀬田貞二／絵：赤羽末吉","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0071_01.jpg"],
 "ざぼんじいさんのかきのき":["作：すとうあさえ／絵：織茂恭子","岩崎書店","https://image.yodobashi.com/product/100/000/009/001/098/631/100000009001098631_10204_001.jpg"],
 "ルッキオとフリフリ はじめてのクリスマス":["庄野ナホコ","講談社","https://image.yodobashi.com/product/100/000/009/002/203/309/100000009002203309_10204_002.jpg"],
-"ちいさなサンタさん":["葉祥明","佼成出版社","不明"],
+"ちいさなサンタさん":["葉祥明","佼成出版社","https://books.kosei-shuppan.co.jp//images/book/274779.jpg"],
 "100にんのサンタクロース":["谷口智則","文溪堂","https://image.yodobashi.com/product/100/000/009/001/987/728/100000009001987728_10204_001.jpg"],
 "クリスマスにまにあわない":["作：ひろたまお／絵：ニーヤアキ","サンタクロース出版舎","https://image.yodobashi.com/product/100/000/009/003/892/244/100000009003892244_10204_003.jpg"],
-"ゆきのひのゆうびんやさん":["作：こいでたん／絵：こいでやすこ","福音館書店","不明"],
+"ゆきのひのゆうびんやさん":["作：こいでたん／絵：こいでやすこ","福音館書店","https://image.yodobashi.com/product/100/000/009/001/022/535/100000009001022535_10204.jpg"],
 "じゅうにしのおはなし":["作：ゆきのゆみこ／絵：くすはら順子","ひさかたチャイルド","https://image.yodobashi.com/product/100/000/009/001/351/582/100000009001351582_10204.jpg"],
-"ゆうかんなアイリーン":["ウィリアム・スタイグ","セーラー出版","不明"],
-"ふしぎなキャンディーやさん":["みやにしたつや","金の星社","不明"],
+"ゆうかんなアイリーン":["ウィリアム・スタイグ","セーラー出版","https://img07.shop-pro.jp/PA01422/069/product/172560350.jpg?cmsp_timestamp=20230122140127"],
+"ふしぎなキャンディーやさん":["みやにしたつや","金の星社","https://www.kinokuniya.co.jp/images/goods/ar2/web/imgdata2/large/43230/4323033613.jpg"],
 "いっすんぼうし":["作：長谷川摂子／絵：荒井良二","岩波書店","https://image.yodobashi.com/product/100/000/009/001/051/596/100000009001051596_10204.jpg"],
-"パンのかけらとちいさなあくま":["作：内田莉莎子／絵：堀内誠一","福音館書店","不明"],
-"ふしぎなたけのこ":["作：松野正子／絵：瀬川康男","福音館書店","不明"],
+"パンのかけらとちいさなあくま":["作：内田莉莎子／絵：堀内誠一","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-1083_01.jpg"],
+"ふしぎなたけのこ":["作：松野正子／絵：瀬川康男","福音館書店","https://www.kosho.or.jp/upload/save_image/12030730/20191129004604333715_58e426d5e910c471cf3020f2b77bf6e1.jpg"],
 "ハラルさんのだいくしごと":["いとうひろし","ポプラ社","https://image.yodobashi.com/product/100/000/009/002/823/641/100000009002823641_10204_002.jpg"],
 "あるはれたひに":["作：木村裕一／絵：あべ弘士","講談社","https://image.yodobashi.com/product/100/000/009/001/059/769/100000009001059769_10204_001.jpg"],
 "まわるおすしやさん":["藤重ヒカル","福音館書店","https://image.yodobashi.com/product/100/000/009/004/184/607/100000009004184607_10204_004.jpg"],
@@ -694,10 +698,10 @@ var BOOK_META = {
 "そらいろのたね":["作：中川李枝子／絵：大村百合子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0084_01.jpg"],
 "ねこのてをかりたいじーちゃん":["不明","不明","不明"],
 "あめのひのえんそく":["間瀬なおかた","ひさかたチャイルド","https://image.yodobashi.com/product/100/000/009/001/041/319/100000009001041319_10204.jpg"],
-"「くんちゃんとにじ」":["ドロシー・マリノ","ペンギン社","不明"],
-"にじ":["作：新沢としひこ／絵：あべ弘士","アスク・ミュージック","不明"],
+"「くんちゃんとにじ」":["ドロシー・マリノ","ペンギン社","https://tshop.r10s.jp/book/cabinet/0619/9784892740619_1_4.jpg"],
+"にじ":["作：新沢としひこ／絵：あべ弘士","アスク・ミュージック","https://shop.r10s.jp/askmusic/cabinet/mem_item/imgrc0072476096.jpg"],
 "あさえとちいさいいもうと":["作：筒井頼子／絵：林明子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-0874_01.jpg"],
-"たべられちゃうの？めんどりさん":["作：リチャード・ウェアリング／絵：キャロライン・ジェイン・チャーチ","ひさかたチャイルド","不明"],
+"たべられちゃうの？めんどりさん":["作：リチャード・ウェアリング／絵：キャロライン・ジェイン・チャーチ","ひさかたチャイルド","https://image.yodobashi.com/product/100/000/009/003/875/410/100000009003875410_10204_002.jpg"],
 "虹の脚（語り）":["不明","不明","不明"],
 "カエルのおでかけ":["高畠那生","フレーベル館","https://image.yodobashi.com/product/100/000/009/001/859/126/100000009001859126_10204_001.jpg"],
 "おれがいちばん かけあしオオカミ（紙芝居）":["不明","不明","不明"],
@@ -714,19 +718,19 @@ var BOOK_META = {
 "くものすおやぶん とりものちょう":["秋山あゆ子","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-2149_01.jpg"],
 "ねえ、どれがいい？":["ジョン・バーニンガム","評論社","https://image.yodobashi.com/product/100/000/009/001/105/404/100000009001105404_10204.jpg"],
 "ともだち":["作：谷川俊太郎／絵：和田誠","玉川大学出版部","https://image.yodobashi.com/product/100/000/009/001/067/050/100000009001067050_10204.jpg"],
-"あっぱれ！てるてる王子":["コマヤスカン","講談社","不明"],
+"あっぱれ！てるてる王子":["コマヤスカン","講談社","https://dvs-cover.kodansha.co.jp/0000138214/D5AWaKN4sbElaFELQKzAtesWwRhrgyuNQec5ezaG.jpg"],
 "うんこ！":["作：サトシン／絵：西村敏雄","文溪堂","https://image.yodobashi.com/product/100/000/009/001/042/038/100000009001042038_10204.jpg"],
-"はなぐそ":["アラン・メッツ","ロクリン社","不明"],
+"はなぐそ":["アラン・メッツ","ロクリン社","https://shop.r10s.jp/mainichigenki/cabinet/01197485/rokurin/imgrc0069817039.jpg"],
 "まんじゅうこわい":["川端誠","クレヨンハウス","https://cdn.tower.jp/57/o/48/5704948.jpg"],
 "つりばしわたれ":["作：長崎源之助／絵：山中冬児","岩崎書店","https://image.yodobashi.com/product/100/000/009/001/406/855/100000009001406855_10204.jpg"],
-"かぼちゃスープ":["ヘレン・クーパー","好学社","不明"],
+"かぼちゃスープ":["ヘレン・クーパー","好学社","https://images-na.ssl-images-amazon.com/images/P/476902293X.09.LZZZZZZZ.jpg"],
 "おなじそらのしたで":["ブリッタ・テッケントラップ","ひさかたチャイルド","https://image.yodobashi.com/product/100/000/009/002/878/678/100000009002878678_10204_001.jpg"],
 "そらまめくんとめだかのこ":["なかやみわ","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/01-1701_01.jpg"],
-"ときそば":["川端誠","クレヨンハウス","不明"],
+"ときそば":["川端誠","クレヨンハウス","https://shop.r10s.jp/book/cabinet/0927/9784861010927_1_2.jpg?fitin=560:400&composite-to=*,*|560:400"],
 "光の旅 かげの旅":["アン・ジョナス","評論社","https://image.yodobashi.com/product/100/000/009/000/995/097/100000009000995097_10204.jpg"],
 "オニじゃないよ おにぎりだよ":["シゲタサヤカ","えほんの杜","https://image.yodobashi.com/product/100/000/009/001/747/938/100000009001747938_10204.jpg"],
 "スイミー":["レオ・レオニ","好学社","https://image.yodobashi.com/product/100/000/009/000/973/762/100000009000973762_10204_003.jpg"],
-"おやどのこてんぐ":["作：朽木祥／絵：ささめやゆき","福音館書店","不明"],
+"おやどのこてんぐ":["作：朽木祥／絵：ささめやゆき","福音館書店","https://www.fukuinkan.co.jp/img/goods_img/03-0799_01.jpg"],
 "うどん対ラーメン":["田中六大","講談社","https://dvs-cover.kodansha.co.jp/0000139009/HUvKxIRORkHdZDcTzX0ha5zA3Fxjry368BqCcaww.jpg"],
 "キツネとオオカミ（語り）":["不明","不明","不明"],
 "クマと森のピアノ":["デイビッド・リッチフィールド","ポプラ社","https://jp.images-monotaro.com/Monotaro3/pi/full/mono52599025-191226-02.jpg"],
@@ -735,13 +739,13 @@ var BOOK_META = {
 "ムーミンのふしぎ":["作：松田素子／絵：スタジオ・メルファン","講談社","https://d34gglw95p9zsk.cloudfront.net/item_books/images/000/395/428/medium/76f6f125-eafd-4f1e-8d9c-7d24b10d634a.jpg?1762328972"],
 "ムーミンのたからもの":["作：松田素子／絵：スタジオ・メルファン","講談社","https://d34gglw95p9zsk.cloudfront.net/item_books/images/000/395/425/medium/5774b14d-3c42-426f-be9c-87a08a64474d.jpg?1762328834"],
 "けものたちのないしょ話（語り）":["不明","不明","不明"],
-"そうにゃんとえきちょうさんのゆめ":["あんざいみわ","相模鉄道","不明"],
+"そうにゃんとえきちょうさんのゆめ":["あんざいみわ","相模鉄道","https://images.keizai.biz/hamakei/headline/1540204372_photo.png"],
 "きらきら":["作：谷川俊太郎／絵：吉田六郎","アリス館","https://image.yodobashi.com/product/100/000/009/001/025/016/100000009001025016_10204.jpg"],
 "おなかのなかにおにがいる":["作：小沢孝子／絵：西村達馬","ひさかたチャイルド","https://image.yodobashi.com/product/100/000/009/000/950/918/100000009000950918_10204_001.jpg"],
 "はなをくんくん":["作：ルース・クラウス／絵：マーク・シーモント","福音館書店","https://image.yodobashi.com/product/100/000/009/000/973/194/100000009000973194_10204.jpg"],
 "やなせたかし物語":["やなせスタジオ","フレーベル館","https://book.froebel-kan.co.jp/images/book/img/raw/R2HGfPLIcIrmpLWQGhD2cBLn9EHK8JUSuxvfWPDm.jpg"],
 "窓ぎわのトットちゃん":["作：黒柳徹子／絵：いわさきちひろ","講談社","https://image.yodobashi.com/product/100/000/009/001/108/745/100000009001108745_10204_001.jpg"],
-"きかんしゃやえもん":["作：阿川弘之／絵：岡部冬彦","岩波書店","不明"],
+"きかんしゃやえもん":["作：阿川弘之／絵：岡部冬彦","岩波書店","https://img.webcatplus.jp/book/9784001151220.jpg"],
 "おおきな木":["シェル・シルヴァスタイン","あすなろ書房","https://image.yodobashi.com/product/100/000/009/001/034/662/100000009001034662_10204_004.jpg"],
 "しょうぼうじどうしゃ じぷた":["作：渡辺茂男／絵：山本忠敬","福音館書店","https://image.yodobashi.com/product/100/000/009/000/993/402/100000009000993402_10204.jpg"],
 "野球しようぜ！大谷翔平ものがたり":["作：とりごえこうじ／絵：山田花菜","世界文化社","https://prcdn.freetls.fastly.net/release_image/9728/1692/9728-1692-4b7e19275082b2ab038097acaa0c7409-600x766.jpg?format=jpeg&auto=webp&quality=85%2C75&width=1950&height=1350&fit=bounds"],
@@ -757,13 +761,13 @@ var BOOK_META = {
 "SDGsのお話「りんごは5こでいくら？」":["ささきあり","西東社","https://image.yodobashi.com/product/100/000/009/003/715/355/100000009003715355_10204_002.jpg"],
 "たなばた（絵本）福音館書店":["作：君島久子／絵：初山滋","福音館書店","https://shop.r10s.jp/book/cabinet/5127/9784834005127.jpg?fitin=560:400&composite-to=*,*|560:400"],
 "中をそうぞうしてみよ":["佐藤雅彦、ユーフラテス","福音館書店","https://image.yodobashi.com/product/100/000/009/000/960/847/100000009000960847_10204.jpg"],
-"あおくんときいろちゃん":["レオ・レオーニ","至光社","不明"],
+"あおくんときいろちゃん":["レオ・レオーニ","至光社","https://leolionni.jp/wp-content/uploads/2019/05/waffle0_image_50d9558a67266.jpg"],
 "おつきさまとうさぎ":["不明","不明","不明"],
 "いのちをまもるずかん":["作：滝乃みわこ／絵：五月女ケイ子","ダイヤモンド社","https://prcdn.freetls.fastly.net/release_image/45710/216/45710-216-dbae8b340454d17b9f56d1134cc9d645-1000x1446.jpg?width=1950&height=1350&quality=85%2C65&format=jpeg&auto=webp&fit=bounds&bg-color=fff"],
 "365まいにちペンギン":["作：ジャン＝リュック・フロマンタル／絵：ジョエル・ジョリヴェ","ブロンズ新社","https://image.yodobashi.com/product/100/000/009/001/393/116/100000009001393116_10204_002.jpg"],
 "注文の多い料理店":["作：宮沢賢治／絵：佐藤国男","子どもの未来社","https://image.yodobashi.com/product/100/000/009/001/244/755/100000009001244755_10204.jpg"],
 "ぶんぶくちゃがま":["いもとようこ","金の星社","https://tshop.r10s.jp/book/cabinet/7486/9784323037486_1_2.jpg"],
-"そうにゃんとおともだちのゆめ":["あんざいみわ","相模鉄道","不明"],
+"そうにゃんとおともだちのゆめ":["あんざいみわ","相模鉄道","https://www.atpress.ne.jp/attachments/A1KNXXBheUaxBwjf0arT.png"],
 "おおきなかぼちゃ":["作：エリカ・シルバーマン／絵：S.D.シンドラー","主婦の友社","https://image.yodobashi.com/product/100/000/009/001/169/513/100000009001169513_10204.jpg"],
 "ぎょうざがいなくなりさがしています":["玉田美知子","講談社","https://dvs-cover.kodansha.co.jp/0000377277/ZUWRu7EnR0zUFNlUf1M6czcshHkLb3vjrHRXXZpk.jpg"],
 "ばけものづかい":["せなけいこ","童心社","https://image.yodobashi.com/product/100/000/009/001/105/704/100000009001105704_10204_001.jpg"],
@@ -1408,6 +1412,17 @@ function validCoverUrl(v) {
 var t = String(v == null ? '' : v).trim();
 return /^https?:\/\//i.test(t) ? t : '';
 }
+/* 詳細表示の項目アイコン（線画。読み手だけ人のシルエット） */
+var DETAIL_ICONS = {
+author: '<svg viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3.5 20.5 7 9 18.5H5.5V15Z"/><path d="m14.5 6 3.5 3.5"/></svg>',
+publisher: '<svg viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h7A1.5 1.5 0 0 1 15 4.5V21"/><path d="M15 10h2.5A1.5 1.5 0 0 1 19 11.5V21"/><path d="M3 21h18"/><path d="M8 7h.01M11 7h.01M8 10.5h.01M11 10.5h.01M8 14h.01M11 14h.01"/><path d="M9.5 21v-3.5h2V21"/></svg>',
+className: '<svg viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M7 8.5h6M7 12h9"/><path d="M12 16v2M8.5 21 12 18l3.5 3"/></svg>',
+reader: '<svg viewBox="0 0 24 24" fill="#444" aria-hidden="true"><circle cx="12" cy="7" r="3.6"/><path d="M5 20.5c0-3.6 3.1-5.5 7-5.5s7 1.9 7 5.5z"/></svg>'
+};
+function detailRow(icon, label, value) {
+return '<div class="row"><dt><span class="ico" aria-hidden="true">' + icon +
+'</span>' + label + '</dt><dd>' + esc(value) + '</dd></div>';
+}
 function openDetail(rec) {
 if (!rec) return;
 var coverUrl = validCoverUrl(rec.coverUrl);
@@ -1425,12 +1440,12 @@ els.detailBody.innerHTML =
 '<div class="detail-cover" id="detailCover">' + coverHtml + '</div>' +
 '<div class="detail-info">' +
 '<h2 id="detailTitle">' + esc(rec.title || '（書籍名なし）') + '</h2>' +
+(dateLabel ? '<p class="detail-date">' + esc(dateLabel) + '</p>' : '') +
 '<dl class="detail-rows">' +
-'<div class="row"><dt>著者</dt><dd>' + esc(detailValue(rec.author)) + '</dd></div>' +
-'<div class="row"><dt>出版社</dt><dd>' + esc(detailValue(rec.publisher)) + '</dd></div>' +
-(dateLabel ? '<div class="row"><dt>読み聞かせ</dt><dd>' + esc(dateLabel) +
-(classLabel ? '　' + esc(classLabel) : '') + '</dd></div>' : '') +
-(rec.reader ? '<div class="row"><dt>担当</dt><dd>' + esc(rec.reader) + '</dd></div>' : '') +
+detailRow(DETAIL_ICONS.author, '著者', detailValue(rec.author)) +
+detailRow(DETAIL_ICONS.publisher, '出版社', detailValue(rec.publisher)) +
+(classLabel ? detailRow(DETAIL_ICONS.className, 'クラス', classLabel) : '') +
+(rec.reader ? detailRow(DETAIL_ICONS.reader, '読み手', rec.reader) : '') +
 '</dl>' +
 (coverUrl ? '<a class="detail-cover-link" href="' + esc(coverUrl) +
 '" target="_blank" rel="noopener noreferrer">表紙イメージを大きく見る</a>' : '') +
