@@ -301,7 +301,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <h1>お話宅配便</h1>
 </div>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-22 10:17</span>
+<span class="ver">Ver. 2026-12-22 10:30</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -309,7 +309,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 </header>
 
 <div class="toolbar">
-<button type="button" class="tool-btn" id="jumpCurrentBtn">今年度へ</button>
+<button type="button" class="tool-btn" id="jumpCurrentBtn">本年度へ</button>
 <div class="filter-controls">
 <label class="sr-only" for="readerFilter">担当者</label>
 <select id="readerFilter" disabled><option value="">担当者すべて</option></select>
@@ -492,7 +492,8 @@ matchCount: 0, // 該当件数（表示中のレコード数）
 hitCells: [], // 色付けした欄（次の該当への移動用）
 hitIndex: -1,
 readerOptionsSig: null,
-visibleRecords: [] // 詳細表示用（表示中のレコード）
+visibleRecords: [], // 詳細表示用（表示中のレコード）
+didInitialPosition: false // 起動後、最初に読み込んだ時に本年度の位置へ移動したか
 };
 
 function loadSettings() {
@@ -1160,6 +1161,18 @@ function queueHeaderUpdate() {
 updateHeaderLabels();
 }
 
+// 本年度の情報位置へ移動する。縦は本年度の年度帯が固定見出しのすぐ下に来る位置、
+// 横は一番左（日付列の右に4・5組が見える位置）にする。
+// 本年度のデータが無ければ false を返す。
+function jumpToCurrentYear() {
+var band = els.content.querySelector('tr.year-band[data-year="' + BASE_YEAR + '"]');
+if (!band) return false;
+els.frame.scrollLeft = 0;
+els.frame.scrollTop = Math.max(0, band.offsetTop - 52);
+updateHeaderLabels();
+return true;
+}
+
 function renderTable(scrollToData) {
 var visible = state.records.filter(function (r) { return r.visible;});
 visible.forEach(function (r, i) { r._idx = i; });
@@ -1284,7 +1297,12 @@ note += '（表示 ' + visible.length + '件／非表示 ' + hiddenCount + '件'
 els.countNote.textContent = note;
 updateToolbar();
 
-if (scrollToData && visible.length > 0) {
+if (scrollToData && visible.length > 0 && !state.didInitialPosition && jumpToCurrentYear()) {
+// 起動して最初に読み込んだ時は、まずは本年度の情報位置（一番左側の4・5組が見られる位置）へ移動する
+state.didInitialPosition = true;
+// 描画直後に行の高さが確定して位置がずれる場合に備え、次の描画でもう一度合わせる
+requestAnimationFrame(function () { jumpToCurrentYear(); });
+} else if (scrollToData && visible.length > 0) {
 // 前年度データだけの時は1年の列が空になるため、最初のデータ列が見える位置まで寄せる
 var minPos = maxGrade + 1;
 visible.forEach(function (r) {
@@ -1405,10 +1423,7 @@ renderError(msg);
 els.frame.addEventListener('scroll', queueHeaderUpdate, { passive: true });
 window.addEventListener('resize', queueHeaderUpdate);
 els.jumpCurrentBtn.addEventListener('click', function () {
-var band = els.content.querySelector('tr.year-band[data-year="' + BASE_YEAR + '"]');
-if (!band) { toast(BASE_YEAR + '年度のデータはありません。'); return;}
-els.frame.scrollTop = band.offsetTop - 52;
-updateHeaderLabels();
+if (!jumpToCurrentYear()) toast(BASE_YEAR + '年度のデータはありません。');
 });
 els.readerFilter.addEventListener('change', function () {
 state.filterReader = els.readerFilter.value;
