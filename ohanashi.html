@@ -188,6 +188,8 @@ tr.year-band .band-sub { font-size: 10px; font-weight: 400; color: #555; margin-
 .book-title + .book-title { margin-top: 2px; }
 .book-pair + .book-pair { margin-top: 4px; }
 .book-reader { font-size: 10.5px; color: #1a1a1a; line-height: 1.45; margin-top: 1px; }
+.book-reader .reader-ico { display: inline-flex; width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; }
+.book-reader .reader-ico svg { width: 12px; height: 12px; display: block; }
 .book-reader .lbl { color: #666; font-size: 9.5px; }
 .book-entry {
 cursor: pointer; border-radius: 6px;
@@ -300,7 +302,7 @@ box-shadow: 0 8px 28px rgba(0,0,0,.35); line-height: 1.55; text-align: center;
 <h1>お話宅配便</h1>
 </div>
 <div class="top-right">
-<span class="ver">Ver. 2026-12-22 10:10</span>
+<span class="ver">Ver. 2026-12-22 10:17</span>
 <button class="icon-btn" id="settingsBtn" type="button" aria-label="連携設定" title="連携設定">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
 </button>
@@ -924,8 +926,13 @@ clearTimeout(toastTimer);
 toastTimer = setTimeout(function () { els.toast.classList.remove('show');}, ms || 4200);
 }
 
+/* 一覧の「担当」の左に付ける人のシルエット（詳細表示の読み手アイコンと同じ形） */
+var READER_ICON = '<span class="reader-ico" aria-hidden="true">' +
+'<svg viewBox="0 0 24 24" fill="#666" aria-hidden="true"><circle cx="12" cy="7" r="3.6"/>' +
+'<path d="M5 20.5c0-3.6 3.1-5.5 7-5.5s7 1.9 7 5.5z"/></svg></span>';
 function readerHtml(reader) {
-return reader ? '<div class="book-reader"><span class="lbl">担当</span> ' + esc(reader) + '</div>' : '';
+return reader ? '<div class="book-reader">' + READER_ICON +
+'<span class="lbl">担当</span> ' + esc(reader) + '</div>' : '';
 }
 function titleHtml(rec) {
 return '<div class="book-title' + (recordMatches(rec) ? ' hit-mark' : '') + '">' +
@@ -937,30 +944,43 @@ return list.some(recordMatches) ? ' class="hit-cell"' : '';
 // 同じ日・同じクラスの本は、1つの枠の中にまとめて表示する。
 // 担当者が全員同じなら、書籍名を段に並べて担当者は1回だけ出す。
 // 担当者が違う場合は、どの本の担当か分かるよう書籍名ごとに担当者を添える（枠は分けない）。
-function bookEntryHtml(rec, inner, extraClass) {
+// merged は、同じ学年の1組と2組で内容が全く同じため1マスに繋げた場合に true。
+function bookEntryHtml(rec, inner, extraClass, merged) {
 return '<div class="book-entry' + (extraClass ? ' ' + extraClass : '') +
-'" role="button" tabindex="0" data-rec-idx="' + rec._idx +
-'" aria-label="' + esc((rec.title || '書籍名なし') + 'の詳細を見る') +
+'" role="button" tabindex="0" data-rec-idx="' + rec._idx + '"' +
+(merged ? ' data-merged-classes="1,2"' : '') +
+' aria-label="' + esc((rec.title || '書籍名なし') + 'の詳細を見る') +
 '" title="クリックで詳細を表示">' + inner + '</div>';
 }
-function cellHtml(list) {
+function cellHtml(list, merged) {
 if (!list.length) return '';
 var readers = list.map(function (r) { return r.reader || ''; });
 var sameReader = readers.every(function (r) { return r === readers[0]; });
 var html = '<div class="book">';
 if (list.length === 1) {
-html += bookEntryHtml(list[0], titleHtml(list[0]) + readerHtml(readers[0]));
+html += bookEntryHtml(list[0], titleHtml(list[0]) + readerHtml(readers[0]), '', merged);
 } else if (sameReader) {
 // 書籍名ごとにクリックできるようにし、担当者は1回だけ出す
-html += list.map(function (rec) { return bookEntryHtml(rec, titleHtml(rec)); }).join('');
+html += list.map(function (rec) { return bookEntryHtml(rec, titleHtml(rec), '', merged); }).join('');
 html += readerHtml(readers[0]);
 } else {
 html += list.map(function (rec) {
-return bookEntryHtml(rec, titleHtml(rec) + readerHtml(rec.reader), 'book-pair');
+return bookEntryHtml(rec, titleHtml(rec) + readerHtml(rec.reader), 'book-pair', merged);
 }).join('');
 }
 html += '</div>';
 return html;
+}
+// 同じ学年の1組と2組で、本の並び・書籍名・担当者（詳細表示の著者・出版社・表紙も含む）が
+// 全く同じかどうか。空同士は繋げず、通常のマスのままにする。
+function sameCellContent(listA, listB) {
+if (!listA.length || listA.length !== listB.length) return false;
+return listA.every(function (rec, i) {
+var other = listB[i];
+return rec.title === other.title && rec.reader === other.reader &&
+rec.author === other.author && rec.publisher === other.publisher &&
+rec.coverUrl === other.coverUrl;
+});
 }
 
 function hiddenBreakdown(includeRange) {
@@ -1235,9 +1255,14 @@ html += '<td class="date-cell"><div class="y">' + date.slice(0, 4) + '年</div>'
 var specialList = cells['special'] || [];
 html += '<td' + cellClass(specialList) + '>' + cellHtml(specialList) + '</td>';
 for (var gg = 1; gg <= maxGrade; gg++) {
-for (var cc = 1; cc <= 2; cc++) {
-var list = cells[gg + '-' + cc] || [];
-html += '<td' + cellClass(list) + '>' + cellHtml(list) + '</td>';
+var list1 = cells[gg + '-1'] || [];
+var list2 = cells[gg + '-2'] || [];
+if (sameCellContent(list1, list2)) {
+// 1組と2組の内容が全く同じ時は、2列分を繋げて1マスにする
+html += '<td colspan="2"' + cellClass(list1) + '>' + cellHtml(list1, true) + '</td>';
+} else {
+html += '<td' + cellClass(list1) + '>' + cellHtml(list1) + '</td>';
+html += '<td' + cellClass(list2) + '>' + cellHtml(list2) + '</td>';
 }
 }
 html += '</tr>';
@@ -1423,14 +1448,15 @@ function detailRow(icon, label, value) {
 return '<div class="row"><dt><span class="ico" aria-hidden="true">' + icon +
 '</span>' + label + '</dt><dd>' + esc(value) + '</dd></div>';
 }
-function openDetail(rec) {
+function openDetail(rec, merged) {
 if (!rec) return;
 var coverUrl = validCoverUrl(rec.coverUrl);
 var d = rec.date ? new Date(rec.date + 'T00:00:00') : null;
 var dateLabel = d ? (d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() +
 '日（' + WEEKDAYS[d.getDay()] + '）') : '';
 var classLabel = rec.special ? '4・5組' :
-(rec.grade ? rec.grade + '年' + (rec.classNum ? rec.classNum + '組' : '') : '');
+(rec.grade ? rec.grade + '年' +
+(merged ? '1組・2組' : (rec.classNum ? rec.classNum + '組' : '')) : '');
 var coverHtml = coverUrl
 ? '<img src="' + esc(coverUrl) + '" alt="' + esc((rec.title || '本') + 'の表紙') +
 '" referrerpolicy="no-referrer" />'
@@ -1467,16 +1493,18 @@ if (e.target === els.detailBack) closeDetail();
 function entryFromEvent(e) {
 var el = e.target && e.target.closest ? e.target.closest('.book-entry') : null;
 if (!el) return null;
-return state.visibleRecords[Number(el.getAttribute('data-rec-idx'))] || null;
+var rec = state.visibleRecords[Number(el.getAttribute('data-rec-idx'))] || null;
+if (!rec) return null;
+return { rec: rec, merged: el.getAttribute('data-merged-classes') === '1,2' };
 }
 els.content.addEventListener('click', function (e) {
-var rec = entryFromEvent(e);
-if (rec) openDetail(rec);
+var entry = entryFromEvent(e);
+if (entry) openDetail(entry.rec, entry.merged);
 });
 els.content.addEventListener('keydown', function (e) {
 if (e.key !== 'Enter' && e.key !== ' ') return;
-var rec = entryFromEvent(e);
-if (rec) { e.preventDefault(); openDetail(rec); }
+var entry = entryFromEvent(e);
+if (entry) { e.preventDefault(); openDetail(entry.rec, entry.merged); }
 });
 
 /* ---------- 連携設定モーダル ---------- */
