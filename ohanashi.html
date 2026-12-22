@@ -190,7 +190,6 @@ tr.year-band .band-sub { font-size: 10px; font-weight: 400; color: #555; margin-
 .book-reader { font-size: 10.5px; color: #1a1a1a; line-height: 1.45; margin-top: 1px; }
 .book-reader .reader-ico { display: inline-flex; width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; }
 .book-reader .reader-ico svg { width: 12px; height: 12px; display: block; }
-.book-reader .lbl { color: #666; font-size: 9.5px; }
 .book-entry {
 cursor: pointer; border-radius: 6px;
 margin: -2px -3px; padding: 2px 3px;
@@ -926,13 +925,13 @@ clearTimeout(toastTimer);
 toastTimer = setTimeout(function () { els.toast.classList.remove('show');}, ms || 4200);
 }
 
-/* 一覧の「担当」の左に付ける人のシルエット（詳細表示の読み手アイコンと同じ形） */
+/* 一覧の担当者名の左に付ける人のシルエット（詳細表示の読み手アイコンと同じ形） */
 var READER_ICON = '<span class="reader-ico" aria-hidden="true">' +
 '<svg viewBox="0 0 24 24" fill="#666" aria-hidden="true"><circle cx="12" cy="7" r="3.6"/>' +
 '<path d="M5 20.5c0-3.6 3.1-5.5 7-5.5s7 1.9 7 5.5z"/></svg></span>';
 function readerHtml(reader) {
 return reader ? '<div class="book-reader">' + READER_ICON +
-'<span class="lbl">担当</span> ' + esc(reader) + '</div>' : '';
+esc(reader) + '</div>' : '';
 }
 function titleHtml(rec) {
 return '<div class="book-title' + (recordMatches(rec) ? ' hit-mark' : '') + '">' +
