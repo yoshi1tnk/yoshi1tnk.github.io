@@ -743,14 +743,6 @@
         cursor: not-allowed;
         opacity: 0.75;
       }
-      /* 連動中のエリア表示は「固定」：操作できないが、選ばれている
-         （連動している）ことが分かるよう選択色のままにする */
-      .area-picker button:disabled.selected {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: #fff;
-        opacity: 1;
-      }
       /* ---------- 開始時間（時間帯プルダウン＋時間入力） ---------- */
       /* 時間帯はプルダウンメニューで指定し、開始時間の欄では
          時間帯のプルダウン（左）と時間入力枠（右）を横に並べる */
@@ -1180,6 +1172,33 @@
           width: calc(100vw - 96px - 16px - 3px - var(--board-scrollbar-w));
         }
         :root { --toolbar-h: 160px; }
+      }
+      /* ---------- スマホ縦画面：縦スクロール中の横ずれ防止と
+         追加・再編集ウィンドウの上寄せ ---------- */
+      @media (max-width: 639px) and (orientation: portrait) {
+        /* ブラウザに任せるのは縦方向のスクロール（とピンチズーム）
+           だけにする。これで縦スクロール中に指が少し斜めに動いても
+           横へずれることがなくなる。横のエリア移動は、はっきり
+           横向きに動かした時だけJS側で受け付けて手動でスライド
+           させる（下の「横スライドの方向判定」）。
+           JSが動かない・Pointer Eventsが使えない環境では横移動が
+           できなくなってしまうため、JSが付けたクラスがある時だけ
+           この指定を効かせる */
+        html.h-scroll-lock #board { touch-action: pan-y pinch-zoom; }
+        /* 手動で横スライドしている間はスナップを止め、指の動きに
+           そのまま追随させる（離した時に区切りへ合わせる） */
+        #board.h-dragging { scroll-snap-type: none; }
+        /* 「予定を追加」「予定を再編集」は画面の下ではなく上の方に
+           出す（下寄せだと操作しにくく、キーボードが出た時も
+           入力欄が見えにくいため）。上端には少し余白をあけ、
+           ノッチ等の分も足す */
+        #modal-backdrop {
+          align-items: flex-start;
+          padding-top: calc(12px + env(safe-area-inset-top, 0px));
+        }
+        #modal {
+          max-height: calc(100dvh - 22px - env(safe-area-inset-top, 0px));
+        }
       }
       @media (prefers-reduced-motion: reduce) {
         .tb-btn:active { transform: none; }
@@ -2476,6 +2495,161 @@ function jsonOut_(obj) {
         setTimeout(handleViewportResize, 350);
       });
 
+      /* ============ スマホ縦画面：横スライドの方向判定 ============ */
+      // 縦画面ではCSSでブラウザに任せるスクロールを縦方向だけに
+      // している（touch-action: pan-y）ため、縦スクロール中に指が
+      // 斜めに動いても横へずれることはない。その代わり横のエリア
+      // 移動はここで受け付ける。指の動きが「はっきり横向き」の
+      // 時だけ横スライドを始め、それ以外（縦向き・斜め・小さな
+      // 動き）では横へは一切動かさない。
+      // ・横の移動量が24px以上で、縦の移動量の1.8倍以上ある時に開始
+      // ・一度横スライドが始まったら、その指の間は横だけに固定
+      // ・縦スクロールが始まるとブラウザが pointercancel を出すため、
+      //   その指の途中で横スライドに切り替わることはない
+      // ・指を離したら、勢いも加味して一番近いエリアの区切りへ合わせる
+      if (window.PointerEvent) {
+        document.documentElement.classList.add("h-scroll-lock");
+      }
+      var H_ENGAGE_PX = 24;   // 横スライドを始めるのに必要な横の移動量
+      var H_RATIO = 1.8;      // 横の移動量が縦の何倍あれば横向きとみなすか
+      var hGesture = null;    // 進行中の指の動き
+      var suppressBoardClickUntil = 0;
+      function isPortraitPhone() {
+        return window.matchMedia(
+          "(max-width: 639px) and (orientation: portrait)").matches;
+      }
+      function hVelocity(g) {
+        // 直近100msほどの指の横速度（px/ms。左へ払うと負）
+        var s = g.samples;
+        if (s.length < 2) return 0;
+        var last = s[s.length - 1];
+        if (Date.now() - last.t > 90) return 0; // 止めてから離した
+        for (var i = s.length - 2; i >= 0; i--) {
+          if (last.t - s[i].t >= 60) {
+            return (last.x - s[i].x) / (last.t - s[i].t);
+          }
+        }
+        var first = s[0];
+        return last.t > first.t ? (last.x - first.x) / (last.t - first.t) : 0;
+      }
+      function settleHorizontal(g, useFlick) {
+        // 指を離した位置から、エリアの区切り（A〜Dの左端）へ合わせる
+        var cellW = narrowCellWidth();
+        if (!(cellW > 0)) {
+          boardEl.classList.remove("h-dragging");
+          return;
+        }
+        var projected = boardEl.scrollLeft;
+        if (useFlick) {
+          // 払う勢いの分だけ先の位置を見て、区切りを選ぶ
+          // （勢いだけで2エリア以上飛ばないよう上限を付ける）
+          var boost = -hVelocity(g) * 220;
+          var cap = cellW * 0.6;
+          if (boost > cap) boost = cap;
+          if (boost < -cap) boost = -cap;
+          projected += boost;
+        }
+        var index = Math.round(projected / cellW);
+        if (index < 0) index = 0;
+        if (index > 3) index = 3;
+        var target = index * cellW;
+        var reduce = window.matchMedia(
+          "(prefers-reduced-motion: reduce)").matches;
+        boardEl.scrollTo({
+          left: target,
+          behavior: reduce ? "auto" : "smooth"
+        });
+        // 区切りへ向かう動きが始まってからスナップを戻す
+        // （行き先自体が区切りなので、戻しても位置は変わらない）
+        requestAnimationFrame(function () {
+          boardEl.classList.remove("h-dragging");
+          syncAreaHeader();
+        });
+      }
+      boardEl.addEventListener("pointerdown", function (e) {
+        if (e.pointerType !== "touch" || !isPortraitPhone()) return;
+        if (hGesture) {
+          // 2本目の指が触れた（ピンチ等）。横スライド中なら
+          // 一番近い区切りへ合わせてから手放す
+          if (hGesture.engaged) settleHorizontal(hGesture, false);
+          hGesture = null;
+          return;
+        }
+        hGesture = {
+          id: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          anchorX: e.clientX,
+          anchorScrollLeft: boardEl.scrollLeft,
+          engaged: false,
+          rejected: false,
+          samples: [{ x: e.clientX, t: Date.now() }]
+        };
+      }, { passive: true });
+      boardEl.addEventListener("pointermove", function (e) {
+        var g = hGesture;
+        if (!g || e.pointerId !== g.id) return;
+        var now = Date.now();
+        g.samples.push({ x: e.clientX, t: now });
+        while (g.samples.length > 2 && now - g.samples[0].t > 140) {
+          g.samples.shift();
+        }
+        if (!g.engaged) {
+          if (g.rejected) return;
+          var dx = e.clientX - g.startX;
+          var dy = e.clientY - g.startY;
+          if (Math.abs(dy) >= H_ENGAGE_PX &&
+              Math.abs(dy) >= Math.abs(dx) * 1.2) {
+            // 縦向きの動きが先に大きくなった指では、後から
+            // 横へ曲がっても横スライドにはしない
+            g.rejected = true;
+            return;
+          }
+          if (Math.abs(dx) < H_ENGAGE_PX ||
+              Math.abs(dx) < Math.abs(dy) * H_RATIO) {
+            return; // まだ横向きとは言えない。横へは動かさない
+          }
+          // ここから横スライド開始。開始時点を基準にして、
+          // 判定に使った分だけ位置が跳ばないようにする
+          g.engaged = true;
+          g.anchorX = e.clientX;
+          g.anchorScrollLeft = boardEl.scrollLeft;
+          boardEl.classList.add("h-dragging");
+        }
+        boardEl.scrollLeft =
+          g.anchorScrollLeft - (e.clientX - g.anchorX);
+        syncAreaHeader();
+      }, { passive: true });
+      function endHorizontalGesture(e, cancelled) {
+        var g = hGesture;
+        if (!g || e.pointerId !== g.id) return;
+        hGesture = null;
+        if (!g.engaged) return;
+        if (!cancelled) {
+          // 最後の移動を取りこぼさないよう、離した位置も反映する
+          g.samples.push({ x: e.clientX, t: Date.now() });
+          boardEl.scrollLeft =
+            g.anchorScrollLeft - (e.clientX - g.anchorX);
+          // 横スライドの終わりに予定が押されたことにならないよう、
+          // 直後のクリックは1回だけ無効にする
+          suppressBoardClickUntil = Date.now() + 400;
+        }
+        settleHorizontal(g, !cancelled);
+      }
+      boardEl.addEventListener("pointerup", function (e) {
+        endHorizontalGesture(e, false);
+      }, { passive: true });
+      boardEl.addEventListener("pointercancel", function (e) {
+        endHorizontalGesture(e, true);
+      }, { passive: true });
+      boardEl.addEventListener("click", function (e) {
+        if (Date.now() < suppressBoardClickUntil) {
+          suppressBoardClickUntil = 0;
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+
       /* ================= 指定日へ移動（前日が一番上、指定日が2日目） ================= */
       // instant が true の時はなめらかスクロールをせず、その位置へ
       // 一気に合わせる（スプレッドシートの読み込み完了時の位置調整用）
@@ -2752,22 +2926,23 @@ function jsonOut_(obj) {
       fDate.addEventListener("input", hideRangeWarning);
       fDate.addEventListener("change", hideRangeWarning);
 
-      // エリア選択：追加画面では複数選択でき、選んだエリアすべてに同じ予定が入る。
-      // 編集画面では、その予定が入っているエリア1つだけを選ぶ（変更すると移動）。
+      // エリア選択：追加画面でも編集画面でも複数選択できる。
+      // 追加画面では選んだエリアすべてに同じ予定が入る。
+      // 編集画面では、その予定が入っているエリアが最初から選ばれており、
+      // 入っていなかったエリアを選ぶと保存時に同じ内容の予定が
+      // そのエリアへ自動的に追加される。入っていたエリアの選択を
+      // 外すと、そのエリアの予定だけが取り除かれる（最後の1つは
+      // 外せない。別のエリアを選んでから元のエリアを外せば移動になる）。
       // ボタンの文字は、連携設定で付けた表示タイトル（未設定ならA〜D）。
       var areaPicker = document.getElementById("areaPicker");
       var areaPickerHint = document.getElementById("areaPickerHint");
       var selectedAreas = ["A"];
-      var multiSelect = true;
       // エリア選択の下の説明。空の時は要素ごと隠して余白も残さない
       function setAreaPickerHint(text) {
         areaPickerHint.textContent = text || "";
         if (text) areaPickerHint.classList.remove("hidden");
         else areaPickerHint.classList.add("hidden");
       }
-      // 編集対象が複数エリアと連動している時は true。エリア表示を固定し、
-      // ボタンを押しても選択が変わらないようにする
-      var pickerLocked = false;
       // エリアボタンの文字は内側のラベルに入れる（長いタイトルが
       // はみ出す時に、先頭の数文字だけが見えるようにするため）
       function setPickerButtonLabel(btn, text) {
@@ -2785,7 +2960,7 @@ function jsonOut_(obj) {
         for (var i = 0; i < btns.length; i++) {
           var a = btns[i].getAttribute("data-area");
           var failed = isLoadFailed(a);
-          btns[i].disabled = failed || pickerLocked;
+          btns[i].disabled = failed;
           var labelText = failed ? areaTitle(a) + "（読み込み失敗）" : areaTitle(a);
           if (failed) {
             btns[i].classList.remove("selected");
@@ -2835,9 +3010,7 @@ function jsonOut_(obj) {
         while (btn && btn !== areaPicker && !btn.getAttribute("data-area")) btn = btn.parentNode;
         if (!btn || !btn.getAttribute("data-area")) return;
         var a = btn.getAttribute("data-area");
-        if (pickerLocked) return; // 連動中のエリア表示は固定で、変更できない
         if (isLoadFailed(a) || btn.disabled) return; // 読み込み失敗のエリアは選べない
-        if (!multiSelect) { setAreas([a]); return; }
         var idx = selectedAreas.indexOf(a);
         if (idx >= 0) {
           // 最後の1つは外せない（必ず1つ以上選ばれている状態を保つ）
@@ -2936,14 +3109,12 @@ function jsonOut_(obj) {
         // なってしまうため、開くたびに先頭に戻す
         document.getElementById("modal").scrollTop = 0;
       }
-      function closeModal() { backdrop.classList.add("hidden"); editingId = null; pickerLocked = false; }
+      function closeModal() { backdrop.classList.add("hidden"); editingId = null; }
       function openAdd() {
         editingId = null;
-        pickerLocked = false;
         modalTitle.textContent = "予定を追加";
         btnDelete.hidden = true;
         fDate.value = toKey(todayDate());
-        multiSelect = true;
         var failedNames = AREAS.filter(isLoadFailed).map(areaTitle);
         setAreaPickerHint(failedNames.length
           ? "読み込みに失敗したエリア（" + failedNames.join("、") + "）は選べません。"
@@ -2973,25 +3144,25 @@ function jsonOut_(obj) {
         modalTitle.textContent = "予定を再編集";
         btnDelete.hidden = false;
         fDate.value = e.date;
-        multiSelect = false;
         // この予定が他のエリアと連動しているか（同じ日時・内容の予定が
-        // 複数エリアにあるか）を調べる。連動している場合はエリア表示を
-        // 固定し、変更・削除は連動先すべてに一緒に反映される
+        // 複数エリアにあるか）を調べ、入っているエリアをすべて
+        // 選択状態にする。入っていなかったエリアを選ぶと、保存時に
+        // 同じ内容の予定がそのエリアへ自動的に追加される。
+        // 入っていたエリアの選択を外すと、そのエリアの予定だけが
+        // 取り除かれる
         var linked = linkedEventsOf(e);
-        pickerLocked = linked.length >= 2;
-        if (pickerLocked) {
+        var failedNamesE = AREAS.filter(isLoadFailed).map(areaTitle);
+        var failedNote = failedNamesE.length
+          ? "読み込みに失敗したエリア（" + failedNamesE.join("、") + "）は選べません。"
+          : "";
+        if (linked.length >= 2) {
           var linkedNames = linked.map(function (g) { return areaTitle(g.area); });
-          setAreaPickerHint("この予定は " + linkedNames.join("・") + " のエリアと連動しています。日付・時間・内容を変更すると、連動しているエリアの予定も一緒に変わります。エリアは変更できません。「予定削除」を押すと、連動しているエリアの予定も一緒に削除されます。");
-          applyAreaTitles();
-          setAreas(linked.map(function (g) { return g.area; }));
+          setAreaPickerHint("この予定は " + linkedNames.join("・") + " のエリアと連動しています。別のエリアを選ぶと、同じ内容の予定がそのエリアにも追加されます。選ばれているエリアを外すと、そのエリアの予定だけが取り除かれます。日付・時間・内容を変更すると、選ばれているエリアの予定が一緒に変わります。「予定削除」を押すと、連動しているエリアの予定も一緒に削除されます。" + failedNote);
         } else {
-          var failedNamesE = AREAS.filter(isLoadFailed).map(areaTitle);
-          setAreaPickerHint(failedNamesE.length
-            ? "読み込みに失敗したエリア（" + failedNamesE.join("、") + "）へは移動できません。"
-            : "");
-          applyAreaTitles();
-          setAreas([e.area]);
+          setAreaPickerHint("別のエリアを選ぶと、同じ内容の予定がそのエリアにも追加されます。選ばれているエリアを外すと、そのエリアの予定だけが取り除かれます。" + failedNote);
         }
+        applyAreaTitles();
+        setAreas(linked.map(function (g) { return g.area; }));
         var splitTime = splitTimeValue(e.time || "");
         fTime.value = splitTime.clock;
         fEndTime.value = normalizeEndTime(e.endTime);
@@ -3068,31 +3239,67 @@ function jsonOut_(obj) {
           var curEv = events[editingId];
           var group = linkedEventsOf(curEv);
           oldDate = curEv.date;
-          if (group.length >= 2) {
-            // 連動している予定：日付・時間・内容の変更を、連動先の
-            // 全エリアの予定へ一緒に反映する（エリアは変更できないので、
-            // 各予定は元のエリアのまま）。関係したエリアすべてを保存する
-            group.forEach(function (g) {
+          // 編集：保存後にこの予定が入るエリアは、選ばれているエリア。
+          // 既に入っていたエリアの予定はそのまま更新し、入っていなかった
+          // エリアには同じ内容の予定を自動的に追加する。選択を外した
+          // エリアの予定は、そのエリアから取り除く（別のエリアを選んで
+          // から元のエリアを外した場合は移動になる）。
+          // 関係したエリア（更新・追加・取り除きのすべて）を保存する
+          var existingByArea = {};
+          group.forEach(function (g) { existingByArea[g.area] = g; });
+          var removed = group.filter(function (g) { return targets.indexOf(g.area) < 0; });
+          var result = [];
+          targets.forEach(function (a) {
+            var g = existingByArea[a];
+            if (g) {
+              // 既に入っていたエリア：移動元の日も並び順を見直す
+              touch(a, oldDate);
+              result.push(g);
+              return;
+            }
+            // 追加先に、変更後の内容とまったく同じ予定が既にある場合は、
+            // 重ねて追加しない（そのエリアは変更なしなので保存も不要）
+            var duplicate = null;
+            for (var dupId in events) {
+              var x = events[dupId];
+              if (group.indexOf(x) >= 0) continue;
+              if (x.area === a && x.date === date && (x.time || "") === time &&
+                  normalizeEndTime(x.endTime) === normalizeEndTime(endTime) &&
+                  (x.title || "") === title && eventColor(x) === color) {
+                duplicate = x;
+                break;
+              }
+            }
+            if (duplicate) return;
+            if (removed.length) {
+              // 選択を外したエリアの予定を使い回す
+              // （移動の場合は予定のidがそのまま残る）
+              g = removed.shift();
               touch(g.area, oldDate);
-              touch(g.area, date);
-              g.date = date;
-              g.time = time;
-              g.endTime = endTime;
-              g.title = title;
-              g.color = color;
-            });
-          } else {
-            // 編集：その予定を、選ばれたエリア（1つ）で更新する。
-            // 移動元の日と移動先の日が、並び順を見直す対象になる
-            touch(curEv.area, oldDate);
-            touch(targets[0], date);
-            curEv.date = date;
-            curEv.area = targets[0];
-            curEv.time = time;
-            curEv.endTime = endTime;
-            curEv.title = title;
-            curEv.color = color;
-          }
+              g.area = a;
+            } else {
+              var addedId = newId();
+              g = { id: addedId, date: date, area: a, time: time, endTime: endTime, title: title, color: color };
+              events[addedId] = g;
+              setEventOrder(addedId);
+            }
+            result.push(g);
+          });
+          // 選択を外したまま残ったエリアの予定は取り除く
+          removed.forEach(function (g) {
+            touch(g.area, oldDate);
+            delete events[g.id];
+            delete eventOrder[g.id];
+          });
+          // 残った・追加された予定すべてに、変更後の内容を反映する
+          result.forEach(function (g) {
+            touch(g.area, date);
+            g.date = date;
+            g.time = time;
+            g.endTime = endTime;
+            g.title = title;
+            g.color = color;
+          });
         } else {
           // 追加：選ばれたエリアすべてに、同じ予定を1件ずつ追加する
           targets.forEach(function (a) {
