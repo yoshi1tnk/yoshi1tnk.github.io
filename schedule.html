@@ -1860,8 +1860,10 @@ function jsonOut_(obj) {
       var todayKey = toKey(todayDate());
       var tomorrowKey = toKey(addDays(parseKey(todayKey), 1));
       var dayAfterKey = toKey(addDays(parseKey(todayKey), 2));
-      // 天気アイコンを出す日の天気（日付キー → { kind, label, detail }）。
-      // 今日は現在の天気、明日・明後日は天気予報が入る。
+      // 天気アイコンを出す日の天気（日付キー → { kind, label, detail, isForecast }）。
+      // 今日は現在の天気（取得できない・判定できない時は代替として
+      // 今日の天気予報。isForecast が true になり、見出しは
+      // 「今日の天気予報」になる）、明日・明後日は天気予報が入る。
       // 取得できない・天気の種類が分からない日は入らず、
       // その日の月表示の行には何も表示しない
       var weatherByDate = {};
@@ -1977,7 +1979,8 @@ function jsonOut_(obj) {
         month.textContent = (d.getMonth() + 1) + "月";
         monthRow.appendChild(month);
         // 今日・明日・明後日の行だけ、月表示と同じ行の右端に
-        // 天気アイコンを出す（今日は現在の天気、明日・明後日は予報。
+        // 天気アイコンを出す（今日は現在の天気。取れない・判定できない
+        // 時は代替として今日の予報。明日・明後日は予報。
         // 天気を取得できていない・種類が分からない時は出さない）
         var wxData = weatherByDate[key];
         if (wxData && WEATHER_ICONS[wxData.kind]) {
@@ -1991,7 +1994,10 @@ function jsonOut_(obj) {
           // アイコンはSVG文字列（絵文字だとOSごとに絵柄が変わり、
           // iPhoneでは「霧」と「曇り」が見分けにくくなるため）
           wx.innerHTML = WEATHER_ICONS[wxData.kind];
-          var wxHeading = key === todayKey ? "今日の天気" :
+          // 今日でも、現在の天気の代替として予報を表示している時は
+          // 「今日の天気予報」とし、現在の天気ではないと分かるようにする
+          var wxHeading = key === todayKey ?
+            (wxData.isForecast ? "今日の天気予報" : "今日の天気") :
             key === tomorrowKey ? "明日の天気予報" : "明後日の天気予報";
           var wxLabel = wxHeading + "：" + wxData.label +
             (wxData.detail ? " " + wxData.detail : "");
@@ -3883,7 +3889,9 @@ function jsonOut_(obj) {
 
       /* ================= 天気アイコン（今日・明日・明後日） ================= */
       // 今日・明日・明後日の月表示と同じ行の右端に、天気をアイコンで出す。
-      // 今日は現在の天気、明日・明後日は天気予報。
+      // 今日は現在の天気で、現在の天気が取得できない・判定できない時は
+      // 代替として今日の天気予報を表示する（見出しは「今日の天気予報」）。
+      // 明日・明後日は天気予報。
       // 天気は wttr.in から取得する（APIキー不要で、接続元から
       // 現在地が推定されるため、位置情報の許可を求めない。
       // 予報は今日を含めて3日分まで取得できる）。
@@ -4105,23 +4113,29 @@ function jsonOut_(obj) {
             // Yahoo!天気ページにしておく（表示の更新より先に決める）
             applyWeatherLink(j.nearest_area && j.nearest_area[0]);
             var changed = [];
-            // 今日は現在の天気
+            // 今日は現在の天気。現在の天気が無い・判定できない時は
+            // ここでは入れず、下の予報処理で今日の天気予報を代替表示する
             var cur = j.current_condition && j.current_condition[0];
-            if (cur) {
-              var kind = weatherKindOf(parseInt(cur.weatherCode, 10), parseFloat(cur.windspeedKmph) || 0);
-              if (kind) { // 認識できない天気は表示しない
-                var temp = parseInt(cur.temp_C, 10);
-                weatherByDate[todayKey] = {
-                  kind: kind,
-                  label: WEATHER_LABELS[kind],
-                  detail: isNaN(temp) ? "" : temp + "℃"
-                };
-                changed.push(todayKey);
-              }
+            var curKind = cur ?
+              weatherKindOf(parseInt(cur.weatherCode, 10), parseFloat(cur.windspeedKmph) || 0) :
+              null;
+            if (curKind) {
+              var temp = parseInt(cur.temp_C, 10);
+              weatherByDate[todayKey] = {
+                kind: curKind,
+                label: WEATHER_LABELS[curKind],
+                detail: isNaN(temp) ? "" : temp + "℃",
+                isForecast: false
+              };
+              changed.push(todayKey);
             }
-            // 明日・明後日は天気予報（予報の日付が合う日だけ出す）
+            // 天気予報（予報の日付が合う日だけ出す）。明日・明後日は常に予報で、
+            // 今日分は現在の天気が表示できていない時だけ代替として使う
+            // （判定と最高・最低気温の表示は明日・明後日と同じ）
             (j.weather || []).forEach(function (day) {
-              if (!day || (day.date !== tomorrowKey && day.date !== dayAfterKey)) return;
+              if (!day) return;
+              var isTodayFallback = day.date === todayKey && !weatherByDate[todayKey];
+              if (!isTodayFallback && day.date !== tomorrowKey && day.date !== dayAfterKey) return;
               var fkind = forecastKindOf(day);
               if (!fkind) return; // 認識できない天気は表示しない
               var maxTemp = parseInt(day.maxtempC, 10);
@@ -4137,7 +4151,8 @@ function jsonOut_(obj) {
               weatherByDate[day.date] = {
                 kind: fkind,
                 label: WEATHER_LABELS[fkind],
-                detail: detail
+                detail: detail,
+                isForecast: true
               };
               changed.push(day.date);
             });
