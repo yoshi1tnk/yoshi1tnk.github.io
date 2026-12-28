@@ -20,7 +20,7 @@
         --sub: #3d3d3d;         /* 補助文字も濃いめ */
         --line: #9e9e9e;        /* エリアの区切り線 */
         --line-soft: #d6d6d6;
-        --blue: #0b5ed7;        /* 今日の丸 */
+        --blue: #0b5ed7;        /* 今日の行の枠と日付の文字 */
         --red: #d92323;         /* 今日バッジ */
         --accent: #0b5ed7;
         --accent-ink: #ffffff;
@@ -314,6 +314,25 @@
       /* 最後の日の下は大きな枠の下辺（1.5px）で閉じるため、
          日ごとの区切り線は重ねない */
       .day:last-child { border-bottom: none; }
+      /* 今日の行は、日付列からA〜Dまで横一列すべての枠を青い線にする。
+         日付列や各エリアのセルには地色があるため、行そのものの
+         borderでは線が隠れてしまう。そこで行の上に重なる疑似要素で
+         枠を描く（クリックは下の予定へそのまま通す）。
+         上下は2pxずつはみ出させ、前後の日の区切り線（2pxの灰色）を
+         青い線で覆って二重線にならないようにする。
+         狭い画面でエリアを横スライドしても、上下の青い線は
+         左に固定される日付列の上にも続いて見える */
+      .day.is-today::after {
+        content: "";
+        position: absolute;
+        top: -2px;
+        right: 0;
+        bottom: -2px;
+        left: 0;
+        border: 3px solid var(--blue);
+        z-index: 6;
+        pointer-events: none;
+      }
       .datecell {
         flex: 0 0 96px;
         width: 96px;
@@ -351,10 +370,10 @@
         height: 34px;
         font-size: 23px;
         font-weight: 700;
-        border: 2.5px solid transparent;
-        border-radius: 50%;
       }
-      .dnum.today { border-color: var(--blue); color: var(--blue); }
+      /* 今日の日付は青文字だけにし、青丸は付けない
+         （今日であることは行全体の青い枠で示す） */
+      .dnum.today { color: var(--blue); }
       .dnum, .dow { flex: 0 0 auto; }
       .dow { font-size: 15px; font-weight: 700; }
       .dow.sat { color: var(--sat); }
@@ -1003,7 +1022,7 @@
       .jump-day.other.sat { color: #5b7fa6; }
       .jump-day.other.sun { color: #a85b5b; }
       .jump-day:hover { background: #e3e3e3; }
-      /* 今日は予定表と同じ青い丸（輪郭）で示す */
+      /* 今日は青い輪郭と青文字で示す */
       .jump-day.today { border-color: var(--blue); color: var(--blue); }
       /* 最後に選んだ日は青く塗る。今日でもある時は内側に白い線を入れて
          両方が分かるようにする */
@@ -2458,7 +2477,9 @@ function jsonOut_(obj) {
       });
 
       /* ================= 指定日へ移動（前日が一番上、指定日が2日目） ================= */
-      function scrollToDate(target) {
+      // instant が true の時はなめらかスクロールをせず、その位置へ
+      // 一気に合わせる（スプレッドシートの読み込み完了時の位置調整用）
+      function scrollToDate(target, instant) {
         var key = toKey(target);
         if (target < addDays(rangeStart, 2) || target > addDays(rangeEnd, -2)) {
           renderRange(addDays(target, -45), addDays(target, 105));
@@ -2473,8 +2494,15 @@ function jsonOut_(obj) {
         // 移動の途中で画面を回転させても移動先の日付が表示されるよう、
         // 移動先（前日が一番上）を表示中の日付として先に覚えておく
         viewAnchor = { key: prev.getAttribute("data-date"), offset: 3 };
-        programmaticAnchor = { top: top, until: Date.now() + 2000 };
-        boardEl.scrollTo({ top: top, behavior: reduce ? "auto" : "smooth" });
+        if (instant === true) {
+          // 一気に合わせる場合は移動の途中がないため、移動先の固定は
+          // しない（その後のスクロールで表示中の日付を覚え直せる）
+          programmaticAnchor = null;
+          boardEl.scrollTo({ top: top, behavior: "auto" });
+        } else {
+          programmaticAnchor = { top: top, until: Date.now() + 2000 };
+          boardEl.scrollTo({ top: top, behavior: reduce ? "auto" : "smooth" });
+        }
       }
       /* ================= 日付指定カレンダー ================= */
       // ブラウザ標準の日付入力は、PCでは「削除」「今日」、スマホでは
@@ -2555,19 +2583,21 @@ function jsonOut_(obj) {
         btnJump.focus({ preventScroll: true });
       }
       // 指定した日へ移動し、その日を「最後に選んだ日」として覚える
-      function jumpToDate(d) {
+      function jumpToDate(d, instant) {
         jumpSelectedDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
         jumpCursorDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-        scrollToDate(jumpSelectedDate);
+        scrollToDate(jumpSelectedDate, instant);
       }
       // 今日へ移動する（画面上の「今日」ボタンと、カレンダーの
       // 「今日」ボタンで共通。カレンダーの「今日」は今日の日付を
-      // 選んだのと同じ動きになる）
-      function goToday() {
+      // 選んだのと同じ動きになる）。
+      // instant が true の時はなめらかスクロールをせず一気に合わせる
+      // （スプレッドシートの読み込み完了時の位置調整用）
+      function goToday(instant) {
         todayKey = toKey(todayDate());
-        jumpToDate(todayDate());
+        jumpToDate(todayDate(), instant === true);
       }
-      document.getElementById("btnToday").addEventListener("click", goToday);
+      document.getElementById("btnToday").addEventListener("click", function () { goToday(); });
       btnJump.addEventListener("click", openJumpCalendar);
       // 「キャンセル」はカレンダーを閉めるだけ（移動しない）
       document.getElementById("btnJumpCancel").addEventListener("click", closeJumpCalendar);
@@ -3396,9 +3426,29 @@ function jsonOut_(obj) {
             return null;
           });
       }
+      // 読み込み中のエリア数。全エリアの読み込みが終わった時点で、
+      // まずは今日の情報が表示される位置へ合わせる。
+      // 起動直後の位置合わせは予定が入る前の高さで計算されるため、
+      // 読み込みで各日の高さが変わると表示位置が今日からずれてしまう。
+      // そのため、読み込み完了後（失敗したエリアも含め、全エリア分が
+      // 終わった時）に、予定が入った状態の高さで位置を合わせ直す
+      var pendingGasLoads = 0;
       function loadFromGas(area, done, preserveLocalWhenEmpty) {
         var cfg = gasConfigs[area];
         if (!cfg) { loadFailed[area] = false; gasOutdated[area] = false; gasSchemaVersion[area] = null; failReason[area] = null; if (done) done(false, 0); return; }
+        pendingGasLoads++;
+        var finished = false;
+        function finish(ok, count) {
+          if (finished) return;
+          finished = true;
+          if (done) done(ok, count);
+          pendingGasLoads--;
+          if (pendingGasLoads > 0) return;
+          // 全エリアの読み込みが終わったら、今日が2日目（前日が
+          // 一番上）に来る位置へ一気に合わせる。描き直した内容が
+          // 画面に反映されてから測るため、次の描画で合わせる
+          requestAnimationFrame(function () { goToday(true); });
+        }
         setAreaStatus(area, "読み込み中…");
         fetch(gasUrlWithParams(area))
           .then(function (res) {
@@ -3443,7 +3493,7 @@ function jsonOut_(obj) {
               setAreaStatus(area, "連携中");
             }
             if (typeof renderPickerSelection === "function") renderPickerSelection();
-            if (done) done(true, loaded.length);
+            finish(true, loaded.length);
           })
           .catch(function (err) {
             loadFailed[area] = true;
@@ -3453,7 +3503,7 @@ function jsonOut_(obj) {
             // 失敗したエリアは予定を出さず、失敗メッセージと理由だけを表示する
             if (rangeStart && rangeEnd) renderRange(rangeStart, rangeEnd);
             if (typeof renderPickerSelection === "function") renderPickerSelection();
-            if (done) done(false, 0);
+            finish(false, 0);
           });
       }
       // エリアごとに、そのエリアの予定だけをそのエリアのスプレッドシートへ保存する
@@ -4175,7 +4225,11 @@ function jsonOut_(obj) {
       AREAS.forEach(function (a) { if (gasConfigs[a]) loadFromGas(a); });
       // 天気アイコン（今日・明日・明後日）を取得する（失敗しても表示なしで続行する）
       fetchWeather();
-      // 起動時は大枠の中で「前日が一番上、今日が2日目」になる位置へ
+      // 起動時は大枠の中で「前日が一番上、今日が2日目」になる位置へ。
+      // 連携エリアがある場合は読み込みで各日の高さが変わって位置が
+      // ずれるため、全エリアの読み込み完了時にもう一度合わせ直す
+      // （loadFromGas 側）。ここでの位置合わせは読み込みが終わるまでの
+      // 仮の表示位置になる
       requestAnimationFrame(function () {
         var prev = document.getElementById("day-" + toKey(addDays(t0, -1)));
         if (prev) {
