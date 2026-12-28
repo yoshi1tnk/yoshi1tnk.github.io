@@ -941,6 +941,24 @@
         line-height: 1.55;
       }
       #modal .modal-warning.hidden { display: none; }
+      /* 「予定の内容」が空欄のまま保存しようとした時の警告。
+         入力欄のすぐ下に出し、入力欄の枠も赤くして場所が分かるようにする */
+      #modal .field-error {
+        border: 2px solid var(--red);
+        background: #fdecec;
+        color: #7a0c0c;
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin: 8px 0 0;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.55;
+      }
+      #modal .field-error.hidden { display: none; }
+      #modal .field input[type="text"].is-invalid {
+        border-color: var(--red);
+        background: #fff5f5;
+      }
       #modal .modal-actions { gap: 6px; margin-top: 12px; }
       #modal .modal-actions button {
         min-height: 44px;
@@ -1339,7 +1357,8 @@
                 <button type="button" class="color-dot color-orange" data-color="orange" role="radio" aria-checked="false" aria-label="オレンジ" title="オレンジ"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
               </div>
             </div>
-            <input type="text" id="fTitle" placeholder="例：読み聞かせ" autocomplete="off" />
+            <input type="text" id="fTitle" placeholder="例：読み聞かせ" autocomplete="off" aria-describedby="titleWarning" />
+            <p id="titleWarning" class="field-error hidden" role="alert"></p>
           </div>
           <div class="modal-actions">
             <button type="button" id="btnDelete" class="delete" hidden>予定削除</button>
@@ -2958,6 +2977,30 @@ function jsonOut_(obj) {
       // 日付を直し始めたら警告は一旦消す（保存時に再チェックする）
       fDate.addEventListener("input", hideRangeWarning);
       fDate.addEventListener("change", hideRangeWarning);
+      // 「予定の内容」が空欄（空白だけの場合も含む）のまま保存しようと
+      // した時の警告。警告を出して登録せず、画面は開いたままにして
+      // そのまま入力できるようにする（追加・再編集とも）
+      var titleWarningEl = document.getElementById("titleWarning");
+      function hideTitleWarning() {
+        if (titleWarningEl) {
+          titleWarningEl.textContent = "";
+          titleWarningEl.classList.add("hidden");
+        }
+        fTitle.classList.remove("is-invalid");
+        fTitle.removeAttribute("aria-invalid");
+      }
+      function showTitleWarning() {
+        if (titleWarningEl) {
+          titleWarningEl.textContent = "「予定の内容」が空欄です。内容を入力してから保存してください。空欄のままでは登録できません。";
+          titleWarningEl.classList.remove("hidden");
+        }
+        fTitle.classList.add("is-invalid");
+        fTitle.setAttribute("aria-invalid", "true");
+      }
+      // 内容を入力したら警告を消す（空白だけの間は警告を残す）
+      fTitle.addEventListener("input", function () {
+        if (fTitle.value.replace(/^\s+|\s+$/g, "")) hideTitleWarning();
+      });
 
       // エリア選択：追加画面でも編集画面でも複数選択できる。
       // 追加画面では選んだエリアすべてに同じ予定が入る。
@@ -3167,6 +3210,7 @@ function jsonOut_(obj) {
         colorBeforeRest = null;
         setColor("black");
         syncColorForTitle();
+        hideTitleWarning();
         hideRangeWarning();
         updateEditWarning();
         openModal();
@@ -3206,6 +3250,7 @@ function jsonOut_(obj) {
         colorBeforeRest = null;
         setColor(eventColor(e));
         syncColorForTitle();
+        hideTitleWarning();
         hideRangeWarning();
         updateEditWarning();
         openModal();
@@ -3240,7 +3285,16 @@ function jsonOut_(obj) {
         ev.preventDefault();
         var date = fDate.value;
         var title = fTitle.value.replace(/^\s+|\s+$/g, "");
-        if (!date || !title) { fTitle.focus(); return; }
+        // 「予定の内容」が空欄（空白だけの場合も含む）の時は、
+        // 警告を表示して登録しない（追加・再編集とも。既存の予定も
+        // 変更されず、そのまま残る。画面は開いたままにする）
+        if (!title) {
+          showTitleWarning();
+          fTitle.focus({ preventScroll: true });
+          return;
+        }
+        hideTitleWarning();
+        if (!date) { fDate.focus({ preventScroll: true }); return; }
         // 保存期間（本日から2年前〜2年後）の範囲外の日付は、
         // 警告を表示して保存しない（追加・変更とも。既存の予定も
         // 変更されず、そのまま残る。画面は開いたままにする）
