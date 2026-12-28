@@ -342,8 +342,21 @@
         left: 0;
         z-index: 5;
         text-align: left;
+        /* 日付部分をクリック／タッチすると、その日付で
+           「予定を追加」画面が開く */
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-user-select: none;
+        user-select: none;
       }
       .day.off .datecell, .day.off .slot-cell { background: var(--bg-pink); }
+      /* 押せることが分かるよう、重ねた時と押した時に少し暗くする
+         （平日・土日祝どちらの背景色でも同じ見え方になるよう
+         明るさで調整する） */
+      @media (hover: hover) {
+        .datecell:hover { filter: brightness(0.96); }
+      }
+      .datecell:active { filter: brightness(0.93); }
       .day.off .event { background: var(--bg-pink); }
       /* 月表示の行。天気アイコンはこの行の右端に置く */
       .d-month-row {
@@ -2069,6 +2082,26 @@ function jsonOut_(obj) {
           badge.textContent = "今日";
           dc.appendChild(badge);
         }
+        // 日付部分をクリック／タッチすると、その日付が入った状態で
+        // 「予定を追加」画面を開く。天気アイコン（Yahoo!天気への
+        // リンク）を押した時は、そちらを優先して追加画面は開かない。
+        // 横スライドの終わりのクリックはボード側で止められ、
+        // 縦スクロールの終わりはブラウザがクリックを出さないため、
+        // スクロール操作で誤って開くことはない
+        dc.title = (d.getMonth() + 1) + "月" + d.getDate() + "日に予定を追加";
+        dc.setAttribute("role", "button");
+        dc.setAttribute("aria-label", dc.title);
+        // 日付は150日分並ぶため、Tabキーでの移動先には入れない
+        // （予定の追加自体は＋ボタンからキーボードでも行える）
+        dc.tabIndex = -1;
+        dc.addEventListener("click", function (ev) {
+          var t = ev.target;
+          while (t && t !== dc) {
+            if (t.tagName === "A" || t.tagName === "BUTTON") return;
+            t = t.parentNode;
+          }
+          openAdd(key);
+        });
         row.appendChild(dc);
 
         var areas = document.createElement("div");
@@ -3110,11 +3143,16 @@ function jsonOut_(obj) {
         document.getElementById("modal").scrollTop = 0;
       }
       function closeModal() { backdrop.classList.add("hidden"); editingId = null; }
-      function openAdd() {
+      // dateKey を渡すと、その日付が入った状態で開く（日付部分を
+      // クリック／タッチした時）。渡さない時（＋ボタン）は今日の日付。
+      // ＋ボタンからはクリックイベントがそのまま渡ってくるため、
+      // 日付の形をした文字列の時だけ使う
+      function openAdd(dateKey) {
         editingId = null;
         modalTitle.textContent = "予定を追加";
         btnDelete.hidden = true;
-        fDate.value = toKey(todayDate());
+        fDate.value = (typeof dateKey === "string" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) ? dateKey : toKey(todayDate());
         var failedNames = AREAS.filter(isLoadFailed).map(areaTitle);
         setAreaPickerHint(failedNames.length
           ? "読み込みに失敗したエリア（" + failedNames.join("、") + "）は選べません。"
