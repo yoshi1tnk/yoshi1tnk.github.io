@@ -3155,12 +3155,9 @@ function jsonOut_(obj) {
         var failedNote = failedNamesE.length
           ? "読み込みに失敗したエリア（" + failedNamesE.join("、") + "）は選べません。"
           : "";
-        if (linked.length >= 2) {
-          var linkedNames = linked.map(function (g) { return areaTitle(g.area); });
-          setAreaPickerHint("この予定は " + linkedNames.join("・") + " のエリアと連動しています。別のエリアを選ぶと、同じ内容の予定がそのエリアにも追加されます。選ばれているエリアを外すと、そのエリアの予定だけが取り除かれます。日付・時間・内容を変更すると、選ばれているエリアの予定が一緒に変わります。「予定削除」を押すと、連動しているエリアの予定も一緒に削除されます。" + failedNote);
-        } else {
-          setAreaPickerHint("別のエリアを選ぶと、同じ内容の予定がそのエリアにも追加されます。選ばれているエリアを外すと、そのエリアの予定だけが取り除かれます。" + failedNote);
-        }
+        // エリア追加・取り除きの説明文は出さない。読み込みに
+        // 失敗したエリアがある時だけ、その注意を表示する
+        setAreaPickerHint(failedNote);
         applyAreaTitles();
         setAreas(linked.map(function (g) { return g.area; }));
         var splitTime = splitTimeValue(e.time || "");
