@@ -514,6 +514,10 @@
       .event.color-blue .time, .event.color-blue .title { color: #005aff; }
       .event.color-green .time, .event.color-green .title { color: #00913a; }
       .event.color-orange .time, .event.color-orange .title { color: #f06400; }
+      /* 紫は青（色相219度）と赤（355度）のほぼ中間（278度）で、
+         どちらとも混同しにくい鮮やかな色。薄いグレーや土日祝の
+         淡いピンクの上でも読める濃さにしてある */
+      .event.color-purple .time, .event.color-purple .title { color: #8b00d9; }
       /* 予定の内容が「休み」のものは、淡い赤の角丸背景に赤文字で表示する
          （土日祝の淡いピンク背景の上でも分かるよう、薄い赤の縁も付ける） */
       .event.is-rest .time { color: #e60012; }
@@ -894,7 +898,9 @@
         min-width: 0;
       }
       #modal .title-label-row label { margin: 0; flex: 0 0 auto; }
-      .color-picker { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 2px; min-width: 0; }
+      /* 色の丸が6つになっても「予定の内容」の文字の横に1列で収まるよう、
+         丸同士の間隔は8pxにしている */
+      .color-picker { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 2px; min-width: 0; }
       .color-picker .color-dot {
         width: 26px;
         height: 26px;
@@ -924,6 +930,7 @@
       .color-picker .color-dot.color-blue { background: #005aff; }
       .color-picker .color-dot.color-green { background: #00913a; }
       .color-picker .color-dot.color-orange { background: #f06400; }
+      .color-picker .color-dot.color-purple { background: #8b00d9; }
       /* 内容が「休み」の時は赤に固定され、他の色は選べない */
       .color-picker.is-forced .color-dot { cursor: not-allowed; }
       .color-picker.is-forced .color-dot:not(.color-red) { opacity: 0.35; }
@@ -1346,6 +1353,7 @@
                 <button type="button" class="color-dot color-blue" data-color="blue" role="radio" aria-checked="false" aria-label="青" title="青"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
                 <button type="button" class="color-dot color-green" data-color="green" role="radio" aria-checked="false" aria-label="緑" title="緑"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
                 <button type="button" class="color-dot color-orange" data-color="orange" role="radio" aria-checked="false" aria-label="オレンジ" title="オレンジ"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
+                <button type="button" class="color-dot color-purple" data-color="purple" role="radio" aria-checked="false" aria-label="紫" title="紫"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg></button>
               </div>
             </div>
             <input type="text" id="fTitle" placeholder="例：読み聞かせ" autocomplete="off" aria-describedby="titleWarning" />
@@ -1459,6 +1467,7 @@
           <p>終了時間はシートのF列（<strong>endTime</strong>）、文字色は末尾のG列（<strong>color</strong>）に入ります。シートの列を手作業で増やす必要はありません。今ある予定は、F列が空欄＝終了時間なし、G列が空欄＝黒（内容が「休み」の予定は赤）として、そのまま引き継がれます。見出しは最初の保存で自動的に7列になります。</p>
           <p><strong>作業の順番：</strong>まず連携中の全エリアのApps Scriptを下の新しいコードに貼り替え、新しいバージョンで再デプロイしてください（「デプロイを管理」から既存デプロイのバージョンを上げればURLは変わりません）。その後にこのHTMLを使ってください。順番が逆だと、古いコードが終了時間と文字色を保存せず、消えてしまいます。</p>
           <p>終了時間や文字色を入れ始めた後は、古いHTMLファイルで保存しないでください。古いHTMLで保存すると、終了時間と文字色の列が空欄で上書きされてしまいます。</p>
+          <p>文字色の<strong>紫</strong>も、既存のG列（color）にそのまま入ります。すでに文字色対応のコードへ更新済みのエリアでは、紫のためにApps Scriptを貼り替えたり再デプロイしたりする必要はありません。ただし、紫の予定を紫のない古いHTMLで開いて保存すると、紫が黒に変わってしまうのでご注意ください。</p>
           <p><strong>コードを貼り替えただけでは反映されません。</strong>貼り替えて保存した後、「デプロイを管理」→編集（鉛筆アイコン）→バージョンで「新しいバージョン」を選んで「デプロイ」を押してください。「新しいデプロイ」を作った場合はURLが新しくなるので、連携設定のウェブアプリURLも新しいものに入力し直してください。旧バージョンのまま終了時間や黒以外の文字色を保存しようとすると、この画面に警告が出て「保存しました」とは表示されません。Apps Scriptを更新した後は、予定を開いて保存し直してください。</p>
         </div>
         <div class="approval-guide">
@@ -1840,16 +1849,18 @@ function jsonOut_(obj) {
         return pad(+m[1]) + ":" + pad(+m[2]);
       }
       // 文字色は black（黒）/ red（赤）/ blue（青）/ green（緑）/
-      // orange（オレンジ）の5色で、スプレッドシートでは末尾のG列
-      // （color）に入る。空欄や読めない値は標準の黒にする
+      // orange（オレンジ）/ purple（紫）の6色で、スプレッドシートでは
+      // 末尾のG列（color）に入る。紫も既存のcolor列にそのまま入るため、
+      // 文字色対応済み（schemaVersion 3）のApps Scriptなら再デプロイは
+      // 不要。空欄や読めない値は標準の黒にする
       // （既存データの引き継ぎ用。シートに「青」のように日本語で
       // 書かれていても読み取る）。内容が「休み」の予定は、
       // 保存値にかかわらず常に赤にする
       function normalizeColor(v) {
         var s = String(v || "").replace(/^\s+|\s+$/g, "");
-        var ja = { "黒": "black", "赤": "red", "青": "blue", "緑": "green", "オレンジ": "orange" };
+        var ja = { "黒": "black", "赤": "red", "青": "blue", "緑": "green", "オレンジ": "orange", "紫": "purple" };
         if (ja[s]) return ja[s];
-        return ["black", "red", "blue", "green", "orange"].indexOf(s) >= 0 ? s : "black";
+        return ["black", "red", "blue", "green", "orange", "purple"].indexOf(s) >= 0 ? s : "black";
       }
       function eventColor(e) {
         return isRestEvent(e) ? "red" : normalizeColor(e && e.color);
