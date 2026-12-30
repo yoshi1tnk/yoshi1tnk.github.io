@@ -877,16 +877,50 @@
         color: #5f5f5f;
         cursor: not-allowed;
       }
-      /* コピー／ペーストできたことの小さな知らせ（見出し行のすぐ下） */
-      #modal .copy-paste-status {
-        margin: -6px 0 12px;
-        font-size: 13px;
-        font-weight: 700;
-        line-height: 1.45;
-        color: var(--accent);
-        text-align: right;
+      /* コピー／ペーストが完了したら、説明文ではなくアイコンの
+         左にチェックマークだけを表示する。チェックの場所は
+         最初から確保しておき、表示・非表示は visibility で
+         切り替えるため、チェックが出てもアイコンの位置や
+         ウィンドウの高さはずれない。チェックはボタンの外に
+         置くので、クリック／タッチの反応エリア（48×44px）も
+         従来のまま変わらない */
+      #modal .copy-paste-wrap {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
       }
-      #modal .copy-paste-status.hidden { display: none; }
+      #modal .copy-paste-check {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 44px;
+        /* ボタン内のアイコン（左端から12pxの位置）との間隔が
+           空きすぎないよう、少しだけボタン側へ寄せる */
+        margin-right: -4px;
+        color: #0b7a2e;
+      }
+      #modal .copy-paste-check svg {
+        display: block;
+        width: 22px;
+        height: 22px;
+        visibility: hidden;
+      }
+      #modal .copy-paste-check.shown svg { visibility: visible; }
+      /* 読み上げ専用の完了文（画面には出さない） */
+      #modal .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        border: 0;
+        white-space: nowrap;
+      }
       #modal .field { margin-bottom: 12px; }
       #modal .field label { font-size: 14px; margin-bottom: 5px; }
       /* 日付・開始時間・終了時間は、左に項目名、右に入力枠の横並び。
@@ -1388,13 +1422,21 @@
                切り替わる。ボタン内に文字は置かず、意味は title と
                読み上げラベルで伝える。コピーした内容はページの
                メモリ内だけに一時保存し、起動直後は空なので
-               「ペースト」は押せない状態から始まる -->
-          <button type="button" id="btnCopyPaste" data-mode="paste" disabled title="まだコピーした内容がありません。再編集ウィンドウの「コピー」で一時保存してください" aria-label="ペースト（まだコピーした内容がありません）">
-            <svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1Zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z"></path></svg>
-            <svg class="icon-paste" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 3h-4.2A3 3 0 0 0 12 1.2 3 3 0 0 0 9.2 3H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm-7-.5A1.5 1.5 0 1 1 10.5 4 1.5 1.5 0 0 1 12 2.5Zm1 15.2-3.6-3.6 1.4-1.4 2.2 2.2V9h2v6.3l2.2-2.2 1.4 1.4L13 17.7Z"></path></svg>
-          </button>
+               「ペースト」は押せない状態から始まる。
+               完了したら説明文は出さず、アイコンの左のチェック
+               マークだけを表示する（読み上げ用の完了文は
+               画面に出ない形で添える） -->
+          <div class="copy-paste-wrap">
+            <span id="copyPasteCheck" class="copy-paste-check" role="status" aria-live="polite">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5 9.5 18 20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              <span id="copyPasteCheckText" class="visually-hidden"></span>
+            </span>
+            <button type="button" id="btnCopyPaste" data-mode="paste" disabled title="まだコピーした内容がありません。再編集ウィンドウの「コピー」で一時保存してください" aria-label="ペースト（まだコピーした内容がありません）">
+              <svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1Zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z"></path></svg>
+              <svg class="icon-paste" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 3h-4.2A3 3 0 0 0 12 1.2 3 3 0 0 0 9.2 3H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm-7-.5A1.5 1.5 0 1 1 10.5 4 1.5 1.5 0 0 1 12 2.5Zm1 15.2-3.6-3.6 1.4-1.4 2.2 2.2V9h2v6.3l2.2-2.2 1.4 1.4L13 17.7Z"></path></svg>
+            </button>
+          </div>
         </div>
-        <p id="copyPasteStatus" class="copy-paste-status hidden" role="status" aria-live="polite"></p>
         <div id="editWarning" class="modal-warning hidden" role="alert"></div>
         <div id="rangeWarning" class="modal-warning hidden" role="alert"></div>
         <form id="eventForm">
@@ -3112,34 +3154,30 @@ function jsonOut_(obj) {
       fTitle.addEventListener("input", syncColorForTitle);
 
       // 「コピー」／「ペースト」：再編集ウィンドウの右上の「コピー」で、
-      // その時点で表示・編集中の「日付以外の内容」（選択エリア、
-      // 開始時間の時間帯と時刻、終了時間、予定の内容、文字色）を
+      // その時点で表示・編集中の「日付とエリア以外の内容」
+      // （開始時間の時間帯と時刻、終了時間、予定の内容、文字色）を
       // ページのメモリ内だけに一時保存する。localStorageや
       // スプレッドシートへは保存しないため、起動直後は空（null）で、
       // ページを読み込み直すと消える。追加ウィンドウの右上の
-      // 「ペースト」を押すと、日付だけはその時に入っている内容を
-      // 保持したまま、それ以外を一時保存の内容へ置き換える。
+      // 「ペースト」を押すと、日付と選択エリアはその時に入っている
+      // 内容を保持したまま、それ以外を一時保存の内容へ置き換える。
       // まだコピーしていない間は「ペースト」は押せない状態にする
       var copiedEventFields = null;
       var btnCopyPaste = document.getElementById("btnCopyPaste");
-      var copyPasteStatusEl = document.getElementById("copyPasteStatus");
-      var copyPasteStatusTimer = null;
-      function hideCopyPasteStatus() {
-        if (copyPasteStatusTimer) {
-          clearTimeout(copyPasteStatusTimer);
-          copyPasteStatusTimer = null;
-        }
-        if (copyPasteStatusEl) {
-          copyPasteStatusEl.textContent = "";
-          copyPasteStatusEl.classList.add("hidden");
-        }
+      var copyPasteCheckEl = document.getElementById("copyPasteCheck");
+      var copyPasteCheckTextEl = document.getElementById("copyPasteCheckText");
+      // 完了の知らせは説明文ではなく、アイコンの左のチェック
+      // マークだけにする。チェックの場所は最初から確保して
+      // あるため、表示してもアイコン位置やウィンドウの高さは
+      // ずれない。完了文は読み上げ専用（画面には出ない）で、
+      // ウィンドウを開き直すとチェックも完了文も消える
+      function hideCopyPasteCheck() {
+        if (copyPasteCheckEl) copyPasteCheckEl.classList.remove("shown");
+        if (copyPasteCheckTextEl) copyPasteCheckTextEl.textContent = "";
       }
-      function showCopyPasteStatus(text) {
-        if (!copyPasteStatusEl) return;
-        if (copyPasteStatusTimer) clearTimeout(copyPasteStatusTimer);
-        copyPasteStatusEl.textContent = text;
-        copyPasteStatusEl.classList.remove("hidden");
-        copyPasteStatusTimer = setTimeout(hideCopyPasteStatus, 3000);
+      function showCopyPasteCheck(text) {
+        if (copyPasteCheckEl) copyPasteCheckEl.classList.add("shown");
+        if (copyPasteCheckTextEl) copyPasteCheckTextEl.textContent = text;
       }
       // 見出し右上のアイコンボタンを、再編集時はコピー（重なった
       // 2枚の紙）、追加時はペースト（クリップボードに下向き矢印）
@@ -3151,28 +3189,24 @@ function jsonOut_(obj) {
         if (editingId) {
           btnCopyPaste.setAttribute("data-mode", "copy");
           btnCopyPaste.disabled = false;
-          btnCopyPaste.title = "日付以外の内容（エリア・開始時間・終了時間・予定の内容・文字色）を一時保存します";
-          btnCopyPaste.setAttribute("aria-label", "コピー（日付以外の内容を一時保存）");
+          btnCopyPaste.title = "日付とエリア以外の内容（開始時間・終了時間・予定の内容・文字色）を一時保存します";
+          btnCopyPaste.setAttribute("aria-label", "コピー（日付とエリア以外の内容を一時保存）");
         } else {
           btnCopyPaste.setAttribute("data-mode", "paste");
           btnCopyPaste.disabled = !copiedEventFields;
           btnCopyPaste.title = copiedEventFields
-            ? "コピーした内容（日付以外）を貼り付けます。日付は今入っている内容のままです"
+            ? "コピーした内容（日付とエリア以外）を貼り付けます。日付とエリアは今入っている内容のままです"
             : "まだコピーした内容がありません。再編集ウィンドウの「コピー」で一時保存してください";
           btnCopyPaste.setAttribute("aria-label", copiedEventFields
-            ? "ペースト（コピーした内容を貼り付け、日付はそのまま）"
+            ? "ペースト（コピーした内容を貼り付け、日付とエリアはそのまま）"
             : "ペースト（まだコピーした内容がありません）");
         }
       }
       btnCopyPaste.addEventListener("click", function () {
         if (editingId) {
           // 再編集ウィンドウで現在表示・編集中の値をそのまま写す
-          // （保存前の変更も含む）。日付は含めない。
-          // 読み込み失敗などで選択できないエリアは含めない
+          // （保存前の変更も含む）。日付と選択エリアは含めない
           copiedEventFields = {
-            areas: getAreas().filter(function (a) {
-              return AREAS.indexOf(a) >= 0 && !isLoadFailed(a);
-            }),
             period: selectedPeriod || "",
             time: fTime.value || "",
             endTime: fEndTime.value || "",
@@ -3183,29 +3217,13 @@ function jsonOut_(obj) {
             colorBeforeRest: colorBeforeRest
           };
           updateCopyPasteButton();
-          showCopyPasteStatus("コピーしました（日付以外の内容を一時保存）");
+          showCopyPasteCheck("コピーしました");
           return;
         }
-        // 追加ウィンドウ：日付は今入っている内容を保持し、
-        // それ以外を一時保存の内容へ置き換える
+        // 追加ウィンドウ：日付と選択エリアは今入っている内容を
+        // 保持し、それ以外を一時保存の内容へ置き換える
         if (!copiedEventFields) return;
         var copied = copiedEventFields;
-        // コピー後に読み込み失敗になったエリアなど、今選択できない
-        // エリアは外す。全部外れてしまった時は、追加ウィンドウを
-        // 開いた時と同じく選択できる先頭のエリアにする
-        // （選択できるエリアが1つも無い時は未選択のままで、
-        // 保存ボタンも押せない状態になる）
-        var pasteAreas = (copied.areas || []).filter(function (a) {
-          return AREAS.indexOf(a) >= 0 && !isLoadFailed(a);
-        });
-        var excludedAreas = (copied.areas || []).filter(function (a) {
-          return AREAS.indexOf(a) >= 0 && isLoadFailed(a);
-        });
-        if (!pasteAreas.length) {
-          var avPaste = availableAreas();
-          if (avPaste.length) pasteAreas = [avPaste[0]];
-        }
-        setAreas(pasteAreas);
         setPeriod(copied.period || "");
         fTime.value = copied.time || "";
         fEndTime.value = copied.endTime || "";
@@ -3214,22 +3232,15 @@ function jsonOut_(obj) {
         setColor(copied.color);
         syncColorForTitle();
         hideTitleWarning();
-        if (excludedAreas.length) {
-          setAreaPickerHint("読み込みに失敗したエリア（" +
-            excludedAreas.map(areaTitle).join("、") +
-            "）は選べないため、ペーストから外しました。");
-          showCopyPasteStatus("ペーストしました（読み込み失敗のエリアは除く）");
-        } else {
-          showCopyPasteStatus("ペーストしました（日付はそのまま）");
-        }
+        showCopyPasteCheck("ペーストしました");
       });
       updateCopyPasteButton();
 
       function openModal() {
-        // 開くたびに、前回のコピー／ペーストの知らせは消し、
+        // 開くたびに、前回のコピー／ペースト完了のチェックは消し、
         // 右上のボタンを「コピー」／「ペースト」のどちらにするか
         // （ペーストが押せるかどうかも含め）合わせ直す
-        hideCopyPasteStatus();
+        hideCopyPasteCheck();
         updateCopyPasteButton();
         backdrop.classList.remove("hidden");
         // 前回のスクロール位置が残ると、画面上部の警告が画面外に
