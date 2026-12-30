@@ -828,9 +828,11 @@
       }
       #modal .modal-head h2 { margin: 0; min-width: 0; }
       #modal .modal-head h2 #modalTitle { white-space: nowrap; }
-      /* コピー／ペーストは文字ではなく塗りつぶしのSVGアイコンで示す
-         （コピー＝重なった2枚の紙、ペースト＝クリップボードに
-         下向き矢印）。どちらを出すかは data-mode で切り替える。
+      /* コピー／ペーストは文字ではなく塗りつぶしのSVGアイコンだけで
+         示す（コピー＝重なった2枚の紙、ペースト＝クリップボードに
+         下向き矢印）。角丸四角の枠・背景・影は通常時もホバー時も
+         付けないが、クリック／タッチの反応エリアは従来のボタンと
+         同じ48×44pxを保つ。どちらを出すかは data-mode で切り替える。
          意味は title と読み上げラベルで伝える */
       #btnCopyPaste {
         flex: 0 0 auto;
@@ -841,11 +843,14 @@
         height: 44px;
         min-height: 44px;
         padding: 0;
-        border: 2px solid var(--accent);
-        border-radius: 8px;
-        background: #fff;
+        border: none;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
         color: var(--accent);
         cursor: pointer;
+        -webkit-appearance: none;
+        appearance: none;
       }
       #btnCopyPaste svg {
         display: block;
@@ -855,14 +860,20 @@
       }
       #btnCopyPaste[data-mode="copy"] .icon-paste,
       #btnCopyPaste[data-mode="paste"] .icon-copy { display: none; }
-      #btnCopyPaste:hover:not(:disabled) { background: #e8f0fd; }
+      #btnCopyPaste:hover:not(:disabled) {
+        border: none;
+        background: transparent;
+        box-shadow: none;
+      }
+      /* キーボード操作時のフォーカス表示だけは残す */
       #btnCopyPaste:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
       /* まだコピーしていない時の「ペースト」は押せない状態にする。
-         アイコン自体は見分けられる濃さのまま、枠・地色・アイコンを
-         灰色にして押せないことが分かるようにする */
+         アイコン自体は見分けられる濃さのまま灰色にして、
+         押せないことが分かるようにする */
       #btnCopyPaste:disabled {
-        border-color: #8a8a8a;
-        background: #e6e6e6;
+        border: none;
+        background: transparent;
+        box-shadow: none;
         color: #5f5f5f;
         cursor: not-allowed;
       }
